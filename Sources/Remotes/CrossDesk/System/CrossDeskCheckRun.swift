@@ -1,10 +1,10 @@
-// --check-remote crossdesk [小时]：CrossDesk 兼容自检（snug dev remote-check crossdesk 调）。收集事实交给 CrossDeskCheck 判定、打出报告，
-// 并把原始材料写进 ~/Library/Logs/Snug-crossdesk-check/（每次覆盖，见 RemoteCheckTools）：这段时间 CrossDesk 和 Snug 的日志、
-// CrossDesk 的程序里找没找到 Snug 认的那几句、此刻的进程与电源断言、此刻的屏。只读：不碰 CrossDesk、不碰屏幕
+// --check-remote crossdesk [小时]：CrossDesk 兼容自检（rustdesk-snug dev remote-check crossdesk 调）。收集事实交给 CrossDeskCheck 判定、打出报告，
+// 并把原始材料写进 ~/Library/Logs/rustdesk-snug-crossdesk-check/（每次覆盖，见 RemoteCheckTools）：这段时间 CrossDesk 和 rustdesk-snug 的日志、
+// CrossDesk 的程序里找没找到 rustdesk-snug 认的那几句、此刻的进程与电源断言、此刻的屏。只读：不碰 CrossDesk、不碰屏幕
 import AppKit
 import RemoteCrossDesk
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package enum CrossDeskCheckRun {
@@ -33,14 +33,14 @@ package enum CrossDeskCheckRun {
 
         let log = CrossDeskLogs.lines()
         if let log { files["crossdesk.log"] = CrossDeskCheck.recent(log, since: since, in: zone).joined(separator: "\n") }
-        let snugLines = RemoteCheckTools.snugLog()
-        files["snug.log"] = SnugLogDigest.recent(snugLines, since: since).joined(separator: "\n")
+        let projectLines = RemoteCheckTools.projectLog()
+        files["rustdesk-snug.log"] = RustDeskSnugLogDigest.recent(projectLines, since: since).joined(separator: "\n")
         files["displays.txt"] = RemoteCheckTools.displayLines().joined(separator: "\n")
 
         let facts = CrossDeskCheck.Facts(hours: hours, since: since, version: version, processes: processes, programs: scan?.programs ?? [],
                                          foundInProgram: Set(scan?.hits.keys.map { $0 } ?? []), sharingNow: sharingNow, log: log, timeZone: zone,
-                                         snugLog: snugLines.map(String.init), onlineDisplays: Set(Screens.online() ?? []),
-                                         onlineSnugDisplays: RemoteCheckTools.onlineSnugDisplays())
+                                         projectLog: projectLines.map(String.init), onlineDisplays: Set(Screens.online() ?? []),
+                                         onlineProjectDisplays: RemoteCheckTools.onlineProjectDisplays())
         return RemoteCheckTools.conclude(CrossDeskCheck.evaluate(facts), remote: CrossDeskRemote.identity, hours: hours, at: now, files: files)
     }
 }

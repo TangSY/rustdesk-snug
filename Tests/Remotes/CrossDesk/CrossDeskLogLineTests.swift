@@ -16,7 +16,7 @@ private let lines = """
 [2026-11-23 07:18:28.521] [crossdesk] [error] [config_center.cpp:195] Failed to write configuration: /Users/someone/.cache/CrossDesk/config.ini
 """.split(separator: "\n")
 
-@Suite("CrossDesk 日志里 Snug 认的几句")
+@Suite("CrossDesk 日志里 rustdesk-snug 认的几句")
 struct CrossDeskLogLineTests {
     @Test("认出实例开头、启动时认到的屏、共享断言的建和放、最后一台断开、某一格改推别的屏；别的句子不认")
     func events() {

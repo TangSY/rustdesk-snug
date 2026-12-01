@@ -1,0 +1,183 @@
+import Darwin
+import Foundation
+import RemoteRustDesk
+import RustDeskSnugCore
+
+/// 只读原版进程实际打开的当前日志。目录名由原版的启动角色决定。
+package struct RustDeskCaptureLog {
+    private struct FileID: Equatable {
+        let device: Int32
+        let inode: UInt64
+
+        init(_ info: stat) {
+            device = info.st_dev
+            inode = info.st_ino
+        }
+    }
+
+    private struct LogFile {
+        let url: URL
+        let handle: FileHandle
+        let info: stat
+
+        var id: FileID { FileID(info) }
+        var size: UInt64 { UInt64(info.st_size) }
+
+        static func open(_ url: URL) throws -> Self? {
+            let fd = Darwin.open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else {
+                if errno == ENOENT { return nil }
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            return try Self(url: url, handle: handle, info: metadata(for: handle))
+        }
+
+        static func metadata(for handle: FileHandle) throws -> stat {
+            var info = stat()
+            guard fstat(handle.fileDescriptor, &info) == 0, isOwnedLog(info) else { throw POSIXError(.EINVAL) }
+            return info
+        }
+
+        static func isOwnedLog(_ info: stat) -> Bool {
+            info.st_uid == geteuid() && info.st_size >= 0 && info.st_mode & S_IFMT == S_IFREG
+        }
+    }
+
+    private static let readLimit: UInt64 = 2 * 1024 * 1024
+    private static let files: [URL] = {
+        let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/RustDesk")
+        return [directory, directory.appendingPathComponent("server")].map { $0.appendingPathComponent("RustDesk_rCURRENT.log") }
+    }()
+
+    private let files: [URL]
+    private let parser = RustDeskCaptureParser()
+    private var capture = RustDeskCapture()
+    private var current: LogFile?
+    private var offset: UInt64 = 0
+    private var partial = Data()
+    private var earliest = Date.distantPast
+    package var display: DisplayID? { capture.display }
+
+    package init(files: [URL]? = nil) {
+        self.files = files ?? Self.files
+    }
+
+    package mutating func reset(since date: Date) {
+        earliest = date
+        clear()
+    }
+
+    private mutating func clear() {
+        current = nil
+        clearCapture()
+    }
+
+    private mutating func clearCapture() {
+        capture = RustDeskCapture()
+        offset = 0
+        partial.removeAll()
+    }
+
+    package mutating func poll(pid: pid_t, now: Date) throws {
+        do {
+            for url in files {
+                guard let file = try LogFile.open(url),
+                      file.id == current?.id || Self.hasOpenLog(pid: pid, id: file.id) else { continue }
+                if file.id != current?.id {
+                    try followRotation(to: file, now: now)
+                }
+                if file.size < offset || file.size - offset > Self.readLimit {
+                    clearCapture()
+                    offset = file.size - min(file.size, Self.readLimit)
+                    if offset > 0 {
+                        // 开始处可能是半行，先标记它作废。未见到开启和订阅的服务不会被确认。
+                        try file.handle.seek(toOffset: offset - 1)
+                        if try file.handle.read(upToCount: 1) != Data([0x0A]) { partial = Data([0]) }
+                    }
+                }
+                try read(file.handle, through: file.size, now: now)
+                current = file
+                return
+            }
+        } catch {
+            clear()
+            throw error
+        }
+        // 原版先改名归档，再创建新文件。这一拍无证据，下一拍可核对归档并续读。
+        throw POSIXError(.ENOENT)
+    }
+
+    private mutating func followRotation(to next: LogFile, now: Date) throws {
+        guard let previous = current, previous.url == next.url, try Self.isPredecessor(previous, of: next) else {
+            clearCapture()
+            return
+        }
+        let oldSize = UInt64(try LogFile.metadata(for: previous.handle).st_size)
+        guard oldSize >= offset, oldSize - offset <= Self.readLimit else {
+            clearCapture()
+            return
+        }
+        try read(previous.handle, through: oldSize, now: now)
+        if !partial.isEmpty { clearCapture() }
+        offset = 0
+    }
+
+    private static func isPredecessor(_ previous: LogFile, of next: LogFile) throws -> Bool {
+        // 文件名里的时间只有秒精度。用文件创建时间和 inode 确认归档未被跳过。
+        let birth = creationTime(previous.info)
+        guard birth.0 > 0, creationTime(next.info) > birth else { return false }
+        let directory = previous.url.deletingLastPathComponent()
+        let archives = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        var found = false
+        for archive in archives {
+            let name = archive.lastPathComponent
+            guard name != next.url.lastPathComponent, name.hasPrefix("RustDesk_r"), name.hasSuffix(".log") else { continue }
+            var info = stat()
+            guard lstat(archive.path, &info) == 0, LogFile.isOwnedLog(info) else { return false }
+            if FileID(info) == previous.id {
+                found = true
+            } else if creationTime(info) >= birth {
+                return false
+            }
+        }
+        return found
+    }
+
+    private static func creationTime(_ info: stat) -> (Int, Int) {
+        (info.st_birthtimespec.tv_sec, info.st_birthtimespec.tv_nsec)
+    }
+
+    private mutating func read(_ handle: FileHandle, through size: UInt64, now: Date) throws {
+        guard size > offset else { return }
+        try handle.seek(toOffset: offset)
+        let count = Int(size - offset)
+        guard let chunk = try handle.read(upToCount: count), chunk.count == count else { throw POSIXError(.EIO) }
+        offset = size
+        partial.append(chunk)
+        let lines = partial.split(separator: 0x0A, omittingEmptySubsequences: false)
+        for line in lines.dropLast() {
+            guard let record = parser.parse(Substring(String(decoding: line, as: UTF8.self))),
+                  record.date >= earliest, record.date <= now.addingTimeInterval(2) else { continue }
+            capture.take(record.event)
+        }
+        partial = Data(lines.last ?? Data.SubSequence())
+        if partial.count > 64 * 1024 { throw POSIXError(.EBADMSG) }
+    }
+
+    private static func hasOpenLog(pid: pid_t, id: FileID) -> Bool {
+        var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: 1024)
+        let stride = MemoryLayout<proc_fdinfo>.stride
+        let used = descriptors.withUnsafeMutableBytes { buffer in
+            proc_pidinfo(pid, PROC_PIDLISTFDS, 0, buffer.baseAddress, Int32(buffer.count))
+        }
+        guard used > 0 else { return false }
+        let infoSize = Int32(MemoryLayout<vnode_fdinfo>.size)
+        return descriptors.prefix(Int(used) / stride).contains { entry in
+            guard entry.proc_fdtype == PROX_FDTYPE_VNODE else { return false }
+            var info = vnode_fdinfo()
+            guard proc_pidfdinfo(pid, entry.proc_fd, PROC_PIDFDVNODEINFO, &info, infoSize) == infoSize else { return false }
+            return info.pvi.vi_stat.vst_dev == id.device && info.pvi.vi_stat.vst_ino == id.inode
+        }
+    }
+}

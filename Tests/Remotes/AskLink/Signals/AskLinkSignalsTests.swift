@@ -1,6 +1,6 @@
 import Foundation
 import RemoteAskLink
-import SnugCore
+import RustDeskSnugCore
 import Testing
 
 private let streaming = CaptureSample(active: true, display: 57, listed: [1, 5, 57])
@@ -22,9 +22,9 @@ struct AskLinkSignalsTests {
         #expect(o.present && o.controllers.isEmpty && o.streamedDisplay == 57)
         #expect(o.unreachableDisplays == [58])
         #expect(AskLinkSignals(overlayVisible: false, capture: streaming).observation(online: [1, 57], main: 1).unreachableDisplays == [])
-        // 设为主屏的 Snug 屏排第一：连上时列了 3 块，主屏 60 加上 1、5 就满了
-        let snugMain = CaptureSample(active: true, display: 60, listed: [1, 5, 60])
-        #expect(AskLinkSignals(overlayVisible: false, capture: snugMain).observation(online: [1, 5, 58, 60], main: 60).unreachableDisplays == [58])
+        // 设为主屏的 rustdesk-snug 屏排第一：连上时列了 3 块，主屏 60 加上 1、5 就满了
+        let projectMain = CaptureSample(active: true, display: 60, listed: [1, 5, 60])
+        #expect(AskLinkSignals(overlayVisible: false, capture: projectMain).observation(online: [1, 5, 58, 60], main: 60).unreachableDisplays == [58])
     }
 
     @Test("撤掉一块列出的屏、再建一块：控制端按顺序取，新屏顶上那一项选得到（夹具 0225 的 02:28:40：列出 54、1、5，撤 54 建 55，选 Monitor2 推 55）")

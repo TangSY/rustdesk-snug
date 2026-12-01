@@ -1,9 +1,9 @@
 // CrossDesk 各格此刻推哪块屏、此刻选不到哪几块。它只在启动时认一次屏（抓屏模块初始化时），认到几块就有几格，
 // 之后加的屏没有格子。开始推某一格时先按这格记的编号找，找不到就换成系统此刻屏幕列表里同一序号的那块（CrossDesk 1.7.7；
-// 11-23 实测 Snug 重启换了编号，日志 display mapping refreshed: slot=0, old_id=24, new_id=25，照样推到新屏）。
+// 11-23 实测 rustdesk-snug 重启换了编号，日志 display mapping refreshed: slot=0, old_id=24, new_id=25，照样推到新屏）。
 // 推着的屏被撤掉时，约 2 秒后那格自动改推别的屏（同一句日志，11-23 实测落到内建屏上），那格就被占了。
 // 从日志里跟着读：系统部分把新追加的行一行行交进来，遇到实例开头（Logger initialized）就从头记
-import SnugCore
+import RustDeskSnugCore
 
 package struct CrossDeskSlots: Sendable {
     /// 格号 → 此刻推的屏：启动时认到的是初值，之后某格改推别的屏跟着改；
@@ -26,7 +26,7 @@ package struct CrossDeskSlots: Sendable {
     }
 
     /// 此刻在线、CrossDesk 却选不到的屏；没读到格子为 nil。格子推的屏还在线的都选得到；没格子推的新屏，
-    /// 不多于推着已下线屏的格时按序号落上去，选得到；多了哪块落哪格看系统排序，Snug 不知道，宁可都算选不到
+    /// 不多于推着已下线屏的格时按序号落上去，选得到；多了哪块落哪格看系统排序，rustdesk-snug 不知道，宁可都算选不到
     package func unreachable(online: Set<DisplayID>) -> Set<DisplayID>? {
         displays.map { slots in
             let fresh = online.subtracting(slots.values)

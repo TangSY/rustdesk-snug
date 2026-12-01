@@ -1,0 +1,35 @@
+[2000-01-01 00:00:02.725246 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+[2000-01-01 00:00:02.725617 +08:00] DEBUG [src/server/video_service.rs:487] #displays=1, current=0, origin: (0, 0), width=2880, height=1800, cpus=8/8, name:1
+[2000-01-01 00:00:03.163728 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:00:03.178610 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor0 service
+[2000-01-01 00:00:03.478545 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:00:06.040487 +08:00] INFO [src/server/video_service.rs:1397] Display width: 2880 height: 1800 name: "1" online: true original_resolution {width: 1440 height: 900} scale: 2 changed
+[2000-01-01 00:00:07.677924 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:00:07.814616 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+[2000-01-01 00:00:07.814671 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=0, origin: (0, 0), width=2880, height=1800, cpus=8/8, name:1
+[2000-01-01 00:00:08.078729 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:00:08.208515 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:00:09.049823 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:00:09.115391 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+[2000-01-01 00:00:09.115569 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=0, origin: (0, 0), width=2880, height=1800, cpus=8/8, name:1
+[2000-01-01 00:00:09.173912 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:00:09.280809 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:00:14.908819 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:01:05.336511 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor1
+[2000-01-01 00:01:05.336784 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=1, origin: (-540, 0), width=1080, height=1900, cpus=8/8, name:9
+[2000-01-01 00:01:05.361946 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:01:05.436545 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:01:05.446246 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor1 service
+[2000-01-01 00:01:05.496937 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:02:08.022392 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor1
+[2000-01-01 00:02:22.752938 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+[2000-01-01 00:02:22.753012 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=0, origin: (0, 0), width=2880, height=1800, cpus=8/8, name:1
+[2000-01-01 00:02:22.865403 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:02:22.949289 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor0 service
+[2000-01-01 00:02:23.070993 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode
+[2000-01-01 00:02:26.837277 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor1
+[2000-01-01 00:02:26.837437 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=1, origin: (-540, 0), width=1080, height=1900, cpus=8/8, name:9
+[2000-01-01 00:02:26.863847 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:02:26.902566 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.67
+[2000-01-01 00:02:26.937603 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor1 service
+[2000-01-01 00:02:27.063427 +08:00] ERROR [src/server/video_service.rs:1322] encode fail: Failed to encode

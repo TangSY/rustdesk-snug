@@ -1,36 +1,47 @@
-# 各分组共用：仓库常量、.snug/ 的摆法、输出、本机配置、版本号、下载核对。入口 snug 最先加载它，
+# 各分组共用：仓库常量、.rustdesk-snug/ 的摆法、输出、本机配置、版本号、下载核对。入口 rustdesk-snug 最先加载它，
 # 别的部件用 use 按需加载（cli/lib/<名>.zsh，加载过的不重复加载）
 
-typeset -gr BUNDLE_ID="com.zephyr4123.snug"
-typeset -gr REPO_URL="https://github.com/zephyr4123/snug"
-# gh 的 release 命令都发到这个仓库。不写明时 gh 自己从 git 远端里挑，有 upstream 就挑 upstream：
-# 2.0.0 发版时它挑中了原作者的 aoyamashou/UUyc-companion，靠 --verify-tag 才没发过去
+typeset -gr APP_NAME="rustdesk-snug"
+typeset -gr BUNDLE_ID="local.rustdesk-snug"
+typeset -gr COS_PREFIX="$APP_NAME"
+typeset -gr REPO_URL="https://github.com/TangSY/rustdesk-snug"
 export GH_REPO="${REPO_URL#https://github.com/}"
-# 国内源：桶和 SpeakMore 共用，Snug 的都在 snug/ 下，网址的路径就是桶里的对象名（摆法见 cos.zsh 开头）
-typeset -gr COS_PREFIX="snug"
-typeset -gr DOWNLOAD_BASE="https://dl.zephyrxiang.com/$COS_PREFIX"
+typeset -g DOWNLOAD_BASE=""
 
-# 命令行生成的东西都在 .snug/（整个不进 git）：
-#   build/Snug.app      测试版（dev app、install），发版的 dist 也在这里组装
+# CDN 可选。只允许本项目的路径，避免复用上游前缀。
+configure_distribution() {
+  local base=${RUSTDESK_SNUG_DOWNLOAD_BASE:-}
+  [[ -z $base || $base =~ '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)*/rustdesk-snug/?$' ]] \
+    || die "RUSTDESK_SNUG_DOWNLOAD_BASE 须填写以 /rustdesk-snug 结尾的 HTTPS 下载地址"
+  DOWNLOAD_BASE="${base%/}"
+}
+
+require_download_base() {
+  configure_distribution
+  [[ -n $DOWNLOAD_BASE ]] || die "请在 $MACHINE_ENV 配置 RUSTDESK_SNUG_DOWNLOAD_BASE"
+}
+
+# 命令行生成的东西都在 .rustdesk-snug/（整个不进 git）：
+#   build/rustdesk-snug.app      测试版（dev app、install），发版的 dist 也在这里组装
 #   dist/<版本>/        可分发的安装包（release dist、ship）
 #   machine.env         本机配置（样板 cli/machine.env.example）
 #   venv/               传国内源用的 Python 环境，缺了自动装
 #   lab/、android-sdk/  实验台的产物和安卓 SDK（dev lab）
-typeset -gr SNUG_DIR=.snug
-typeset -gr APP=$SNUG_DIR/build/Snug.app
-typeset -gr DIST=$SNUG_DIR/dist
-typeset -gr MACHINE_ENV=$SNUG_DIR/machine.env
+typeset -gr RUSTDESK_SNUG_DIR=.rustdesk-snug
+typeset -gr APP=$RUSTDESK_SNUG_DIR/build/$APP_NAME.app
+typeset -gr DIST=$RUSTDESK_SNUG_DIR/dist
+typeset -gr MACHINE_ENV=$RUSTDESK_SNUG_DIR/machine.env
 
 die() { print -u2 -- "❌ $*"; exit 1; }
 warn() { print -u2 -- "⚠️  $*"; }
 step() { print -- "==> $*"; }
 
-typeset -gA _snug_loaded
+typeset -gA _rustdesk_snug_loaded
 use() {
   local name
   for name; do
-    (( ${+_snug_loaded[$name]} )) && continue
-    _snug_loaded[$name]=1
+    (( ${+_rustdesk_snug_loaded[$name]} )) && continue
+    _rustdesk_snug_loaded[$name]=1
     source "$CLI/lib/$name.zsh"
   done
 }

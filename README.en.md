@@ -2,26 +2,30 @@
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
-<img src="Assets/AppIcon/AppIcon-1024.png" width="128" alt="Snug icon">
+<img src="Assets/AppIcon/AppIcon-1024.png" width="128" alt="rustdesk-snug icon">
 
-# Snug
+# rustdesk-snug
 
 **Make Your Remote Mac Native on Any Device**
 
 Display and touch enhancements for remote Macs<br>A dedicated screen for every device · Native touch gestures · App Library
 
+A local project based on upstream Snug with adapters for UU Remote, CrossDesk, and AskLink. The experimental adapter detects authorized desktop sessions in stock RustDesk and identifies the active capture display on tested Mac builds. [RustDesk setup and test results](docs/remotes/rustdesk.md)
+
 <p>Works with<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU Remote</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>Sunlogin</b></a></p>
 
-[![Latest release](https://img.shields.io/github/v/release/zephyr4123/snug?label=release&color=blue)](https://github.com/zephyr4123/snug/releases/latest) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![Notarized](https://img.shields.io/badge/Apple-Notarized-black?logo=apple) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[Project repository](https://github.com/TangSY/rustdesk-snug) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![Notarized](https://img.shields.io/badge/Apple-Notarized-black?logo=apple) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 [Download](#-download) · [Quick Start](#-quick-start) · [Native Experience](#-native-on-every-device) · [Every Device](#-one-mac-every-device) · [App Library](#-app-library) · [Screenshots](#-screenshots) · [Comparison](#-compared-with-alternatives) · [Installation](#-installation) · [Usage](#-usage) · [Limitations](#-known-limitations) · [Development](#-development)
 
 <br>
 
-<img src="https://dl.zephyrxiang.com/snug/media/hero-architecture.e4ceb0af.png" width="92%" alt="Diagram: Snug creates a screen on the Mac for each phone, tablet, and computer, delivered through a remote desktop app to fill each device">
+<img src="https://dl.zephyrxiang.com/snug/media/hero-architecture.e4ceb0af.png" width="92%" alt="Diagram: rustdesk-snug creates a screen on the Mac for each phone, tablet, and computer, delivered through a remote desktop app to fill each device">
 <p><sub>▶ <a href="https://dl.zephyrxiang.com/snug/media/phone-demo.a97e46d1.mp4">Watch the HD demo video</a></sub></p>
 
 </div>
+
+### Upstream announcements
 
 <img src="https://dl.zephyrxiang.com/snug/media/notice-banner-en.13941f63.png" width="100%" alt="Announcements">
 
@@ -37,9 +41,11 @@ Display and touch enhancements for remote Macs<br>A dedicated screen for every d
 
 ## 📥 Download
 
-<img src="Assets/AppIcon/AppIcon-1024.png" width="88" align="left" alt="Snug icon">
+[Project releases](https://github.com/TangSY/rustdesk-snug/releases)
 
-**Snug for macOS** [![Latest release](https://img.shields.io/github/v/release/zephyr4123/snug?label=release&color=blue)](https://github.com/zephyr4123/snug/releases/latest)<br>Universal package for Apple silicon and Intel, macOS 14 or later<br>Signed and notarized by Apple; drag into Applications to install
+<img src="Assets/AppIcon/AppIcon-1024.png" width="88" align="left" alt="rustdesk-snug icon">
+
+**Upstream Snug for macOS** [![Latest upstream release](https://img.shields.io/github/v/release/zephyr4123/snug?label=release&color=blue)](https://github.com/zephyr4123/snug/releases/latest)<br>Universal package for Apple silicon and Intel, macOS 14 or later<br>Signed and notarized by Apple; drag into Applications to install
 
 <br clear="left">
 
@@ -48,7 +54,7 @@ Display and touch enhancements for remote Macs<br>A dedicated screen for every d
 | **China mirror** | Tencent Cloud CDN; recommended in mainland China | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
 | **GitHub Releases** | Release notes, checksums, and previous versions | [Go to Releases](https://github.com/zephyr4123/snug/releases/latest) |
 
-Identical packages from both sources. Snug runs only on the Mac being controlled; the controlling device, an Android phone, iPhone, tablet, or computer, needs only UU Remote, CrossDesk, or AskLink, with no Snug app to install.
+Identical packages from both sources. rustdesk-snug runs only on the Mac being controlled; the controlling device, an Android phone, iPhone, tablet, or computer, needs only UU Remote, CrossDesk, or AskLink, with no rustdesk-snug app to install.
 
 > Sunlogin users: see the official port [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin), available for macOS and Windows.
 >
@@ -61,24 +67,24 @@ Follow the column for your remote desktop app; after the first setup, just conne
 | Step | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU Remote | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink |
 | :--- | :--- | :--- | :--- |
 | 1. Remote app | Install [UU Remote](https://uuyc.163.com/) on the Mac and the phone | Install [CrossDesk](https://github.com/kunkundi/crossdesk) on the Mac and the phone | Install [AskLink](https://www.asklink.com) on the Mac and the phone |
-| 2. Snug | Install and open Snug on the Mac; grant Accessibility permission as the welcome screen guides | Same | Same |
+| 2. rustdesk-snug | Install and open rustdesk-snug on the Mac; grant Accessibility permission as the welcome screen guides | Same | Same |
 | 3. Screens | Nothing to do; created on connection | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online; then quit and reopen CrossDesk on the Mac | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online |
 | 4. Phone | Nothing to do | Set the mouse mode to absolute (relative by default) | After each connection, set the input mode to touch (cursor by default) |
-| 5. Connect | Connect to the Mac and choose "Snug 手机屏" in the screen list | Connect to the Mac and choose "Snug 手机屏" from the displays in the floating menu | Connect to the Mac, switch displays in the control panel, and choose the last one (the list shows no screen names) |
+| 5. Connect | Connect to the Mac and choose "rustdesk-snug 手机屏" in the screen list | Connect to the Mac and choose "rustdesk-snug 手机屏" from the displays in the floating menu | Connect to the Mac, switch displays in the control panel, and choose the last one (the list shows no screen names) |
 | 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same | Same; scroll by holding for about half a second, then dragging; see [Native Gestures](#native-gestures) |
 
 - **Tablet, computer, or landscape phone**: add the screen on the Screens page of Settings first, then choose it after connecting
-- **When to restart CrossDesk again**: only when the menu bar shows 「重启 CrossDesk 以识别新屏幕」 (restart CrossDesk to detect new screens), such as after adding a screen, or when CrossDesk starts before Snug after the Mac restarts
-- **AskLink without 「提前准备虚拟屏」**: Snug creates its screen after the connection is made, so this connection's display list leaves it out, and the menu bar shows 「重新连接 连连控 以识别新屏幕」 (reconnect AskLink to detect new screens); reconnect within 15 seconds of disconnecting to choose it
+- **When to restart CrossDesk again**: only when the menu bar shows 「重启 CrossDesk 以识别新屏幕」 (restart CrossDesk to detect new screens), such as after adding a screen, or when CrossDesk starts before rustdesk-snug after the Mac restarts
+- **AskLink without 「提前准备虚拟屏」**: rustdesk-snug creates its screen after the connection is made, so this connection's display list leaves it out, and the menu bar shows 「重新连接 连连控 以识别新屏幕」 (reconnect AskLink to detect new screens); reconnect within 15 seconds of disconnecting to choose it
 - More in [Usage](#-usage); CrossDesk details in the [CrossDesk guide](docs/remotes/crossdesk.md) (in Chinese)
 
 ## ✨ Native on Every Device
 
-Remote desktop apps scale the entire desktop to fit the controlling device, leaving black bars when proportions differ and shrinking text and controls. Snug adds a screen with matching proportions for each device: full-screen windows at a mobile scale with touch-first controls on phones and tablets; the device's own resolution with no black bars on computers.
+Remote desktop apps scale the entire desktop to fit the controlling device, leaving black bars when proportions differ and shrinking text and controls. rustdesk-snug adds a screen with matching proportions for each device: full-screen windows at a mobile scale with touch-first controls on phones and tablets; the device's own resolution with no black bars on computers.
 
 ### Phone: Portrait · Landscape
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/compare-uu-original.cf4158d1.png" width="36%" alt="UU Remote alone: the whole desktop shrunk onto the phone"> <img src="https://dl.zephyrxiang.com/snug/media/phone-claude-code.93e21d9d.png" width="36%" alt="Snug: the window fills the screen with larger text"><br><sub>Same content · Left: UU Remote alone · Right: Snug</sub></p>
+<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/compare-uu-original.cf4158d1.png" width="36%" alt="UU Remote alone: the whole desktop shrunk onto the phone"> <img src="https://dl.zephyrxiang.com/snug/media/phone-claude-code.93e21d9d.png" width="36%" alt="rustdesk-snug: the window fills the screen with larger text"><br><sub>Same content · Left: UU Remote alone · Right: rustdesk-snug</sub></p>
 
 - **Portrait and landscape**: proportions calculated per model, clear of UU Remote's toolbar, 2x HiDPI; landscape for code, terminals, and wide pages
 - **Full-screen windows**: the selected window occupies the entire screen
@@ -88,9 +94,9 @@ Remote desktop apps scale the entire desktop to fit the controlling device, leav
 
 ### Native Gestures
 
-Remote desktop mobile clients mostly follow trackpad gesture conventions. On phone and tablet screens, Snug remaps them to touchscreen conventions.
+Remote desktop mobile clients mostly follow trackpad gesture conventions. On phone and tablet screens, rustdesk-snug remaps them to touchscreen conventions.
 
-| Touch | UU Remote alone | Snug · UU Remote, CrossDesk | Snug · AskLink |
+| Touch | UU Remote alone | rustdesk-snug · UU Remote, CrossDesk | rustdesk-snug · AskLink |
 | :--- | :--- | :--- | :--- |
 | One-finger swipe | Mouse drag, prone to accidental text selection | Scrolling, with momentum | Unavailable: AskLink uses it to pan its view |
 | Long-press, then drag | Mouse drag | Text selection | Scrolling, with momentum |
@@ -99,12 +105,12 @@ Remote desktop mobile clients mostly follow trackpad gesture conventions. On pho
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-demo.2cee4e81.webp" width="30%" alt="Live demo: opening a window, typing commands on the pop-up keyboard, resuming a session, one-finger scrolling, returning to the list"> <img src="https://dl.zephyrxiang.com/snug/media/phone-context-menu.997dd70f.png" width="30%" alt="Long-press context menu"><br><sub>One-finger scrolling · Long-press context menu</sub></p>
 
 - Limited to phone and tablet screens; other displays and the Mac's own trackpad and mouse are unaffected
-- **CrossDesk**: absolute mouse mode required on the phone; in relative mouse mode, a one-finger drag only moves the pointer and Snug does not translate it
-- **AskLink**: touch input mode required on the phone. Scroll by holding for about half a second, then dragging, which follows the finger and keeps momentum the same way; hold for about 1 second to right-click; drag-selecting text is unavailable. Why a one-finger drag cannot scroll: the AskLink phone app handles it locally to pan its view and never sends it to the Mac (verified on a real phone); Snug runs on the Mac and cannot convert input it never receives, so only AskLink can change this
+- **CrossDesk**: absolute mouse mode required on the phone; in relative mouse mode, a one-finger drag only moves the pointer and rustdesk-snug does not translate it
+- **AskLink**: touch input mode required on the phone. Scroll by holding for about half a second, then dragging, which follows the finger and keeps momentum the same way; hold for about 1 second to right-click; drag-selecting text is unavailable. Why a one-finger drag cannot scroll: the AskLink phone app handles it locally to pan its view and never sends it to the Mac (verified on a real phone); rustdesk-snug runs on the Mac and cannot convert input it never receives, so only AskLink can change this
 
 ### Tablet: Full Screen · Native Gestures
 
-Controlling a Mac from a tablet has typically required an external keyboard and trackpad. Snug's tablet screen fills the display per model, ready for touch.
+Controlling a Mac from a tablet has typically required an external keyboard and trackpad. rustdesk-snug's tablet screen fills the display per model, ready for touch.
 
 - **Landscape and portrait**: proportions calculated per model, edge to edge
 - **Native gestures**: as on the phone; scrolling, right-clicking, and text selection by touch, no external trackpad required
@@ -115,11 +121,11 @@ Controlling a Mac from a tablet has typically required an external keyboard and 
 
 ### Computer: Full Screen · No Black Bars
 
-Snug's computer screen is created at the controlling computer's resolution, matching what the computer shows natively.
+rustdesk-snug's computer screen is created at the controlling computer's resolution, matching what the computer shows natively.
 
-> Black-bar removal for computers originates from Snug's predecessor, [UUyc-companion](https://github.com/aoyamashou/UUyc-companion) (UU Remote Companion by AoyamaShou). Snug carries it forward as an added screen: existing displays remain as they are, and the main display is unchanged by default.
+> Black-bar removal for computers originates from rustdesk-snug's predecessor, [UUyc-companion](https://github.com/aoyamashou/UUyc-companion) (UU Remote Companion by AoyamaShou). rustdesk-snug carries it forward as an added screen: existing displays remain as they are, and the main display is unchanged by default.
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/macbook-uu-original.4c593493.png" width="46%" alt="UU Remote alone on a MacBook Air: the 4K display with black bars above and below, and smaller text"> <img src="https://dl.zephyrxiang.com/snug/media/macbook-snug.32bf15ab.png" width="46%" alt="Snug computer screen on a MacBook Air: the same window fills the screen, with text at native size"><br><sub>Same window · Left: UU Remote alone · Right: Snug computer screen</sub></p>
+<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/macbook-uu-original.4c593493.png" width="46%" alt="UU Remote alone on a MacBook Air: the 4K display with black bars above and below, and smaller text"> <img src="https://dl.zephyrxiang.com/snug/media/macbook-snug.32bf15ab.png" width="46%" alt="rustdesk-snug computer screen on a MacBook Air: the same window fills the screen, with text at native size"><br><sub>Same window · Left: UU Remote alone · Right: rustdesk-snug computer screen</sub></p>
 
 - **Native resolution**: default resolutions for the entire Mac lineup and common computer resolutions built in, Windows PCs included; custom sizes supported, see [Custom Screens](#custom-screens)
 - **Pixel for pixel**: the notch area on MacBooks left clear, no scaling
@@ -168,11 +174,11 @@ Phone and tablet screens default to a width sized for mobile text; to fit more o
 
 All screens managed on the Screens page of Settings; the screen in use selected from the remote desktop app's screen list during a session.
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-screens-remote.4475b8da.png" width="43%" alt="The Screens page of Snug's settings during a session: the screen list and Set as main display"> <img src="https://dl.zephyrxiang.com/snug/media/uu-screen-list.a161e201.png" width="46%" alt="UU Remote's screen menu listing four Snug screens"><br><sub>Left: the screen list in Snug's settings · Right: the screen list in UU Remote during a session</sub></p>
+<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-screens-remote.4475b8da.png" width="43%" alt="The Screens page of rustdesk-snug's settings during a session: the screen list and Set as main display"> <img src="https://dl.zephyrxiang.com/snug/media/uu-screen-list.a161e201.png" width="46%" alt="UU Remote's screen menu listing four rustdesk-snug screens"><br><sub>Left: the screen list in rustdesk-snug's settings · Right: the screen list in UU Remote during a session</sub></p>
 
 - **On demand**: unused screens can be switched off and are not created during sessions
-- **Set as main display** (optional, off by default): available for any Snug screen, which then stays in place and receives every connection; see [Set as Main Display](#set-as-main-display)
-- **Mac mini and Mac Studio without a display**: Snug's screen replaces the system's default screen, providing a full desktop at the controlling device's resolution
+- **Set as main display** (optional, off by default): available for any rustdesk-snug screen, which then stays in place and receives every connection; see [Set as Main Display](#set-as-main-display)
+- **Mac mini and Mac Studio without a display**: rustdesk-snug's screen replaces the system's default screen, providing a full desktop at the controlling device's resolution
 - **Model library**: 785 phones and 46 tablets across 19 brands (every iPhone from iPhone 8 onward; mainstream Android models from Huawei, Xiaomi, OPPO, vivo, Samsung, and others; inner and outer screens of foldables listed separately), plus 13 Macs and 9 common computer resolutions
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-models.391e818d.png" width="36%" alt="Model page: the current model, a custom aspect ratio, and models by brand"><br><sub>Models: listed by brand, with custom aspect ratios</sub></p>
@@ -181,10 +187,10 @@ All screens managed on the Screens page of Settings; the screen in use selected 
 
 Optional, off by default; at the bottom of the Screens page in Settings. The chosen screen stays in place as the Mac's main display, and UU Remote and AskLink land on it with every connection, along with the menu bar, the Dock, and the windows from the original main display.
 
-- **Why it stays**: UU Remote picks the main display at the moment a connection is made and does not follow later changes. Snug uses no UU Remote interface and can detect a connection only from the windows and stream logs UU Remote leaves on the Mac, by which time the picture is already streaming. The chosen screen must therefore exist and be the main display before the connection, the only approach available under these conditions
+- **Why it stays**: UU Remote picks the main display at the moment a connection is made and does not follow later changes. rustdesk-snug uses no UU Remote interface and can detect a connection only from the windows and stream logs UU Remote leaves on the Mac, by which time the picture is already streaming. The chosen screen must therefore exist and be the main display before the connection, the only approach available under these conditions
 - **Trade-offs**: the Dock, new windows, system alerts, and the lock-screen login prompt all appear on this screen, invisible at the Mac itself; when the Mac locks during a session, it can be unlocked from the controlling device. Intended for Macs without a display or used mainly remotely; confirmation required before enabling
 - **Turning it off**: set it back to "不改" (No change) in Settings; "取消设为主屏" (Cancel Main Display) in the menu bar; or "取消主屏" (Cancel Main) at the top right of the App Library on phone and tablet screens. Turn it off before working at the Mac again; if the Mac is already locked, connect remotely and turn it off on this screen
-- **When a session ends**: the screen and the windows on it stay as they are, ready for the next connection; turning the setting off or quitting Snug returns the windows and restores the main display and arrangement
+- **When a session ends**: the screen and the windows on it stay as they are, ready for the next connection; turning the setting off or quitting rustdesk-snug returns the windows and restores the main display and arrangement
 
 ## 🗂 App Library
 
@@ -216,7 +222,7 @@ The home page of phone and tablet screens (「App 资源库」), for managing th
 
 ### Works Like an iPhone
 
-| iPhone | Snug phone and tablet screens |
+| iPhone | rustdesk-snug phone and tablet screens |
 | :--- | :--- |
 | App Library | Home page: find, open, and manage the Mac's apps |
 | Home indicator | Bottom indicator bar, returning to the App Library |
@@ -224,29 +230,29 @@ The home page of phone and tablet screens (「App 资源库」), for managing th
 
 ### Works with Any App
 
-Snug presents the Mac's own windows, so any app works, with no tie to a particular AI vendor: Claude Code in a terminal and Codex in the ChatGPT desktop app behave exactly as they do at the desk.
+rustdesk-snug presents the Mac's own windows, so any app works, with no tie to a particular AI vendor: Claude Code in a terminal and Codex in the ChatGPT desktop app behave exactly as they do at the desk.
 
-Some apps enforce a minimum width narrower screens cannot accommodate. Snug fits the window to the screen's width first; when the app refuses to shrink further, the screen switches to a resolution just wide enough, and the window fills it again.
+Some apps enforce a minimum width narrower screens cannot accommodate. rustdesk-snug fits the window to the screen's width first; when the app refuses to shrink further, the screen switches to a resolution just wide enough, and the window fills it again.
 
 - Every window shown in full, never cut off
 - Proportional scaling without distortion; taps land precisely
 - Slightly smaller text in such windows; pinch to zoom on the mobile device
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-chatgpt.a28ef053.png" width="36%" alt="Codex in the ChatGPT desktop app, filling the Snug phone screen"> <img src="https://dl.zephyrxiang.com/snug/media/phone-fit-settings.4e526ad6.png" width="36%" alt="System Settings, which enforces a minimum width, filling the phone screen completely"><br><sub>Left: Codex in the ChatGPT desktop app (file links redacted) · Right: System Settings, despite its minimum width, filling the screen</sub></p>
+<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-chatgpt.a28ef053.png" width="36%" alt="Codex in the ChatGPT desktop app, filling the rustdesk-snug phone screen"> <img src="https://dl.zephyrxiang.com/snug/media/phone-fit-settings.4e526ad6.png" width="36%" alt="System Settings, which enforces a minimum width, filling the phone screen completely"><br><sub>Left: Codex in the ChatGPT desktop app (file links redacted) · Right: System Settings, despite its minimum width, filling the screen</sub></p>
 
 ## 📸 Screenshots
 
 Available on phone and tablet screens. With Screenshot (「截图」) turned on in the Touch page (「触控」) of Settings, a camera button appears to the left of the bottom indicator bar; one tap captures the full-screen window to the Mac's clipboard, ready to paste into any app. Captures use the window's native pixels, free of remote compression.
 
 - **Crop**: a thumbnail appears in the bottom-left corner after each capture; tap to crop. Full image selected by default; drag a corner or edge to narrow the selection, then tap Done (「完成」) to replace the clipboard image
-- **Permission**: requires the separate Screen & System Audio Recording permission (Screen Recording on macOS 14): click Authorize… (「授权…」) on the General page (「通用」) of Settings and reopen Snug when prompted; independent of the Accessibility permission
+- **Permission**: requires the separate Screen & System Audio Recording permission (Screen Recording on macOS 14): click Authorize… (「授权…」) on the General page (「通用」) of Settings and reopen rustdesk-snug when prompted; independent of the Accessibility permission
 - **Off by default**: no camera button and no recording permission needed while off
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-screenshot-thumbnail.3dfb4e94.png" width="30%" alt="A thumbnail in the bottom-left corner after a capture"> <img src="https://dl.zephyrxiang.com/snug/media/phone-screenshot-crop.0bd33902.png" width="30%" alt="Cropping: drag a corner or edge to narrow the selection"><br><sub>Left: thumbnail after a capture · Right: cropping</sub></p>
 
 ## 🆚 Compared with Alternatives
 
-| Approach | Limitation | Snug |
+| Approach | Limitation | rustdesk-snug |
 | :--- | :--- | :--- |
 | **Remote control in AI assistants** | Limited to the vendor's own AI sessions | Any terminal or app; see [Works with Any App](#works-with-any-app) |
 | **UU Remote's built-in terminal** | Separate from local terminals; processes persist after disconnecting | The Mac's existing terminal windows |
@@ -259,32 +265,29 @@ Available on phone and tablet screens. With Screenshot (「截图」) turned on 
 
 > **Requirements**: macOS 14 or later on the Mac being controlled; [UU Remote](https://uuyc.163.com/), [CrossDesk](https://github.com/kunkundi/crossdesk), or [AskLink](https://www.asklink.com) on both devices; for Sunlogin, see [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin).
 
-**Download and install (recommended)**
+Build and install from the local checkout using the command below, or download an installer when one is published. Open `rustdesk-snug.app` and grant Accessibility permission when prompted.
 
-1. Download the installer from [Download](#-download) (the China mirror is recommended in mainland China)
-2. Drag Snug into Applications and open it
-3. Grant the Accessibility permission when the welcome window prompts (renamed in macOS 27)
+rustdesk-snug then stays in the menu bar with no further setup; reopening rustdesk-snug shows Settings.
 
-Snug then stays in the menu bar with no further setup; reopening Snug shows Settings.
-
-**Updates**: checked at launch and installed with one click, keeping settings and permissions; manual checks and update source on the General page (「通用」) of Settings. Versions before 2.1.0 require manual replacement.
+**Updates**: Installed builds check this project’s GitHub Releases. You can check manually in Settings → General, or switch to a China mirror if the build was configured with one.
 
 <div align="center">
 <img src="https://dl.zephyrxiang.com/snug/media/welcome.d538a8c3.png" width="30%" alt="Welcome window: how it works and the Accessibility permission"> <img src="https://dl.zephyrxiang.com/snug/media/settings-screens.694e6c80.png" width="30%" alt="The Screens page of Settings: the screen list and Set as main display"> <img src="https://dl.zephyrxiang.com/snug/media/settings-general.4e8bfc2c.png" width="30%" alt="The General page of Settings: launch at login, permissions, and software update">
 <p><sub>Welcome window · Settings: Screens · Settings: General</sub></p>
 </div>
 
-**Build from source** (Xcode and Swift 6 required)
+**Build the local checkout** (Xcode and Swift 6 required)
+
+Run this from the parent directory of the local checkout. The build produces `rustdesk-snug.app`.
 
 ```bash
-git clone https://github.com/zephyr4123/snug.git
-cd snug && ./snug dev install
+cd rustdesk-snug && ./rustdesk-snug dev install
 ```
 
 <details>
 <summary>Migrating from UU Remote Companion</summary>
 
-The two apps conflict when running together; Snug prompts to quit the old app at launch. If its watchdog helper was enabled, also run:
+The two apps conflict when running together; rustdesk-snug prompts to quit the old app at launch. If its watchdog helper was enabled, also run:
 
 ```bash
 launchctl bootout gui/$(id -u)/com.corndog.uudisplay.watchdog-agent
@@ -295,20 +298,20 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 ## 🧭 Usage
 
-1. **Add screens** (as needed): a single portrait screen, "Snug 手机屏" (Snug Phone Screen), by default; tablet, computer, or landscape phone screens added on the Screens page of Settings, each with its model
+1. **Add screens** (as needed): a single portrait screen, "rustdesk-snug 手机屏" (rustdesk-snug Phone Screen), by default; tablet, computer, or landscape phone screens added on the Screens page of Settings, each with its model
 2. **Switch screens**: once connected, choose the matching screen in the remote desktop app's screen list
 3. **Pick an app or window**: on phone and tablet screens, tap an app or window in the App Library to fill the screen; on computer screens, tap the slim tab on the left edge to open the App Library
 4. **Switch windows**: tap the bottom indicator bar to return to the App Library; choosing another window returns the previous one to its place
-5. **End the session**: windows returned, text sizes restored, Snug's screens removed, except the one set as main display, which keeps its windows, and screens kept ready in advance
+5. **End the session**: windows returned, text sizes restored, rustdesk-snug's screens removed, except the one set as main display, which keeps its windows, and screens kept ready in advance
 
 > 💡 Set UU Remote's picture quality to the highest: lower settings blur the picture, especially on tablets; if a tablet still looks soft, set the resolution to "最清晰" (Sharpest), see [Resolution](#resolution).
 
 ## 🔒 Isolation and Restoration
 
-- **Only Snug's screens affected**: no display turned off, no other window touched; outside Snug's screens, the remote desktop app behaves exactly as before. The main display changes only with "Set as main display" on, which keeps the chosen screen as main until the setting is turned off or Snug quits
-- **Cleared before removal**: windows opened directly on a Snug screen moved to the main display before the screen is removed, never pushed into a corner
-- **Record first, then change**: original window positions and text sizes recorded in advance, restorable even if Snug quits unexpectedly
-- **Restored even after a direct close**: a window closed directly on the mobile device returns to its place, with its text size restored, the next time the app opens it at the Snug screen's size
+- **Only rustdesk-snug's screens affected**: no display turned off, no other window touched; outside rustdesk-snug's screens, the remote desktop app behaves exactly as before. The main display changes only with "Set as main display" on, which keeps the chosen screen as main until the setting is turned off or rustdesk-snug quits
+- **Cleared before removal**: windows opened directly on a rustdesk-snug screen moved to the main display before the screen is removed, never pushed into a corner
+- **Record first, then change**: original window positions and text sizes recorded in advance, restorable even if rustdesk-snug quits unexpectedly
+- **Restored even after a direct close**: a window closed directly on the mobile device returns to its place, with its text size restored, the next time the app opens it at the rustdesk-snug screen's size
 - **Unresponsive apps left as they are**: no forced window moves while an app is unresponsive, with the reason shown on screen
 - **No data collection**: no server connections beyond update checks, no data collected; screenshots go only to the Mac's clipboard and are not kept
 
@@ -319,39 +322,39 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | Relies on undocumented macOS APIs | May break after a major macOS update |
 | UU Remote allows only one controlling device at a time | Screens used in turn; simultaneous sessions from several devices not supported |
 | UU Remote and AskLink start every connection on the main display | One manual selection in the screen list; with "Set as main display", every connection lands on that screen; see [Set as Main Display](#set-as-main-display) |
-| UU Remote on a Mac lists at most 5 screens | The Mac's own displays included; when controlling from a Mac, switch off unused Snug screens first |
+| UU Remote on a Mac lists at most 5 screens | The Mac's own displays included; when controlling from a Mac, switch off unused rustdesk-snug screens first |
 | CrossDesk detects displays only at launch | 「提前准备虚拟屏」 (Prepare virtual screens in advance) required, keeping screens in place; restart CrossDesk after adding a screen. Exiting a screen during a session returns its windows and keeps the screen |
 | AskLink detects displays only when connecting | A screen created after connecting can be chosen only after reconnecting (within 15 seconds of disconnecting); with 「提前准备虚拟屏」, it can be chosen right on connection |
-| AskLink sends no one-finger drag to the Mac | The phone app handles a one-finger drag locally (panning the view), so the Mac receives no events and Snug cannot convert it; scroll by holding, then dragging; drag-selecting text is unavailable |
+| AskLink sends no one-finger drag to the Mac | The phone app handles a one-finger drag locally (panning the view), so the Mac receives no events and rustdesk-snug cannot convert it; scroll by holding, then dragging; drag-selecting text is unavailable |
 | No automatic portrait–landscape rotation | One screen per orientation, switched in the remote desktop app when rotating |
 | Not an official product | Unaffiliated with UU Remote, CrossDesk, AskLink, or their developers; their updates may affect some features |
-| A Snug screen may occasionally remain after a session | Occurs when the system log misses the end of the stream, with the menu bar still showing the session as active (「远程中」); switch off the active screens in Settings to restore |
+| A rustdesk-snug screen may occasionally remain after a session | Occurs when the system log misses the end of the stream, with the menu bar still showing the session as active (「远程中」); switch off the active screens in Settings to restore |
 | VS Code and Cursor may keep the enlarged text size after a window is closed on the mobile device with a shortcut or menu | If the text appears too large after the session, press ⌘- to restore it (the number of steps is shown on screen at closing); unaffected when closing via the window's own close button with gestures on, or from the App Library |
-| No return to the original screen on a Mac without a display | macOS provides a default screen only when no display is connected, and removes it once a Snug screen appears; exit the screen from the top right of the App Library, or switch it off in Settings, to restore the original screen; during a CrossDesk session, exiting returns windows and keeps the screen |
+| No return to the original screen on a Mac without a display | macOS provides a default screen only when no display is connected, and removes it once a rustdesk-snug screen appears; exit the screen from the top right of the App Library, or switch it off in Settings, to restore the original screen; during a CrossDesk session, exiting returns windows and keeps the screen |
 
 Technical background for each limitation: [How It Works](docs/how-it-works.md#已知限制的技术原因) (in Chinese).
 
 ## 🔧 Development
 
-One command-line tool, `snug`, handles development, releases, and operations. Commands are organized into groups, each with its own help, and everything it generates is kept in `.snug/`, outside version control.
+One command-line tool, `rustdesk-snug`, handles development, releases, and operations. Commands are organized into groups, each with its own help, and everything it generates is kept in `.rustdesk-snug/`, outside version control.
 
 ```
-snug
+rustdesk-snug
 ├── dev       gate, test builds, install, remote-app compatibility check, lab
 ├── release   package, notarize, publish to GitHub and the China mirror
 ├── ops       README images and videos, download stats
-└── self      add or remove the snug command
+└── self      add or remove the rustdesk-snug command
 ```
 
 ```bash
-./snug self link           # add the snug command, usable from any directory (installs nothing, leaves shell config untouched)
-snug dev check             # gate: adapter boundaries and a CLI self-check, then build and run all tests
-snug dev install           # build, install, and launch
-snug dev remote-check uu   # compatibility check after a remote app updates
-snug release ship          # release: gate → notarize → GitHub Release and China mirror → verify both
+./rustdesk-snug self link           # add the rustdesk-snug command, usable from any directory (installs nothing, leaves shell config untouched)
+rustdesk-snug dev check             # gate: adapter boundaries and a CLI self-check, then build and run all tests
+rustdesk-snug dev install           # build, install, and launch
+rustdesk-snug dev remote-check uu   # compatibility check after a remote app updates
+rustdesk-snug release ship          # release: gate → notarize → GitHub Release and China mirror → verify both
 ```
 
-- Three layers: `SnugCore` (pure logic) → `SnugSystem` (system interfaces) → `Snug` (UI); the adapters for UU Remote, CrossDesk, and AskLink live in `Sources/Remotes`
+- Three layers: `RustDeskSnugCore` (pure logic) → `RustDeskSnugSystem` (system interfaces) → `RustDeskSnug` (UI); the adapters for UU Remote, CrossDesk, and AskLink live in `Sources/Remotes`
 - All commands, the release process, launch arguments, and data locations: [Development guide](docs/development.md) (in Chinese)
 - Connection detection, window placement, and gesture translation: [How It Works](docs/how-it-works.md) (in Chinese)
 
@@ -359,10 +362,10 @@ snug release ship          # release: gate → notarize → GitHub Release and C
 
 ## 🧹 Uninstall
 
-1. Quit Snug from the menu bar (windows are restored first)
-2. Move Snug from Applications to the Trash
-3. Optional: remove settings and logs with `rm -rf ~/Library/Application\ Support/Snug ~/Library/Logs/Snug.log*`
-4. Optional: remove Snug from Accessibility in System Settings, and from Screen & System Audio Recording if Screenshot was used
+1. Quit rustdesk-snug from the menu bar (windows are restored first)
+2. Move rustdesk-snug from Applications to the Trash
+3. Optional: remove settings and logs with `rm -rf ~/Library/Application\ Support/rustdesk-snug ~/Library/Logs/rustdesk-snug.log*`
+4. Optional: remove rustdesk-snug from Accessibility in System Settings, and from Screen & System Audio Recording if Screenshot was used
 
 ## 🌐 Community Ports
 

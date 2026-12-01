@@ -2,8 +2,8 @@
 import CoreGraphics
 import Foundation
 import RemoteAskLink
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package final class AskLinkRemoteAdapter: RemoteAdapter {

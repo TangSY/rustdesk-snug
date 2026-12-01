@@ -1,8 +1,8 @@
 // --dump-remote crossdesk：打印从 CrossDesk 读到的东西和此刻的屏幕。只读，不碰 CrossDesk、不碰屏幕
 import AppKit
 import RemoteCrossDesk
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package enum CrossDeskDump {

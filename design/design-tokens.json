@@ -1,12 +1,12 @@
 {
   "meta": {
-    "name": "Snug 设计令牌",
+    "name": "rustdesk-snug 设计令牌",
     "version": "0.1.0",
     "date": "2026-11-17",
     "about": "界面上的字号、颜色、间距、圆角、尺寸、动效只从这里取。分两套：mac 管 Mac 上的界面（菜单栏菜单、设置、关于、欢迎、电脑屏的小竖条与 App 资源库浮层），touch 管手机和平板屏上的面板（App 资源库、小横条、型号页、截图）。原型 design/prototype 用 tokens-to-css.mjs 把这份文件转成 CSS 变量；Swift 代码以后按同一份文件生成常量。",
     "rules": [
       "颜色带 system 的，Swift 里用对应的系统语义色，不写死数值；light / dark 只给原型预览用，取自 macOS 26 实际渲染或苹果公布的 iOS 26 系统色",
-      "touch 的数值是 Snug 屏上的点。手机竖屏 540 点宽，1 个点在手机上约 0.82 个点，所以比 iOS 原生的数大约 1.25 倍；平板屏（V10）不缩放，照样用这些数，在 iPad 上约大 1.24 倍，实测字大、舒服",
+      "touch 的数值是 rustdesk-snug 屏上的点。手机竖屏 540 点宽，1 个点在手机上约 0.82 个点，所以比 iOS 原生的数大约 1.25 倍；平板屏（V10）不缩放，照样用这些数，在 iPad 上约大 1.24 倍，实测字大、舒服",
       "图标只用 SF Symbols，名字写在用到它的地方"
     ]
   },
@@ -126,7 +126,7 @@
   },
 
   "touch": {
-    "about": "手机、平板屏上的面板，按 iOS 的规矩（分组背景、大标题、分段控件、系统蓝），数值是 Snug 屏上的点，取自现在的 PhoneStyle",
+    "about": "手机、平板屏上的面板，按 iOS 的规矩（分组背景、大标题、分段控件、系统蓝），数值是 rustdesk-snug 屏上的点，取自现在的 PhoneStyle",
     "color": {
       "background":  { "system": "iOS systemGroupedBackground",          "light": "#F2F2F7", "dark": "#000000" },
       "card":        { "system": "iOS secondarySystemGroupedBackground", "light": "#FFFFFF", "dark": "#1C1C1E" },
@@ -166,7 +166,7 @@
       "slider": { "track": 6, "thumb": 28, "note": "屏上的滑块（分辨率）：手指够得着的粗细" }
     },
     "layout": {
-      "about": "每种 Snug 屏的大小和排法（多屏方案 4.4 定的数）",
+      "about": "每种 rustdesk-snug 屏的大小和排法（多屏方案 4.4 定的数）",
       "phonePortrait":  { "width": 540, "height": 950, "columns": 1 },
       "phoneLandscape": { "width": 940, "height": 525, "columns": 2, "sidebar": 340, "note": "扣完左右的约数，精确数等量完截图" },
       "tabletPortrait": { "width": 660, "height": 950, "columns": 1 },

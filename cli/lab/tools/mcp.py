@@ -34,7 +34,7 @@ def receive(request_id, timeout=30):
 
 
 send({'jsonrpc': '2.0', 'id': 0, 'method': 'initialize',
-      'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'snug-lab', 'version': '0'}}})
+      'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'rustdesk-snug-lab', 'version': '0'}}})
 receive(0)
 send({'jsonrpc': '2.0', 'method': 'notifications/initialized'})
 

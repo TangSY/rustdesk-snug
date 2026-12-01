@@ -1,4 +1,6 @@
-# Snug 图标资源
+# rustdesk-snug 图标资源
+
+本项目沿用上游 Snug 的应用图标。
 
 | 文件 | 用途 |
 |---|---|
@@ -15,7 +17,7 @@
 - 规格：1024 画布、824 底板、圆角 185；阴影下移 10、模糊 12、`#0B2A55` 不透明度 0.22
 - 画面由 AI 生成，底板边缘与阴影按上面的规格后期重做；没有矢量源文件
 
-重新生成 icns（`snug dev app` 只拷 icns，不从 PNG 生成）：
+重新生成 icns（`rustdesk-snug dev app` 只拷 icns，不从 PNG 生成）：
 
 ```bash
 mkdir AppIcon.iconset

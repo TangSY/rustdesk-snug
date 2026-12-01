@@ -1,6 +1,6 @@
 // 一拍里对 UU远程 的观测：三路信号，怎么算在场，怎么交给核心
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package struct UUSignals: Equatable, Sendable, CustomStringConvertible {
     /// UURemoteServer 的覆盖窗口在屏

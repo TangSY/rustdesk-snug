@@ -1,21 +1,21 @@
-# snug dev lab：适配远控用的实验台（雏形）。拿安卓模拟器当控制端、录被控 Mac 这边的信号、调远控的 MCP。
-# 用法和探测到的结论见 cli/lab/README.md。产物在 .snug/lab，安卓 SDK 在 .snug/android-sdk（都不进 git）。
+# rustdesk-snug dev lab：适配远控用的实验台（雏形）。拿安卓模拟器当控制端、录被控 Mac 这边的信号、调远控的 MCP。
+# 用法和探测到的结论见 cli/lab/README.md。产物在 .rustdesk-snug/lab，安卓 SDK 在 .rustdesk-snug/android-sdk（都不进 git）。
 # 小工具（tools/ 下）按需编译：源文件比可执行文件新才重编
 
 # 用绝对路径：rec 里的后台循环、pkill 的匹配串都带着它们
-typeset -gr LAB=$PWD/$SNUG_DIR/lab
+typeset -gr LAB=$PWD/$RUSTDESK_SNUG_DIR/lab
 typeset -gr LAB_TOOLS=$PWD/$CLI/lab/tools
-typeset -gr SDK=$PWD/$SNUG_DIR/android-sdk
-typeset -gr AVD=snug-controller
+typeset -gr SDK=$PWD/$RUSTDESK_SNUG_DIR/android-sdk
+typeset -gr AVD=rustdesk-snug-controller
 typeset -gr AVD_IMAGE="system-images;android-35;google_apis;arm64-v8a"
 typeset -gr CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip
 
 lab_usage() {
   cat <<'USAGE'
-snug dev lab：实验台（用法和各家远控探测到的结论见 cli/lab/README.md）
+rustdesk-snug dev lab：实验台（用法和各家远控探测到的结论见 cli/lab/README.md）
 
-  emu setup                    下载命令行工具、模拟器、Android 15 arm64 镜像，建 AVD snug-controller（一次性）
-  emu boot [--window] | stop   开机（默认无窗口，切到 adb root）/ 关机
+  emu setup                    下载命令行工具、模拟器、Android 15 arm64 镜像，建 AVD rustdesk-snug-controller（一次性）
+  emu boot [--window] [--software] | stop   开机（默认无窗口，切到 adb root）/ 关机
   emu shot <名>                截图，打印缩略图路径
   emu tap|long|swipe|key …     单指点按、长按、滑动、按键（坐标用 360×800 截图里的）
   emu touch <手指数> …         多点触控、按住后再移动
@@ -62,19 +62,27 @@ lab_emu() {
         rm -rf $SDK/cmdline-tools && mkdir -p $SDK/cmdline-tools && unzip -q $SDK/cmdline.zip -d $SDK/cmdline-tools
         mv $SDK/cmdline-tools/cmdline-tools $SDK/cmdline-tools/latest && rm $SDK/cmdline.zip
       fi
-      yes | sdkmanager --licenses >/dev/null
+      # sdkmanager 读完即关输入，yes 的 SIGPIPE 不能盖掉 sdkmanager 的退出状态。
+      sdkmanager --licenses < <(yes) >/dev/null
       sdkmanager --install platform-tools emulator "$AVD_IMAGE"
       if [[ ! -d $ANDROID_AVD_HOME/$AVD.avd ]]; then
         print no | avdmanager create avd -n $AVD -k "$AVD_IMAGE" -d pixel_7
         # 默认不收电脑键盘，登录时打不了字
         sed -i '' 's/^hw.keyboard *=.*/hw.keyboard = yes/' $ANDROID_AVD_HOME/$AVD.avd/config.ini
       fi
-      print "✅ 模拟器就绪：snug dev lab emu boot" ;;
+      print "✅ 模拟器就绪：rustdesk-snug dev lab emu boot" ;;
     boot)
       # --window：要人在模拟器里操作（登录）时开窗口；平时不开，少占 WindowServer
-      local window=(-no-window); [[ ${1:-} == --window ]] && window=()
+      local window=(-no-window) graphics=(-gpu host -no-snapshot-save) flag
+      for flag in "$@"; do
+        case $flag in
+          --window) window=() ;;
+          --software) graphics=(-gpu software -no-snapshot) ;;
+          *) die "不认识的模拟器开机选项：$flag" ;;
+        esac
+      done
       mkdir -p $LAB
-      nohup emulator -avd $AVD $window -no-audio -no-boot-anim -gpu host -no-snapshot-save > $LAB/emulator.log 2>&1 &
+      nohup emulator -avd $AVD $window -no-audio -no-boot-anim $graphics > $LAB/emulator.log 2>&1 &
       adb wait-for-device
       until [[ $(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; do sleep 1; done
       # root 才能写 /dev/input 注入多点触控
@@ -82,7 +90,7 @@ lab_emu() {
       print "✅ 模拟器已开机（$( [[ -z $window ]] && print 有窗口 || print 无窗口 )）" ;;
     stop) adb emu kill >/dev/null 2>&1 || true; print "已关" ;;
     shot)
-      local name=${1:?用法：snug dev lab emu shot <名>}; mkdir -p $LAB/shots
+      local name=${1:?用法：rustdesk-snug dev lab emu shot <名>}; mkdir -p $LAB/shots
       adb exec-out screencap -p > $LAB/shots/$name.png
       sips -Z 800 $LAB/shots/$name.png --out $LAB/shots/${name}s.png >/dev/null
       print $LAB/shots/${name}s.png ;;
@@ -96,15 +104,15 @@ lab_emu() {
       python3 -I $LAB_TOOLS/touch.py "$@" > $LAB/touch.sh
       adb push $LAB/touch.sh /data/local/tmp/lab-touch.sh >/dev/null 2>&1
       adb shell sh /data/local/tmp/lab-touch.sh ;;
-    install) adb install -r -g "$(caller_path "${1:?用法：snug dev lab emu install <apk>}")" ;;
-    open) adb shell am start -W -n ${1:?用法：snug dev lab emu open <包名/活动>} >/dev/null ;;
-    *) die "snug dev lab emu setup|boot [--window]|stop|shot|tap|swipe|long|key|touch|install|open" ;;
+    install) adb install -r -g "$(caller_path "${1:?用法：rustdesk-snug dev lab emu install <apk>}")" ;;
+    open) adb shell am start -W -n ${1:?用法：rustdesk-snug dev lab emu open <包名/活动>} >/dev/null ;;
+    *) die "rustdesk-snug dev lab emu setup|boot [--window]|stop|shot|tap|swipe|long|key|touch|install|open" ;;
   esac
 }
 
 # 录被控 Mac 这边：远控进程里 ScreenCaptureKit 的几类日志（ndjson）、每 0.5 秒的电源断言 / 它的窗口 / 显示器、它注入的鼠标事件
 lab_rec() {
-  local sub=${1:-} name=${2:?用法：snug dev lab rec start <名> <进程可执行文件名> / rec stop <名>}
+  local sub=${1:-} name=${2:?用法：rustdesk-snug dev lab rec start <名> <进程可执行文件名> / rec stop <名>}
   local dir=$LAB/rec/$name
   case $sub in
     start)
@@ -114,7 +122,7 @@ lab_rec() {
       [[ -n $pid ]] || die "$exe 没在运行"
       rm -rf $dir && mkdir -p $dir && print $pid > $dir/pid && touch $dir/run
       local key terms=()
-      # 前四类和正式解析的 CaptureLogParser.keywords（SnugCore/Remote/CaptureLog.swift）一致，另多录建过滤器、建流两类
+      # 前四类和正式解析的 CaptureLogParser.keywords（RustDeskSnugCore/Remote/CaptureLog.swift）一致，另多录建过滤器、建流两类
       for key in "SCDisplay initWithDict:" "CaptureWithCompletionHandler:]" "addStreamOutput:type:" "SCStream dealloc]" "SCContentFilter initWith" "SCStream initWithFilter"; do
         terms+=("eventMessage CONTAINS \"$key\"")
       done
@@ -131,7 +139,7 @@ lab_rec() {
       pkill -f "$LAB/bin/events --pid $(<$dir/pid)" || true
       wc -l $dir/* ;;
     mark) zmodload zsh/datetime; print "$(strftime %H:%M:%S $EPOCHSECONDS).${${EPOCHREALTIME#*.}[1,3]} ${*:3}" >> $dir/marks.txt ;;
-    *) die "snug dev lab rec start|stop|mark <名> …" ;;
+    *) die "rustdesk-snug dev lab rec start|stop|mark <名> …" ;;
   esac
 }
 
@@ -143,6 +151,6 @@ lab_main() {
     screens) shift; tool screens "$@" ;;
     mcp) shift; python3 -I $LAB_TOOLS/mcp.py "$@" ;;
     help|-h|--help) lab_usage ;;
-    *) lab_usage >&2; die "不认识的命令：snug dev lab $1" ;;
+    *) lab_usage >&2; die "不认识的命令：rustdesk-snug dev lab $1" ;;
   esac
 }

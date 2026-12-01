@@ -8,6 +8,8 @@ metadata:
   modified: 2026-11-30T12:00:00.000Z
 ---
 
+本地项目的 GitHub 发布目标为 https://github.com/TangSY/rustdesk-snug。使用 `rustdesk-snug release`，签名、更新与可选 CDN 配置见 `docs/development.md`。以下为上游 Snug 的发布记录。
+
 - **流程**：改 VERSION 提交 → 打带说明的同名标签推上去 → `snug release ship`；断了重跑只补没做完的那一步。命令行的约定见 [[project-cli]]
 - **Homebrew（11-24 定，12-13 主人会提醒）**：等仓库满 30 天（11-13 建仓）后给 `Homebrew/homebrew-cask` 提 PR 加 `Casks/s/snug.rb`，不先建自己的 tap。11-24 核过：自提门槛 225 星 / 90 fork / 90 关注者满足其一（当时 1436 星、114 fork）、必须过 Gatekeeper（已公证）、官方还没有叫 snug 的 cask。cask 要点：GitHub Release 的 dmg + 现成的 `.sha256`、`auto_updates true`（有应用内更新）、`depends_on macos: ">= :sonoma"`、通用包不分架构
 - **签名公证**：个人 Developer ID Application（Team ID 29898YBGWD）。notarytool 档案名在 `.snug/machine.env`，档案在数据保护钥匙串里，`security find-generic-password` 搜不到，别据此说没有。苹果回 403「A required agreement is missing」是开发者协议待签，要主人去 developer.apple.com 签

@@ -1,11 +1,11 @@
-// --check-remote uu [小时]：UU远程 兼容自检（snug dev remote-check uu 调）。收集事实交给 UUCheck 判定、打出报告，
-// 并把原始材料写进 ~/Library/Logs/Snug-uu-check/（每次覆盖，见 RemoteCheckTools）：UU 的推流日志、上一次远程前后 UURemoteServer 的全部日志、
-// 这段时间的 Snug 日志、UU 的界面树、哪些程序链接了抓屏框架。哪项不对直接看材料，不用再一步步复现。
+// --check-remote uu [小时]：UU远程 兼容自检（rustdesk-snug dev remote-check uu 调）。收集事实交给 UUCheck 判定、打出报告，
+// 并把原始材料写进 ~/Library/Logs/rustdesk-snug-uu-check/（每次覆盖，见 RemoteCheckTools）：UU 的推流日志、上一次远程前后 UURemoteServer 的全部日志、
+// 这段时间的 rustdesk-snug 日志、UU 的界面树、哪些程序链接了抓屏框架。哪项不对直接看材料，不用再一步步复现。
 // 只读：不点 UU、不碰屏幕
 import AppKit
 import RemoteUU
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package enum UUCheckRun {
@@ -26,10 +26,10 @@ package enum UUCheckRun {
         let captureLog = RemoteCheckTools.captureLog(UURemote.capture, hours: hours)
         files["uu-capture.ndjson"] = captureLog?.text
 
-        let snugLines = RemoteCheckTools.snugLog()
-        let snug = SnugLogDigest(lines: snugLines, since: since, remote: UURemote.identity.logName)
-        files["snug.log"] = SnugLogDigest.recent(snugLines, since: since).joined(separator: "\n")
-        files["uu-server-last-session.ndjson"] = RemoteCheckTools.lastSessionLog(UURemote.capture, snug: snug, now: now)
+        let projectLines = RemoteCheckTools.projectLog()
+        let digest = RustDeskSnugLogDigest(lines: projectLines, since: since, remote: UURemote.identity.logName)
+        files["rustdesk-snug.log"] = RustDeskSnugLogDigest.recent(projectLines, since: since).joined(separator: "\n")
+        files["uu-server-last-session.ndjson"] = RemoteCheckTools.lastSessionLog(UURemote.capture, digest: digest, now: now)
 
         let pid = UURemoteApp.pid()
         var table: ControllerTable?
@@ -42,8 +42,8 @@ package enum UUCheckRun {
         let server = UURemoteApp.serverPID().map { CaptureCheck.Process(pid: $0, start: RemoteCheckTools.processStart($0)) }
 
         let facts = UUCheck.Facts(hours: hours, since: since, version: version, appRunning: pid != nil, server: server,
-                                  serverExecutables: servers, captureLinkers: linkers, capture: captureLog?.records, snugLog: snugLines.map(String.init),
-                                  onlineSnugDisplays: RemoteCheckTools.onlineSnugDisplays(), controllersNow: table)
+                                  serverExecutables: servers, captureLinkers: linkers, capture: captureLog?.records, projectLog: projectLines.map(String.init),
+                                  onlineProjectDisplays: RemoteCheckTools.onlineProjectDisplays(), controllersNow: table)
         return RemoteCheckTools.conclude(UUCheck.evaluate(facts), remote: UURemote.identity, hours: hours, at: now, files: files)
     }
 }

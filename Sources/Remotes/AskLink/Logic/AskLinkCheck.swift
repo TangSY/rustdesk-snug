@@ -1,8 +1,8 @@
-// 连连控兼容自检（snug dev remote-check asklink → Snug --check-remote asklink）：连连控一更新，把 Snug 依赖它的几处逐项核对，出一份报告。
+// 连连控兼容自检（rustdesk-snug dev remote-check asklink → rustdesk-snug --check-remote asklink）：连连控一更新，把 rustdesk-snug 依赖它的几处逐项核对，出一份报告。
 // 这里只做判定，事实由系统部分（RemoteAskLinkSystem 的 AskLinkCheckRun）收集。推流框架、推流日志、推流屏、连接检测几项
 // 走 ScreenCaptureKit 的远控共用（CaptureCheck），这里拼上主程序一项。只看日志、不碰连连控，所以要先用手机照常连一次，再回看
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package enum AskLinkCheck {
     /// 最近一次核对过（自检无问题、手机实测无误）的连连控版本，报告里拿它对照。核对完新版本后改这里
@@ -25,13 +25,13 @@ package enum AskLinkCheck {
         package var captureLinkers: [String]
         /// 回看时间内的推流事件；系统日志读不出来为 nil
         package var capture: [CaptureLogRecord]?
-        /// Snug 日志的原文（滚动过的旧日志在前）
-        package var snugLog: [String]
-        /// 此刻在线的 Snug 的屏
-        package var onlineSnugDisplays: Set<DisplayID>
+        /// rustdesk-snug 日志的原文（滚动过的旧日志在前）
+        package var projectLog: [String]
+        /// 此刻在线的 rustdesk-snug 的屏
+        package var onlineProjectDisplays: Set<DisplayID>
 
         package init(hours: Int, since: Date, version: String?, process: CaptureCheck.Process?, executables: [String],
-                    captureLinkers: [String], capture: [CaptureLogRecord]?, snugLog: [String], onlineSnugDisplays: Set<DisplayID>) {
+                    captureLinkers: [String], capture: [CaptureLogRecord]?, projectLog: [String], onlineProjectDisplays: Set<DisplayID>) {
             self.hours = hours
             self.since = since
             self.version = version
@@ -39,8 +39,8 @@ package enum AskLinkCheck {
             self.executables = executables
             self.captureLinkers = captureLinkers
             self.capture = capture
-            self.snugLog = snugLog
-            self.onlineSnugDisplays = onlineSnugDisplays
+            self.projectLog = projectLog
+            self.onlineProjectDisplays = onlineProjectDisplays
         }
     }
 
@@ -48,7 +48,7 @@ package enum AskLinkCheck {
         let remote = AskLinkRemote.identity
         guard let version = facts.version else { return [RemoteCheck.notInstalled(remote, bundleID: AskLinkRemote.bundleID)] }
         let scope = CaptureCheck.Scope(remote: remote, source: AskLinkRemote.capture, process: facts.process, capture: facts.capture,
-                                       snugLog: facts.snugLog, since: facts.since, hours: facts.hours, onlineSnugDisplays: facts.onlineSnugDisplays)
+                                       projectLog: facts.projectLog, since: facts.since, hours: facts.hours, onlineProjectDisplays: facts.onlineProjectDisplays)
         var items = [RemoteCheck.installed(remote, version: version, verified: verifiedVersion, scope: scope.window)]
         items.append(process(facts))
         items.append(CaptureCheck.framework(linkers: facts.captureLinkers, remote: remote))

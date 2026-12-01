@@ -1,9 +1,9 @@
 import Foundation
 import RemoteAskLink
-import SnugCore
+import RustDeskSnugCore
 import Testing
 
-// 解析和推流表本身的测试在 SnugCoreTests；这里按连连控的抓屏方式（AskLinkRemote.capture）回放真实日志
+// 解析和推流表本身的测试在 RustDeskSnugCoreTests；这里按连连控的抓屏方式（AskLinkRemote.capture）回放真实日志
 
 /// 按时间顺序回放夹具，在每个探测时刻问一次推流表（只用该时刻之前的日志）
 private func replay(_ name: String, at probes: [String]) throws -> [String: CaptureSample] {

@@ -2,8 +2,8 @@
 import CoreGraphics
 import Foundation
 import RemoteUU
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package enum UUDump {

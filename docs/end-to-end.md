@@ -1,4 +1,6 @@
-# 端到端闭环：安卓模拟器当控制端
+# rustdesk-snug 端到端验证
+
+本流程以安卓模拟器为控制端。下文的连连控验证记录来自上游 Snug。
 
 验证和远控有关的行为（连接判定、建屏撤屏、认屏、手势翻译），以前要人拿手机连上 Mac，一项项操作、看结果、再口述回来。现在用安卓模拟器装上远控的安卓端当控制端，开发者或 AI 自己发操作、自己读两边的信号、按时间线下结论，整个回路不用人。
 
@@ -10,92 +12,92 @@
 
 ```
 控制端：模拟器里的远控 App              被控端：这台 Mac
-  emu tap / swipe / touch ──远控的服务器──▶ 远控进程 ──注入鼠标事件──▶ 测试版 Snug ──补发手势──▶ App
-  emu shot：控制端的画面                    rec：推流日志、浮窗、注入的事件     Snug.log、--dump-remote、events --pid
+  emu tap / swipe / touch ──远控的服务器──▶ 远控进程 ──注入鼠标事件──▶ 测试版 rustdesk-snug ──补发手势──▶ App
+  emu shot：控制端的画面                    rec：推流日志、浮窗、注入的事件     rustdesk-snug.log、--dump-remote、events --pid
   emu touch：按下、移动、抬起的时刻          rec mark：记号
            └──────────────────── 同一个钟，按时刻对齐到毫秒 ────────────────────┘
 ```
 
 - **驱动**：模拟器上的操作走远控自己的链路，经它的服务器连到 Mac，和真手机一样
-- **观测**：分两层录。远控这一层：它列了哪些屏、推了哪块、注入了什么事件；Snug 这一层：判没判在场、建没建屏、手势翻译成了什么
+- **观测**：分两层录。远控这一层：它列了哪些屏、推了哪块、注入了什么事件；rustdesk-snug 这一层：判没判在场、建没建屏、手势翻译成了什么
 - **判定**：模拟器打出的时刻、记号、两层的记录都是同一个钟，按时刻对齐，用计数说话（「按住 0.6 秒后拖：左键按下 1、拖动 43、抬起 1」），不看画面猜
 
 ## 准备（一次性）
 
-- `snug dev lab emu setup` 装模拟器；`emu boot --window` 开窗口，`emu install <apk>` 装远控的安卓端，登录和 Mac 同一个账号。登录要人做
+- `rustdesk-snug dev lab emu setup` 装模拟器；`emu boot --window` 开窗口，`emu install <apk>` 装远控的安卓端，登录和 Mac 同一个账号。登录要人做
 - 终端授权「辅助功能」或「输入监控」，`events` 才录得到注入的事件
 - 记下这家远控的活动名和几个点位（连接、选屏、切输入模式在 360×800 截图里的坐标），写进 [实验台](../cli/lab/README.md#实测时的注意) 的注意事项。连连控的已经在那里
 
 ## 跑一轮
 
-照 11-30 连连控那一轮：测试版 Snug，配置里一块手机屏。
+照 11-30 连连控那一轮：测试版 rustdesk-snug，配置里一块手机屏。
 
 **1. 换上测试版**。正式版先正常退出（主人在用时先问），测试版从干净的环境打开，不继承终端的环境变量：
 
 ```bash
-snug dev app
-pkill -TERM -f '^/Applications/Snug.app/Contents/MacOS/Snug$'
-env -i HOME="$HOME" PATH=/usr/bin:/bin /usr/bin/open -n -g .snug/build/Snug.app
+rustdesk-snug dev app
+pkill -TERM -f '^/Applications/rustdesk-snug.app/Contents/MacOS/rustdesk-snug$'
+env -i HOME="$HOME" PATH=/usr/bin:/bin /usr/bin/open -n -g .rustdesk-snug/build/rustdesk-snug.app
 ```
 
 **2. 开模拟器、打开远控、开始录**：
 
 ```bash
-snug dev lab emu boot                    # 无窗口，切到 adb root
-snug dev lab emu open ry.asklink.mobile/org.libsdl.app.Other.SplashActivity
-snug dev lab rec start e2e AskLink       # 录远控进程：推流日志、浮窗和显示器、注入的事件
+rustdesk-snug dev lab emu boot                    # 无窗口，切到 adb root
+rustdesk-snug dev lab emu open ry.asklink.mobile/org.libsdl.app.Other.SplashActivity
+rustdesk-snug dev lab rec start e2e AskLink       # 录远控进程：推流日志、浮窗和显示器、注入的事件
 ```
 
-**3. 走一步看一步**：截图，读图找下一步点哪，点，等，再截图，同时看 Snug 的日志。AI 直接读 `emu shot` 打出的缩略图。
+**3. 走一步看一步**：截图，读图找下一步点哪，点，等，再截图，同时看 rustdesk-snug 的日志。AI 直接读 `emu shot` 打出的缩略图。
 
 ```bash
-snug dev lab emu shot e2e4               # 打印缩略图路径
-snug dev lab emu tap 78 641              # 「Remote Control」
-sleep 10; grep -E 'AskLink|会话|屏' ~/Library/Logs/Snug.log | tail
+rustdesk-snug dev lab emu shot e2e4               # 打印缩略图路径
+rustdesk-snug dev lab emu tap 78 641              # 「Remote Control」
+sleep 10; grep -E 'AskLink|会话|屏' ~/Library/Logs/rustdesk-snug.log | tail
 ```
 
-日志依次出现「检测到 AskLink 连入（overlay=否 capture=是 连上时列出=#1、#5）」「会话：开始」「「Snug 手机屏」#58 已建好」「AskLink 看不到 Snug 的屏 #58：重新连接才选得到」。和设计对得上，再走下一步。
+日志依次出现「检测到 AskLink 连入（overlay=否 capture=是 连上时列出=#1、#5）」「会话：开始」「「rustdesk-snug 手机屏」#58 已建好」「AskLink 看不到 rustdesk-snug 的屏 #58：重新连接才选得到」。和设计对得上，再走下一步。
 
 **4. 点位摸清后，把场景串成一条命令**，时序用 `sleep` 卡住，可以反复跑。比如「建屏后 3 秒内断开再重连」：
 
 ```bash
-L="snug dev lab"
+L="rustdesk-snug dev lab"
 $L emu tap 78 641; sleep 9               # 连上，等建屏
 $L emu tap 331 771; sleep 1.5            # 齿轮
 $L emu tap 180 746; sleep 2.5            # End
 $L emu tap 78 641; sleep 9               # 重连
-grep -E 'AskLink|会话|已建好|撤' ~/Library/Logs/Snug.log | tail -8
+grep -E 'AskLink|会话|已建好|撤' ~/Library/Logs/rustdesk-snug.log | tail -8
 ```
 
-结果：会话没断，屏 #59 一直在；重连后控制端多出 Monitor2，Snug 报「看得到 Snug 的屏了」。选 Monitor2 后，`Snug --dump-remote asklink` 报「推的屏：#59」。
+结果：会话没断，屏 #59 一直在；重连后控制端多出 Monitor2，rustdesk-snug 报「看得到 rustdesk-snug 的屏了」。选 Monitor2 后，`rustdesk-snug --dump-remote asklink` 报「推的屏：#59」。
 
-**5. 手势**：切到触控模式，另开一个 `events` 录 Snug 自己补发的事件（手势翻译的产出），再在模拟器上做手势：
+**5. 手势**：切到触控模式，另开一个 `events` 录 rustdesk-snug 自己补发的事件（手势翻译的产出），再在模拟器上做手势：
 
 ```bash
-snug dev lab events --pid "$(pgrep -f '.snug/build/Snug.app/Contents/MacOS/Snug$')" > .snug/lab/rec/e2e/snug-events.txt &
-snug dev lab emu touch 1 180 620 180 300 0.5 0.6    # 按住 0.6 秒再往上拖
+rustdesk-snug dev lab events --pid "$(pgrep -f '.rustdesk-snug/build/rustdesk-snug.app/Contents/MacOS/rustdesk-snug$')" > .rustdesk-snug/lab/rec/e2e/rustdesk-snug-events.txt &
+rustdesk-snug dev lab emu touch 1 180 620 180 300 0.5 0.6    # 按住 0.6 秒再往上拖
 ```
 
-`emu touch` 打出按下、开始移动、抬起的时刻。`snug-events.txt` 里是 Snug 发出的滚动：开始 1 次、跟随 71 次、结束 1 次，接着 43 帧惯性。列表上按住再拖，成了带惯性的滚动。
+`emu touch` 打出按下、开始移动、抬起的时刻。`rustdesk-snug-events.txt` 里是 rustdesk-snug 发出的滚动：开始 1 次、跟随 71 次、结束 1 次，接着 43 帧惯性。列表上按住再拖，成了带惯性的滚动。
 
 **6. 收尾**：结束远程、停录、关模拟器、退出测试版、从访达重开正式版，最后确认没有留下屏：
 
 ```bash
 $L rec stop e2e; $L emu stop
-pkill -TERM -f '.snug/build/Snug.app/Contents/MacOS/Snug$'
-osascript -e 'tell application "Finder" to open (POSIX file "/Applications/Snug.app" as alias)'
-snug dev lab screens
+pkill -TERM -f '.rustdesk-snug/build/rustdesk-snug.app/Contents/MacOS/rustdesk-snug$'
+osascript -e 'tell application "Finder" to open (POSIX file "/Applications/rustdesk-snug.app" as alias)'
+rustdesk-snug dev lab screens
 ```
 
 ## 只测远控：实验屏和手势电池
 
-摸一家远控怎么认屏、怎么发手势，不用跑 Snug。`Snug --probe-screens` 建一块铺满校准图的实验屏，按 Ctrl-C 撤；手势做在它上面，点不到任何东西：
+摸一家远控怎么认屏、怎么发手势，不用跑 rustdesk-snug。`rustdesk-snug --probe-screens` 建一块铺满校准图的实验屏，按 Ctrl-C 撤；手势做在它上面，点不到任何东西：
 
 ```bash
-SNUG="$(swift build --show-bin-path)/Snug"
-"$SNUG" --probe-screens 'modes=1180x820,name=手势实验屏' &           # 会话中加屏
+RUSTDESK_SNUG_BIN="$(swift build --show-bin-path)/rustdesk-snug"
+"$RUSTDESK_SNUG_BIN" --probe-screens 'modes=1180x820,name=手势实验屏' &           # 会话中加屏
 pkill -INT -f 'name=手势实验屏'                                       # 会话中撤屏
-"$SNUG" --probe-screens 'modes=1180x820,name=主屏实验屏,main=on' &   # 设成主屏，再重新连接
+"$RUSTDESK_SNUG_BIN" --probe-screens 'modes=1180x820,name=主屏实验屏,main=on' &   # 设成主屏，再重新连接
 ```
 
 每换一种条件就重新连接，看控制端的屏幕列表（`emu shot`）和 `capture.ndjson`：`SCDisplay initWithDict:` 的 displayID 是远控列出的屏；`SCContentFilter initWithDisplay` 紧跟的那条是它要推的屏，随后 `startCaptureWithCompletionHandler:` 开推。连连控「只在连接时认屏」「每次连接从主屏开始」就是这样测出来的。
@@ -113,7 +115,7 @@ t 双指快上  2 180 480 180 320 0.2
 再按记号把 `events.txt` 切段，数每段注入了什么：
 
 ```python
-# python3 -I summary.py .snug/lab/rec/g1
+# python3 -I summary.py .rustdesk-snug/lab/rec/g1
 import sys
 d = sys.argv[1]
 marks = [l.split(' ', 1) for l in open(f'{d}/marks.txt').read().splitlines()]
@@ -144,13 +146,13 @@ for i, (start, name) in enumerate(marks):
 | 想知道 | 看哪里 |
 | :--- | :--- |
 | 控制端看到了什么 | `emu shot` |
-| Snug 判没判在场、建屏撤屏、看不看得到 Snug 的屏 | `~/Library/Logs/Snug.log` |
-| 此刻的信号、推的哪块屏 | `Snug --dump-remote <远控>` |
+| rustdesk-snug 判没判在场、建屏撤屏、看不看得到 rustdesk-snug 的屏 | `~/Library/Logs/rustdesk-snug.log` |
+| 此刻的信号、推的哪块屏 | `rustdesk-snug --dump-remote <远控>` |
 | 远控列了哪些屏、推的哪块 | `rec` 的 `capture.ndjson` |
 | 远控的浮窗出没出、电源断言 | `rec` 的 `poll.txt` |
 | 远控把手势变成了什么 | `rec` 的 `events.txt` |
-| Snug 把手势翻译成了什么 | `lab events --pid <Snug 的进程号>` |
-| 设置有没有被误改 | `~/Library/Application Support/Snug/config.json` |
+| rustdesk-snug 把手势翻译成了什么 | `lab events --pid <rustdesk-snug 的进程号>` |
+| 设置有没有被误改 | `~/Library/Application Support/rustdesk-snug/config.json` |
 
 ## 边界
 

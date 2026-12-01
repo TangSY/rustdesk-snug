@@ -2,7 +2,7 @@
 // 推流是主信号：被远程就开推，断开就停（控制端突然消失时 20 秒后停）。浮窗是补充：有时不出（2026-11-30 真机那次），
 // 出的时候比推流多留一会（控制端突然消失时 56 秒后才收）。电源断言本机当控制端时也有，不用
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package struct AskLinkSignals: Equatable, Sendable, CustomStringConvertible {
     /// 被远程时的浮窗在屏

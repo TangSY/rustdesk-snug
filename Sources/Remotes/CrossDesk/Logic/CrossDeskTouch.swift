@@ -1,4 +1,4 @@
-// CrossDesk 的手势整理：把它注入的鼠标事件整理成标准手指输入，交给 Snug 共用的翻译器（滚动带惯性、长按选择、长按松手右键、关闭按钮）。
+// CrossDesk 的手势整理：把它注入的鼠标事件整理成标准手指输入，交给 rustdesk-snug 共用的翻译器（滚动带惯性、长按选择、长按松手右键、关闭按钮）。
 // CrossDesk 的线上只有鼠标，手机端的手势先在手机上认好再发（iOS 1.7.6，RemoteTouchInputView.swift）：
 // - 点一下：在手指处发移动、左键按下、抬起，同一时刻发出（真机 13/13 在 2ms 内到齐）
 // - 长按 0.35 秒：在手指处发移动、左键按下；之后拖动（按着左键的移动），松手发抬起
@@ -9,7 +9,7 @@
 // 左键按下后没有很快抬起的是长按，告诉翻译器「已认出长按」；虚拟鼠标键原样放行。
 // 「绝对鼠标」还是「相对鼠标」看每一下开头落在哪：相对鼠标每一下都从光标停的地方开始，绝对鼠标从手指落点开始
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package struct CrossDeskTouch: TouchNormalizer {
     /// 手机端在发什么
@@ -24,7 +24,7 @@ package struct CrossDeskTouch: TouchNormalizer {
 
     /// iOS 客户端按住 0.35 秒才认长按（heldDrag.minimumPressDuration）：左键按下到达时，手指已经按了这么久
     static let clientHoldDelay: TimeInterval = 0.35
-    /// 左键按下后这么久还没抬起就是长按：Snug 按住 0.5 秒算长按，减掉客户端已经等的
+    /// 左键按下后这么久还没抬起就是长按：rustdesk-snug 按住 0.5 秒算长按，减掉客户端已经等的
     static let holdAfterDown = TouchTranslator.holdDuration - clientHoldDelay
     /// 点按、长按的那个移动和左键按下同一时刻发出：按下前这么久内、同一位置有移动才是手指，否则是虚拟鼠标键
     static let touchMoveLead: TimeInterval = 0.02

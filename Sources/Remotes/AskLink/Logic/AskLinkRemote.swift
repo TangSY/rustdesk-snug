@@ -1,6 +1,6 @@
 // 连连控（AskLink）的身份。Mac App Store 版只有一个可执行文件 AskLink：界面、被远程时抓屏、注入鼠标事件、放浮窗都是它，
 // 它的 MCP 桥（AskLink --mcp）也是这个文件。实测记录见 docs/remotes/asklink.md
-import SnugCore
+import RustDeskSnugCore
 
 package enum AskLinkRemote {
     package static let bundleID = "com.asklink.AskLink"

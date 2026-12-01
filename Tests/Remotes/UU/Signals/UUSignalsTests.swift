@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import RemoteUU
-@testable import SnugCore
+@testable import RustDeskSnugCore
 
 /// 距某个固定时刻多少秒（会话层只看间隔）
 private func at(_ s: Double) -> Date { Date(timeIntervalSinceReferenceDate: 800_000_000 + s) }

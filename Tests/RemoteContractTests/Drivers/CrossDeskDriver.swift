@@ -1,6 +1,6 @@
 import CoreGraphics
 import RemoteCrossDesk
-import SnugCore
+import RustDeskSnugCore
 
 struct CrossDeskDriver: RemoteDriver {
     let identity = CrossDeskRemote.identity

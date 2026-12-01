@@ -1,6 +1,6 @@
 // UU远程 的身份。各处认 UU（感知、手势只接管它发来的操作、App 资源库里排除它）都认这里
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package enum UURemote {
     /// UU远程 主程序

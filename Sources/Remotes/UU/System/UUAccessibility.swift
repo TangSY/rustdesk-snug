@@ -5,8 +5,8 @@
 // 进程号由调用方在主线程查好传进来，后台只碰 AX，不碰 AppKit
 import ApplicationServices
 import RemoteUU
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 enum UUAccessibility {
     /// AX 树有环，跳过环之外再限制深度和节点数；超限按「读不到」处理，不拿半截结果当真
@@ -21,7 +21,7 @@ enum UUAccessibility {
         return try? wins.compactMap { try snapshot($0, walk: &walk) }
     }
 
-    // MARK: AX 基础（薄封装在 SnugSystem 的 AX）
+    // MARK: AX 基础（薄封装在 RustDeskSnugSystem 的 AX）
 
     private static func role(_ el: AXUIElement) -> String? { AX.string(el, kAXRoleAttribute) }
     private static func value(_ el: AXUIElement) -> String? { AX.string(el, kAXValueAttribute) }

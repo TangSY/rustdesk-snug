@@ -2,7 +2,9 @@
 .swiftpm/
 .DS_Store
 
-# snug 命令行生成的东西：测试版 App、安装包、本机配置、Python 环境、实验台和安卓 SDK（摆法见 cli/lib/common.zsh）
+# rustdesk-snug 命令行生成的东西：测试版 App、安装包、本机配置、Python 环境、实验台和安卓 SDK（摆法见 cli/lib/common.zsh）
+/.rustdesk-snug/
+# 上游检出可能已有旧构建产物。
 /.snug/
 
 # Claude Code 本机设置（里面的自动记忆目录是本机绝对路径）

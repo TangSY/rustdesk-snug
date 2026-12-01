@@ -1,8 +1,8 @@
-// CrossDesk 日志里 Snug 认的几句。日志在 ~/Library/Logs/CrossDesk/crossdesk.log（spdlog，5MB 滚动，留 3 份旧的），
+// CrossDesk 日志里 rustdesk-snug 认的几句。日志在 ~/Library/Logs/CrossDesk/crossdesk.log（spdlog，5MB 滚动，留 3 份旧的），
 // 一行：[yyyy-MM-dd HH:mm:ss.SSS] [crossdesk] [级别] [源文件:行] 内容，时间是本机的本地时间，自己那句 Logger initialized 不带源文件。
-// Snug 判在场不看日志（看电源断言，见 CrossDeskRemote）；日志只拿来自检（CrossDeskCheck）和推算 CrossDesk 选得到哪几块屏
+// rustdesk-snug 判在场不看日志（看电源断言，见 CrossDeskRemote）；日志只拿来自检（CrossDeskCheck）和推算 CrossDesk 选得到哪几块屏
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package struct CrossDeskLogLine: Equatable, Sendable {
     package enum Event: Equatable, Sendable {

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 @testable import RemoteCrossDesk
-import SnugCore
+import RustDeskSnugCore
 
 private func e(_ kind: PointerEvent.Kind, _ x: Double, _ y: Double, _ t: Double) -> PointerEvent {
     PointerEvent(kind, at: CGPoint(x: x, y: y), time: t)
@@ -312,7 +312,7 @@ struct CrossDeskTouchTests {
         #expect(run.touch.feed == .cursor)
     }
 
-    @Test("回放绝对鼠标录制、在点过两次的地方放一个关闭按钮：两次都交给 Snug 先归位再关，不补发点击")
+    @Test("回放绝对鼠标录制、在点过两次的地方放一个关闭按钮：两次都交给 rustdesk-snug 先归位再关，不补发点击")
     func replayCloseButton() throws {
         var replay = CrossDeskReplay()
         replay.regions = [TouchRegion(frame: CrossDeskReplay.everywhere.frame, scale: 2,

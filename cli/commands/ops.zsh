@@ -1,9 +1,9 @@
-# snug ops：运营。README 用的图片视频传国内源、安装包下载量
+# rustdesk-snug ops：运营。README 用的图片视频传国内源、安装包下载量
 use cos
 
 group_usage() {
   cat <<'USAGE'
-snug ops：运营
+rustdesk-snug ops：运营
 
   media <文件…>   把 README 用的图片、视频传到国内源，打出地址（文件名用小写字母、数字和连字符，地址里自动加内容指纹）；
                   视频只重新封装、不重新编码，去掉录制时间、地点这些元数据
@@ -13,7 +13,8 @@ USAGE
 
 # README 用的图片、视频传到国内源 media/ 下，打出地址。文件名就是地址里的名字（后面自动加内容指纹）
 cmd_media() {
-  (( $# )) || die "用法：snug ops media <文件…>（文件名用小写字母、数字和连字符，比如 hero-claude-code.png）"
+  (( $# )) || die "用法：rustdesk-snug ops media <文件…>（文件名用小写字母、数字和连字符，比如 hero-claude-code.png）"
+  require_cos_setup
   local tmp; tmp="$(mktemp -d)"
   local file stem ext src sum key urls=() tag=()
   for file in "$@"; do
@@ -67,6 +68,6 @@ group_main() {
     media) shift; cmd_media "$@" ;;
     stats) cmd_stats ;;
     help|-h|--help) group_usage ;;
-    *) group_usage >&2; die "不认识的命令：snug ops $1" ;;
+    *) group_usage >&2; die "不认识的命令：rustdesk-snug ops $1" ;;
   esac
 }

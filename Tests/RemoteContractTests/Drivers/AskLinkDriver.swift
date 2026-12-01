@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import RemoteAskLink
-import SnugCore
+import RustDeskSnugCore
 
 /// 连连控：浮窗、推流两路。推流走正式的推流表（CaptureStreams），不是直接填
 struct AskLinkDriver: RemoteDriver {
@@ -46,7 +46,7 @@ struct AskLinkDriver: RemoteDriver {
         }
     }
 
-    /// 长按松手：右键是连连控自己发的，不经 Snug。长按拖：按住再拖是唯一发得出手指轨迹的单指操作，换成滚动（主人 11-30 定），
+    /// 长按松手：右键是连连控自己发的，不经 rustdesk-snug。长按拖：按住再拖是唯一发得出手指轨迹的单指操作，换成滚动（主人 11-30 定），
     /// 不再是选择。单指滑：连连控不发（手机本地平移，竖屏铺满时也不发，真机实测）
     func outcome(_ gesture: FingerGesture) -> GestureOutcome {
         switch gesture {

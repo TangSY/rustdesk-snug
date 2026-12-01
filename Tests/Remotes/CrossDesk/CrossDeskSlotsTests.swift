@@ -31,29 +31,29 @@ struct CrossDeskSlotsTests {
         #expect(rolled.displays == [0: 1, 2: 367])
     }
 
-    @Test("选不到哪些屏：格子推的还在线的都选得到；新屏不多于推着已下线屏的格（Snug 重启换了编号）按序号落上去也选得到；多了一律算选不到；没读到为 nil")
+    @Test("选不到哪些屏：格子推的还在线的都选得到；新屏不多于推着已下线屏的格（rustdesk-snug 重启换了编号）按序号落上去也选得到；多了一律算选不到；没读到为 nil")
     func unreachable() {
         var slots = CrossDeskSlots()
         #expect(slots.unreachable(online: [1, 3]) == nil)
         for l in [started, found(0, 24), found(1, 1), found(2, 3)] { slots.take(l) }
         #expect(slots.unreachable(online: [24, 1, 3]) == [])
-        // Snug 重启，#24 换成 #25：那一格按序号落到 #25 上（11-23 实测 display mapping refreshed: slot=0, old_id=24, new_id=25）
+        // rustdesk-snug 重启，#24 换成 #25：那一格按序号落到 #25 上（11-23 实测 display mapping refreshed: slot=0, old_id=24, new_id=25）
         #expect(slots.unreachable(online: [25, 1, 3]) == [])
         // 又加了一块：格子不够，新屏选不到
         #expect(slots.unreachable(online: [24, 25, 1, 3]) == [25])
-        // 两块新屏只空出一格：哪块落上去看系统排序，Snug 不知道，宁可都算选不到
+        // 两块新屏只空出一格：哪块落上去看系统排序，rustdesk-snug 不知道，宁可都算选不到
         #expect(slots.unreachable(online: [25, 26, 1, 3]) == [25, 26])
-        // CrossDesk 比 Snug 的屏先起来：没有空格
+        // CrossDesk 比 rustdesk-snug 的屏先起来：没有空格
         slots.take(started)
         for l in [found(0, 1), found(1, 3)] { slots.take(l) }
         #expect(slots.unreachable(online: [24, 1, 3]) == [24])
     }
 
-    @Test("某一格改推了别的屏，跟着改：Snug 撤掉正推的屏，那格落到内建屏上，之后 Snug 再建的屏没格子；落回 Snug 的新屏也跟着记")
+    @Test("某一格改推了别的屏，跟着改：rustdesk-snug 撤掉正推的屏，那格落到内建屏上，之后 rustdesk-snug 再建的屏没格子；落回 rustdesk-snug 的新屏也跟着记")
     func followsRemaps() {
         var slots = CrossDeskSlots()
         for l in [started, found(0, 27), found(1, 1), found(2, 3)] { slots.take(l) }
-        // 11-23 实测：推着 #27 时 Snug 撤屏，CrossDesk 自动恢复到 #1；Snug 再建 #28，第 0 格仍推 #1，#28 选不到
+        // 11-23 实测：推着 #27 时 rustdesk-snug 撤屏，CrossDesk 自动恢复到 #1；rustdesk-snug 再建 #28，第 0 格仍推 #1，#28 选不到
         slots.take(remapped(0, 27, 1))
         #expect(slots.unreachable(online: [28, 1, 3]) == [28])
         slots.take(remapped(0, 1, 28))

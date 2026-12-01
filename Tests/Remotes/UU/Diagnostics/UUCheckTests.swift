@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import RemoteUU
-@testable import SnugCore
+@testable import RustDeskSnugCore
 
 /// 夹具里没留进程号，按此刻的 UURemoteServer 补上
 private let serverPID: pid_t = 4242
@@ -24,7 +24,7 @@ private func logLine(_ date: Date, _ message: String) -> String {
 }
 
 /// 每次连入一行信号、每次远程一行开始，控制端和屏编号各一行。会话和连入的行用正式的 logLine 生成，跟着产出方的写法走
-private func snugLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [32, 33], controller: String? = "iPhone",
+private func projectLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [32, 33], controller: String? = "iPhone",
                      captures: [Bool?]? = nil) -> [String] {
     let signals = (captures ?? sessions.map { _ in true }).map { capture in
         let evidence = UUSignals(overlayVisible: false, controllers: .unrecognized, captureActive: capture).description
@@ -33,28 +33,28 @@ private func snugLog(sessions: [Date] = [remoteStart], displays: [DisplayID] = [
     }
     return signals + sessions.map { logLine($0, SessionTransition.began(controllers: []).logLine) }
         + (controller.map { [logLine(remoteStart, SessionTransition.controllersChanged([$0]).logLine)] } ?? [])
-        + displays.map { logLine(remoteStart, "「Snug 手机屏」#\($0) 已建好（540 宽）") }
+        + displays.map { logLine(remoteStart, "「rustdesk-snug 手机屏」#\($0) 已建好（540 宽）") }
 }
 
 private func facts(version: String? = UUCheck.verifiedVersion, server: CaptureCheck.Process? = CaptureCheck.Process(pid: serverPID, start: nil), servers: [String] = ["Contents/Helpers/UURemoteServer"],
                    linkers: [String] = ["Contents/Frameworks/libstreamer.dylib"],
-                   capture: [CaptureLogRecord]?, snug: [String] = snugLog(), online: Set<DisplayID> = [],
+                   capture: [CaptureLogRecord]?, projectRecords: [String] = projectLog(), online: Set<DisplayID> = [],
                    now: ControllerTable? = .unrecognized) -> UUCheck.Facts {
     UUCheck.Facts(hours: 4, since: remoteStart - 4 * 3600, version: version, appRunning: true, server: server, serverExecutables: servers,
-                  captureLinkers: linkers, capture: capture, snugLog: snug, onlineSnugDisplays: online, controllersNow: now)
+                  captureLinkers: linkers, capture: capture, projectLog: projectRecords, onlineProjectDisplays: online, controllersNow: now)
 }
 
 private func item(_ title: String, in items: [RemoteCheck.Item]) -> RemoteCheck.Item? { items.first { $0.title == title } }
 
 @Suite("UU远程 兼容自检 UUCheck")
 struct UUCheckTests {
-    @Test("一切照旧：没有问题，切到 Snug 的屏认得出")
+    @Test("一切照旧：没有问题，切到 rustdesk-snug 的屏认得出")
     func healthy() throws {
         let items = UUCheck.evaluate(facts(capture: try records("2224")))
         #expect(!items.contains { $0.status == .fail || $0.status == .warn })
         #expect(item("推流日志", in: items)?.detail.contains("推流开始 6 次、停止 6 次") == true)
         #expect(item("推流屏", in: items)?.status == .ok)
-        #expect(item("推流屏", in: items)?.detail == "推过 #1、#32、#33，其中 Snug 的屏 #32、#33：切到 Snug 的屏认得出")
+        #expect(item("推流屏", in: items)?.detail == "推过 #1、#32、#33，其中 rustdesk-snug 的屏 #32、#33：切到 rustdesk-snug 的屏认得出")
         #expect(RemoteCheck.report(items, remote: UURemote.identity, hours: 4, at: remoteStart).contains("结论：未发现兼容问题"))
     }
 
@@ -77,7 +77,7 @@ struct UUCheckTests {
         #expect(item("推流框架", in: UUCheck.evaluate(facts(linkers: [], capture: capture)))?.status == .fail)
     }
 
-    @Test("Snug 记到了远程，UU 日志里却没有可认的推流开始：日志写法变了")
+    @Test("rustdesk-snug 记到了远程，UU 日志里却没有可认的推流开始：日志写法变了")
     func captureMissing() {
         let items = UUCheck.evaluate(facts(capture: []))
         #expect(item("推流日志", in: items)?.status == .fail)
@@ -87,7 +87,7 @@ struct UUCheckTests {
 
     @Test("这段时间没有远程：无从核对，提示先连一次")
     func nothingToCheck() {
-        let items = UUCheck.evaluate(facts(capture: [], snug: snugLog(sessions: [], displays: [], controller: nil)))
+        let items = UUCheck.evaluate(facts(capture: [], projectRecords: projectLog(sessions: [], displays: [], controller: nil)))
         #expect(item("推流日志", in: items)?.status == .warn)
         #expect(item("连接检测", in: items) == nil)
         #expect(item("控制端", in: items) == nil)
@@ -98,9 +98,9 @@ struct UUCheckTests {
         #expect(item("推流日志", in: UUCheck.evaluate(facts(capture: nil)))?.status == .warn)
     }
 
-    @Test("Snug 记到的远程对不上推流开始：需留意")
+    @Test("rustdesk-snug 记到的远程对不上推流开始：需留意")
     func unmatchedSession() throws {
-        let items = UUCheck.evaluate(facts(capture: try records("2224"), snug: snugLog(sessions: [remoteStart, remoteStart + 3600])))
+        let items = UUCheck.evaluate(facts(capture: try records("2224"), projectRecords: projectLog(sessions: [remoteStart, remoteStart + 3600])))
         #expect(item("推流日志", in: items)?.status == .warn)
         #expect(item("推流日志", in: items)?.detail.contains("2 次远程里 1 次对得上") == true)
     }
@@ -109,12 +109,12 @@ struct UUCheckTests {
     func streamedDisplay() throws {
         let starts = try records("2224").filter { if case .captureStarted = $0.event { true } else { false } }
         #expect(item("推流屏", in: UUCheck.evaluate(facts(capture: starts)))?.status == .fail)
-        #expect(item("推流屏", in: UUCheck.evaluate(facts(capture: try records("2224"), snug: snugLog(displays: []))))?.status == .info)
+        #expect(item("推流屏", in: UUCheck.evaluate(facts(capture: try records("2224"), projectRecords: projectLog(displays: []))))?.status == .info)
     }
 
-    @Test("设为主屏的那块常驻、建屏的日志早在回看之前：此刻在线的 Snug 屏也算")
+    @Test("设为主屏的那块常驻、建屏的日志早在回看之前：此刻在线的 rustdesk-snug 屏也算")
     func residentMain() throws {
-        let items = UUCheck.evaluate(facts(capture: try records("2224"), snug: snugLog(displays: []), online: [32]))
+        let items = UUCheck.evaluate(facts(capture: try records("2224"), projectRecords: projectLog(displays: []), online: [32]))
         #expect(item("推流屏", in: items)?.status == .ok)
     }
 
@@ -133,9 +133,9 @@ struct UUCheckTests {
             CaptureLogRecord(date: restart + 60, event: .captureStarted(stream: 2), processID: 200),
         ]
         let server = CaptureCheck.Process(pid: 200, start: restart)
-        let items = UUCheck.evaluate(facts(server: server, capture: capture, snug: snugLog(sessions: [remoteStart, restart + 60])))
+        let items = UUCheck.evaluate(facts(server: server, capture: capture, projectRecords: projectLog(sessions: [remoteStart, restart + 60])))
         #expect(items.first?.detail.hasSuffix("核对范围：UURemoteServer \(RemoteCheck.clock(restart)) 启动以来") == true)
-        #expect(item("推流日志", in: items)?.detail == "推流开始 1 次、停止 0 次；Snug 记到的 1 次远程都对得上")
+        #expect(item("推流日志", in: items)?.detail == "推流开始 1 次、停止 0 次；rustdesk-snug 记到的 1 次远程都对得上")
         // 新进程开推前没有屏描述：旧进程描述过的 79 不能带过来
         #expect(item("推流屏", in: items)?.status == .fail)
         // 新进程启动以来还没远程过：无从核对，不拿旧进程的记录凑
@@ -148,7 +148,7 @@ struct UUCheckTests {
     func detection() throws {
         let capture = try records("2224")
         func status(_ values: [Bool?]) -> RemoteCheck.Status? {
-            item("连接检测", in: UUCheck.evaluate(facts(capture: capture, snug: snugLog(captures: values))))?.status
+            item("连接检测", in: UUCheck.evaluate(facts(capture: capture, projectRecords: projectLog(captures: values))))?.status
         }
         #expect(status([true, nil]) == .ok)
         #expect(status([nil]) == nil)
@@ -156,13 +156,13 @@ struct UUCheckTests {
         #expect(status([true, false]) == .warn)
     }
 
-    @Test("连接检测：远程过、日志里却认不出连入（Snug 改了日志写法），或信号快照读不出，需留意，不悄悄略过")
+    @Test("连接检测：远程过、日志里却认不出连入（rustdesk-snug 改了日志写法），或信号快照读不出，需留意，不悄悄略过")
     func detectionUnreadable() throws {
         let capture = try records("2224")
-        let noDetections = snugLog(captures: [])
-        #expect(item("连接检测", in: UUCheck.evaluate(facts(capture: capture, snug: noDetections)))?.status == .warn)
-        let garbled = snugLog(captures: []) + [logLine(remoteStart, "检测到 UU 连入（信号=改了写法 距上次在场 0.00s）")]
-        #expect(item("连接检测", in: UUCheck.evaluate(facts(capture: capture, snug: garbled)))?.status == .warn)
+        let noDetections = projectLog(captures: [])
+        #expect(item("连接检测", in: UUCheck.evaluate(facts(capture: capture, projectRecords: noDetections)))?.status == .warn)
+        let garbled = projectLog(captures: []) + [logLine(remoteStart, "检测到 UU 连入（信号=改了写法 距上次在场 0.00s）")]
+        #expect(item("连接检测", in: UUCheck.evaluate(facts(capture: capture, projectRecords: garbled)))?.status == .warn)
     }
 
     @Test("别家远控的远程不算 UU 的：连入、会话、控制端都归那一家，UU 的连接检测、控制端两项不出")
@@ -171,7 +171,7 @@ struct UUCheckTests {
             logLine(remoteStart, ConnectionTracker.logLine(.connected(controllers: []), remote: "甲", evidence: "信号=一", sincePresent: 0, quietLeft: nil)),
             logLine(remoteStart, SessionTransition.began(controllers: ["甲的设备"]).logLine),
         ]
-        let items = UUCheck.evaluate(facts(capture: try records("2224"), snug: other))
+        let items = UUCheck.evaluate(facts(capture: try records("2224"), projectRecords: other))
         #expect(item("连接检测", in: items) == nil)
         #expect(item("控制端", in: items) == nil)
         #expect(item("推流日志", in: items)?.status == .ok)
@@ -180,8 +180,8 @@ struct UUCheckTests {
     @Test("控制端：远程过却一次都没认出需留意；此刻表上有名字也算认出")
     func controllers() throws {
         let capture = try records("2224")
-        #expect(item("控制端", in: UUCheck.evaluate(facts(capture: capture, snug: snugLog(controller: nil))))?.status == .warn)
-        let live = UUCheck.evaluate(facts(capture: capture, snug: snugLog(controller: nil), now: .shown(["iPhone"])))
+        #expect(item("控制端", in: UUCheck.evaluate(facts(capture: capture, projectRecords: projectLog(controller: nil))))?.status == .warn)
+        let live = UUCheck.evaluate(facts(capture: capture, projectRecords: projectLog(controller: nil), now: .shown(["iPhone"])))
         #expect(item("控制端", in: live)?.status == .ok)
         #expect(item("控制端", in: live)?.detail == "此刻：iPhone")
     }

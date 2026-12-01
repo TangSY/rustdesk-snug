@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import RemoteUU
-import SnugCore
+import RustDeskSnugCore
 
 /// UU：三路信号（覆盖窗口、控制端表格、推流日志）。推流屏走正式的推流表（CaptureStreams），不是直接填
 struct UUDriver: RemoteDriver {

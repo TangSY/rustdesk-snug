@@ -2,7 +2,7 @@
 import AppKit
 import CoreGraphics
 import RemoteUU
-import SnugCore
+import RustDeskSnugCore
 
 @MainActor
 enum UURemoteApp {

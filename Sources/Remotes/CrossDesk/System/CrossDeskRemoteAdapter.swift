@@ -2,8 +2,8 @@
 // 再看一眼日志新长出来的行，跟着 CrossDesk 各格推哪块屏（它只在启动时认屏，见 CrossDeskSlots），推算此刻选不到哪几块
 import Foundation
 import RemoteCrossDesk
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package final class CrossDeskRemoteAdapter: RemoteAdapter {

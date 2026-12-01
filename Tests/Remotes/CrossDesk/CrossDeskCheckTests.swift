@@ -1,6 +1,6 @@
 import Foundation
 import RemoteCrossDesk
-import SnugCore
+import RustDeskSnugCore
 import Testing
 
 /// 两份日志都是本机本地时间：用当前时区读，和正式运行一样
@@ -15,7 +15,7 @@ private func crossdesk(_ clock: String, _ message: String) -> String {
 private let started = "[2026-11-23 08:00:00.000] [crossdesk] [info] Logger initialized"
 private let displays = [
     crossdesk("08:00:00.100", "macOS display discovered: index=0, display_id=1, name='Built-in Retina Display'"),
-    crossdesk("08:00:00.100", "macOS display discovered: index=1, display_id=367, name='Snug 手机屏'"),
+    crossdesk("08:00:00.100", "macOS display discovered: index=1, display_id=367, name='rustdesk-snug 手机屏'"),
 ]
 /// 09:03 连入、09:10 断开，断言 9.5 秒后才放
 private let session = [
@@ -23,15 +23,15 @@ private let session = [
     crossdesk("09:10:08.951", "Last remote controller disconnected; recovering privacy, reason=connection_closed"),
     crossdesk("09:10:18.451", "Released screen sharing power inhibitors"),
 ]
-private let snugDetected = "[2026-11-23 09:03:54.400] [info] 检测到 CrossDesk 连入（共享断言=有（进程 78275） 距上次在场 0.00s）"
+private let projectDetected = "[2026-11-23 09:03:54.400] [info] 检测到 CrossDesk 连入（共享断言=有（进程 78275） 距上次在场 0.00s）"
 
 private func facts(version: String? = CrossDeskRemote.verifiedVersion, processes: [Int32] = [78275],
                    programs: [String] = ["Contents/MacOS/CrossDesk"],
                    found: Set<String> = Set([CrossDeskRemote.sharingAssertion] + CrossDeskLogLine.phrases), sharingNow: [Int32]? = [],
-                   log: [String]? = [started] + displays + session, snug: [String] = [snugDetected],
+                   log: [String]? = [started] + displays + session, projectRecords: [String] = [projectDetected],
                    online: Set<DisplayID> = [367]) -> CrossDeskCheck.Facts {
     CrossDeskCheck.Facts(hours: 4, since: at("07:00:00.000"), version: version, processes: processes, programs: programs, foundInProgram: found,
-                         sharingNow: sharingNow, log: log, timeZone: zone, snugLog: snug, onlineDisplays: online.union([1]), onlineSnugDisplays: online)
+                         sharingNow: sharingNow, log: log, timeZone: zone, projectLog: projectRecords, onlineDisplays: online.union([1]), onlineProjectDisplays: online)
 }
 
 private func item(_ title: String, in items: [RemoteCheck.Item]) -> RemoteCheck.Item? { items.first { $0.title == title } }
@@ -78,29 +78,29 @@ struct CrossDeskCheckTests {
                       "[2026-11-23 09:30:00.000] [crossdesk] [info] Logger initialized",
                       crossdesk("09:31:00.000", "Requested display and system idle-sleep inhibition for screen sharing"),
                       crossdesk("09:32:00.000", "Released screen sharing power inhibitors")]
-        let snug = [snugDetected, "[2026-11-23 09:31:00.400] [info] 检测到 CrossDesk 连入（共享断言=有（进程 9） 距上次在场 0.00s）"]
-        let check = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: killed, snug: snug))))
+        let records = [projectDetected, "[2026-11-23 09:31:00.400] [info] 检测到 CrossDesk 连入（共享断言=有（进程 9） 距上次在场 0.00s）"]
+        let check = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: killed, projectRecords: records))))
         #expect(check.status == .ok)
         #expect(!check.detail.contains("断开到放断言"))
     }
 
-    @Test("CrossDesk 开始共享了、Snug 没记到连入：需留意，列出时刻；差 15 秒以内算对上")
+    @Test("CrossDesk 开始共享了、rustdesk-snug 没记到连入：需留意，列出时刻；差 15 秒以内算对上")
     func missedSession() throws {
-        let missed = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(snug: []))))
+        let missed = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(projectRecords: []))))
         #expect(missed.status == .warn)
-        #expect(missed.detail.contains("Snug 认出 0 次") && missed.detail.contains("09:03"))
+        #expect(missed.detail.contains("rustdesk-snug 认出 0 次") && missed.detail.contains("09:03"))
         let late = "[2026-11-23 09:04:08.900] [info] 检测到 CrossDesk 连入（共享断言=有（进程 78275） 距上次在场 0.00s）"
-        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(snug: [late])))?.status == .ok)
+        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(projectRecords: [late])))?.status == .ok)
         let tooLate = "[2026-11-23 09:04:09.000] [info] 检测到 CrossDesk 连入（共享断言=有（进程 78275） 距上次在场 0.00s）"
-        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(snug: [tooLate])))?.status == .warn)
+        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(projectRecords: [tooLate])))?.status == .warn)
         // 别家的连入不算
         let uu = "[2026-11-23 09:03:54.400] [info] 检测到 UU 连入（overlay=否 控制端=读不到 capture=是 距上次在场 0.00s）"
-        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(snug: [uu])))?.status == .warn)
+        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(projectRecords: [uu])))?.status == .warn)
     }
 
-    @Test("没有远程、Snug 记到连入日志里却没有、日志读不到：各自需留意；读不到时不报认屏")
+    @Test("没有远程、rustdesk-snug 记到连入日志里却没有、日志读不到：各自需留意；读不到时不报认屏")
     func nothingToMatch() throws {
-        let quiet = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: [started] + displays, snug: []))))
+        let quiet = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: [started] + displays, projectRecords: []))))
         #expect(quiet.status == .warn && quiet.detail.contains("没有远程"))
         let rewritten = try #require(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: [started] + displays))))
         #expect(rewritten.status == .warn && rewritten.detail.contains("写法可能改了"))
@@ -109,16 +109,16 @@ struct CrossDeskCheckTests {
         #expect(item("认屏", in: unreadable) == nil)
         // 回看起点之前的共享不算
         let old = [crossdesk("06:59:59.000", "Requested display and system idle-sleep inhibition for screen sharing")]
-        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: old, snug: [])))?.detail.contains("没有远程") == true)
+        #expect(item("远程记录", in: CrossDeskCheck.evaluate(facts(log: old, projectRecords: [])))?.detail.contains("没有远程") == true)
     }
 
-    @Test("认屏：此刻在线的 Snug 屏不在 CrossDesk 启动时认到的里面、也没有空出来的格要重启；重建换了编号的落在空格上算选得到；只认最近一次启动；启动的日志滚动掉了、没记下屏各自说明")
+    @Test("认屏：此刻在线的 rustdesk-snug 屏不在 CrossDesk 启动时认到的里面、也没有空出来的格要重启；重建换了编号的落在空格上算选得到；只认最近一次启动；启动的日志滚动掉了、没记下屏各自说明")
     func displaySeen() throws {
         let unseen = try #require(item("认屏", in: CrossDeskCheck.evaluate(facts(online: [367, 368]))))
         #expect(unseen.status == .warn && unseen.detail.contains("#368") && unseen.detail.contains("重启 CrossDesk"))
         let renumbered = try #require(item("认屏", in: CrossDeskCheck.evaluate(facts(online: [368]))))
         #expect(renumbered.status == .ok && renumbered.detail.contains("#368") && renumbered.detail.contains("空出来的格"))
-        // 推着 #367 时 Snug 撤屏，CrossDesk 那格改推了内建屏 #1：再建的 #368 没格子
+        // 推着 #367 时 rustdesk-snug 撤屏，CrossDesk 那格改推了内建屏 #1：再建的 #368 没格子
         let remapped = [started] + displays + session + [crossdesk("09:20:00.000", "macOS display mapping refreshed: slot=1, old_id=367, new_id=1, stream='Display2'")]
         let lost = try #require(item("认屏", in: CrossDeskCheck.evaluate(facts(log: remapped, online: [368]))))
         #expect(lost.status == .warn && lost.detail.contains("第 1 格后来改推 #1") && lost.detail.contains("重启 CrossDesk"))

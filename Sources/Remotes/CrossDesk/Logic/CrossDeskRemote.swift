@@ -2,7 +2,7 @@
 // 有入站控制端且在抓屏时建，停止抓屏时放（1.7.7 每拍按「有控制端且在抓屏」重设，screen_sharing_power.cpp、session_device_manager.cpp）。
 // 不受日志滚动、时区、删日志、改措辞影响，查一次约 0.1ms；代价是断开后可能晚几秒才放（CrossDesk 认出断开要时间，实测最长 9.5 秒）。
 // 不看进程：开机自启、看门狗拉起的 CrossDesk 没有 launchDate，断言照样认得出
-import SnugCore
+import RustDeskSnugCore
 
 package enum CrossDeskRemote {
     package static let bundleID = "cn.crossdesk.app"

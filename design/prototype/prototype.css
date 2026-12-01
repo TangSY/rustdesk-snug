@@ -1,4 +1,4 @@
-/* Snug 界面原型的样式。数值一律取 tokens.css 的变量（由 design-tokens.json 生成）；
+/* rustdesk-snug 界面原型的样式。数值一律取 tokens.css 的变量（由 design-tokens.json 生成）；
    这里只有原型画布本身（看板、外框、说明文字）用了自己的数 */
 
 * { box-sizing: border-box; }
@@ -305,7 +305,7 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .tab-states small { font: var(--mac-font-callout); color: var(--board-muted); }
 .tab-states small b { display: block; color: var(--board-ink); font: var(--mac-font-headline); }
 
-/* ================= Snug 屏（手机、平板） ================= */
+/* ================= rustdesk-snug 屏（手机、平板） ================= */
 .screen-outer { border-radius: 28px; padding: 10px; background: #1C1C1E; box-shadow: 0 18px 50px rgba(0,0,0,.25); display: inline-block; }
 .touch {
   font: var(--touch-font-body); color: var(--touch-label);

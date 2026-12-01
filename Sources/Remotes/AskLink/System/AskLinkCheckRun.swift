@@ -1,11 +1,11 @@
-// --check-remote asklink [小时]：连连控兼容自检（snug dev remote-check asklink 调）。收集事实交给 AskLinkCheck 判定、打出报告，
-// 并把原始材料写进 ~/Library/Logs/Snug-asklink-check/（每次覆盖，见 RemoteCheckTools）：连连控的推流日志、上一次远程前后 AskLink 的全部日志、
-// 这段时间的 Snug 日志、哪些程序链接了抓屏框架、此刻的屏。哪项不对直接看材料，不用再一步步复现。
+// --check-remote asklink [小时]：连连控兼容自检（rustdesk-snug dev remote-check asklink 调）。收集事实交给 AskLinkCheck 判定、打出报告，
+// 并把原始材料写进 ~/Library/Logs/rustdesk-snug-asklink-check/（每次覆盖，见 RemoteCheckTools）：连连控的推流日志、上一次远程前后 AskLink 的全部日志、
+// 这段时间的 rustdesk-snug 日志、哪些程序链接了抓屏框架、此刻的屏。哪项不对直接看材料，不用再一步步复现。
 // 只读：不碰连连控、不碰屏幕。连连控自己的日志在沙盒容器里，读它会弹授权框，不读
 import Foundation
 import RemoteAskLink
-import SnugCore
-import SnugSystem
+import RustDeskSnugCore
+import RustDeskSnugSystem
 
 @MainActor
 package enum AskLinkCheckRun {
@@ -26,16 +26,16 @@ package enum AskLinkCheckRun {
         let captureLog = RemoteCheckTools.captureLog(AskLinkRemote.capture, hours: hours)
         files["asklink-capture.ndjson"] = captureLog?.text
 
-        let snugLines = RemoteCheckTools.snugLog()
-        let snug = SnugLogDigest(lines: snugLines, since: since, remote: AskLinkRemote.identity.logName)
-        files["snug.log"] = SnugLogDigest.recent(snugLines, since: since).joined(separator: "\n")
-        files["asklink-last-session.ndjson"] = RemoteCheckTools.lastSessionLog(AskLinkRemote.capture, snug: snug, now: now)
+        let projectLines = RemoteCheckTools.projectLog()
+        let digest = RustDeskSnugLogDigest(lines: projectLines, since: since, remote: AskLinkRemote.identity.logName)
+        files["rustdesk-snug.log"] = RustDeskSnugLogDigest.recent(projectLines, since: since).joined(separator: "\n")
+        files["asklink-last-session.ndjson"] = RemoteCheckTools.lastSessionLog(AskLinkRemote.capture, digest: digest, now: now)
         files["displays.txt"] = RemoteCheckTools.displayLines().joined(separator: "\n")
 
         let process = AskLinkHost.pid().map { CaptureCheck.Process(pid: $0, start: RemoteCheckTools.processStart($0)) }
         let facts = AskLinkCheck.Facts(hours: hours, since: since, version: version, process: process, executables: executables,
-                                       captureLinkers: linkers, capture: captureLog?.records, snugLog: snugLines.map(String.init),
-                                       onlineSnugDisplays: RemoteCheckTools.onlineSnugDisplays())
+                                       captureLinkers: linkers, capture: captureLog?.records, projectLog: projectLines.map(String.init),
+                                       onlineProjectDisplays: RemoteCheckTools.onlineProjectDisplays())
         return RemoteCheckTools.conclude(AskLinkCheck.evaluate(facts), remote: AskLinkRemote.identity, hours: hours, at: now, files: files)
     }
 }

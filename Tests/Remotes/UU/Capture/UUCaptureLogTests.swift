@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 import RemoteUU
-import SnugCore
+import RustDeskSnugCore
 
-// 解析和推流表本身的测试在 SnugCoreTests；这里按 UU 的抓屏方式（UURemote.capture）回放真实日志
+// 解析和推流表本身的测试在 RustDeskSnugCoreTests；这里按 UU 的抓屏方式（UURemote.capture）回放真实日志
 
 /// 用和日志同样格式的字符串写断言里的时刻，一眼能对上夹具（夹具 2224 是 11-23 的，1901、2000 是 11-12 的）
 private func ts(_ s: String, day: String = "2026-11-12") -> Date {

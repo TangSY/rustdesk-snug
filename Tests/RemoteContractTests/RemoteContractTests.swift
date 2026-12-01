@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 import Testing
 
 private func at(_ s: Double) -> Date { Date(timeIntervalSinceReferenceDate: 800_000_000 + s) }
@@ -47,7 +47,7 @@ struct RemoteContractTests {
         }
     }
 
-    @Test("选不到哪些屏：不随时认屏的远控要报（它上次认屏后才建的 Snug 屏要提示重启或重连，那时就在的不提示），随时认屏的一直不报，每次连接时认屏的没人连着时不报", arguments: drivers)
+    @Test("选不到哪些屏：不随时认屏的远控要报（它上次认屏后才建的 rustdesk-snug 屏要提示重启或重连，那时就在的不提示），随时认屏的一直不报，每次连接时认屏的没人连着时不报", arguments: drivers)
     func unreachableDisplays(driver: any RemoteDriver) {
         let later = driver.reaching(listed: [1, 367], online: [1, 367, 400])
         let same = driver.reaching(listed: [1, 367], online: [1, 367])
@@ -69,15 +69,19 @@ struct RemoteContractTests {
         }
     }
 
-    @Test("注入事件：认它自己注入的进程；本机的事件、Snug 自己的进程、别家远控的注入进程都不认", arguments: drivers)
+    @Test("注入事件：认它自己注入的进程；本机的事件、rustdesk-snug 自己的进程、别家远控的注入进程都不认", arguments: drivers)
     func injectedEvents(driver: any RemoteDriver) {
         let injector = driver.identity.injector
-        #expect(injector.matches(executablePath: driver.injectorPath))
+        #expect(injector.matches(executablePath: driver.injectorPath, userData: injector.userData))
+        if let marker = injector.userData {
+            #expect(!injector.matches(executablePath: driver.injectorPath))
+            #expect(!injector.matches(executablePath: driver.injectorPath, userData: ~marker))
+        }
         #expect(!injector.matches(executablePath: ""))
         #expect(!injector.matches(executablePath: "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer"))
-        #expect(!injector.matches(executablePath: "/Applications/Snug.app/Contents/MacOS/Snug"))
+        #expect(!injector.matches(executablePath: "/Applications/rustdesk-snug.app/Contents/MacOS/rustdesk-snug"))
         for other in drivers where other.identity != driver.identity {
-            #expect(!injector.matches(executablePath: other.injectorPath))
+            #expect(!injector.matches(executablePath: other.injectorPath, userData: injector.userData))
         }
     }
 
@@ -106,7 +110,9 @@ struct RemoteContractTests {
         }
         for event in events {
             while let due = pipeline.deadline, due <= event.time { take(pipeline.tick(at: due, regions: [phone]), nil) }
-            take(pipeline.take(event, from: 0, regions: [phone]), event.kind)
+            let step = pipeline.take(event, from: 0, regions: [phone])
+            if driver.identity.normalizer.consumes.isEmpty { #expect(step == .pass) }
+            take(step, event.kind)
         }
         while let due = pipeline.deadline { take(pipeline.tick(at: due, regions: [phone]), nil) }
         let replays = commands.filter { $0.0 == .replayCurrent }

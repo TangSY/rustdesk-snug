@@ -1,9 +1,9 @@
-// UU远程 兼容自检（snug dev remote-check uu → Snug --check-remote uu）：UU 一更新，把 Snug 依赖它的几处逐项核对，出一份报告。
+// UU远程 兼容自检（rustdesk-snug dev remote-check uu → rustdesk-snug --check-remote uu）：UU 一更新，把 rustdesk-snug 依赖它的几处逐项核对，出一份报告。
 // 这里只做判定，事实由系统部分（RemoteUUSystem 的 UUCheckRun）收集：UU 的安装与进程、抓屏框架还链不链、
-// 一段时间内 UU 的推流日志和 Snug 自己的日志。推流框架、推流日志、推流屏、连接检测几项走 ScreenCaptureKit 的远控共用（CaptureCheck），
+// 一段时间内 UU 的推流日志和 rustdesk-snug 自己的日志。推流框架、推流日志、推流屏、连接检测几项走 ScreenCaptureKit 的远控共用（CaptureCheck），
 // 这里拼上 UU 特有的后台进程和控制端。只看日志、不碰 UU，所以要先用手机照常连一次，再回看
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 
 package enum UUCheck {
     /// 最近一次核对过（自检无问题、手机实测无误）的 UU远程 版本，报告里拿它对照。核对完新版本后改这里
@@ -27,15 +27,15 @@ package enum UUCheck {
         package var captureLinkers: [String]
         /// 回看时间内 UURemoteServer 的推流事件；系统日志读不出来为 nil
         package var capture: [CaptureLogRecord]?
-        /// Snug 日志的原文（滚动过的旧日志在前）
-        package var snugLog: [String]
-        /// 此刻在线的 Snug 的屏：设为主屏的那块常驻，建屏的日志可能早在回看之前
-        package var onlineSnugDisplays: Set<DisplayID>
+        /// rustdesk-snug 日志的原文（滚动过的旧日志在前）
+        package var projectLog: [String]
+        /// 此刻在线的 rustdesk-snug 的屏：设为主屏的那块常驻，建屏的日志可能早在回看之前
+        package var onlineProjectDisplays: Set<DisplayID>
         /// 此刻 UU 被控页的控制端表格；没读（没有辅助功能权限、UU 没在运行）为 nil
         package var controllersNow: ControllerTable?
 
         package init(hours: Int, since: Date, version: String?, appRunning: Bool, server: CaptureCheck.Process?, serverExecutables: [String],
-                    captureLinkers: [String], capture: [CaptureLogRecord]?, snugLog: [String], onlineSnugDisplays: Set<DisplayID>,
+                    captureLinkers: [String], capture: [CaptureLogRecord]?, projectLog: [String], onlineProjectDisplays: Set<DisplayID>,
                     controllersNow: ControllerTable?) {
             self.hours = hours
             self.since = since
@@ -45,8 +45,8 @@ package enum UUCheck {
             self.serverExecutables = serverExecutables
             self.captureLinkers = captureLinkers
             self.capture = capture
-            self.snugLog = snugLog
-            self.onlineSnugDisplays = onlineSnugDisplays
+            self.projectLog = projectLog
+            self.onlineProjectDisplays = onlineProjectDisplays
             self.controllersNow = controllersNow
         }
     }
@@ -55,7 +55,7 @@ package enum UUCheck {
         guard let version = facts.version else { return [RemoteCheck.notInstalled(UURemote.identity, bundleID: UURemote.bundleID)] }
         let remote = UURemote.identity
         let scope = CaptureCheck.Scope(remote: remote, source: UURemote.capture, process: facts.server, capture: facts.capture,
-                                       snugLog: facts.snugLog, since: facts.since, hours: facts.hours, onlineSnugDisplays: facts.onlineSnugDisplays)
+                                       projectLog: facts.projectLog, since: facts.since, hours: facts.hours, onlineProjectDisplays: facts.onlineProjectDisplays)
         var items = [RemoteCheck.installed(remote, version: version, verified: verifiedVersion, scope: scope.window)]
         items.append(process(facts))
         items.append(CaptureCheck.framework(linkers: facts.captureLinkers, remote: remote))
@@ -63,7 +63,7 @@ package enum UUCheck {
         if let item = CaptureCheck.detection(scope, overlay: "提示窗口", fallback: fallback) {
             items.append(item)
         }
-        if let item = controllers(scope.snug, now: facts.controllersNow) { items.append(item) }
+        if let item = controllers(scope.digest, now: facts.controllersNow) { items.append(item) }
         return items
     }
 
@@ -81,16 +81,16 @@ package enum UUCheck {
     }
 
     /// 控制端名字：这段时间认出过哪些，加上此刻读到的表格
-    private static func controllers(_ snug: SnugLogDigest, now table: ControllerTable?) -> RemoteCheck.Item? {
+    private static func controllers(_ digest: RustDeskSnugLogDigest, now table: ControllerTable?) -> RemoteCheck.Item? {
         let now: String = switch table {
         case .shown(let names): "此刻：\(names.joined(separator: "、"))"
         case .unrecognized: "此刻界面上没有控制端（不在远程，或 UU 停在别的页面）"
         case .unreadable: "此刻读不到 UU 的界面"
         case nil: "此刻没读界面（没有辅助功能权限，或 UU 没在运行）"
         }
-        let sessions = snug.sessionStarts.count
-        if !snug.controllers.isEmpty {
-            return RemoteCheck.Item(status: .ok, title: "控制端", detail: "认出 \(snug.controllers.joined(separator: "、"))；\(now)")
+        let sessions = digest.sessionStarts.count
+        if !digest.controllers.isEmpty {
+            return RemoteCheck.Item(status: .ok, title: "控制端", detail: "认出 \(digest.controllers.joined(separator: "、"))；\(now)")
         }
         if case .shown = table { return RemoteCheck.Item(status: .ok, title: "控制端", detail: now) }
         guard sessions > 0 else { return nil }

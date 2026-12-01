@@ -1,4 +1,4 @@
-# Snug 安装包的下载量（只读，只由 snug ops stats 调；只用标准库）。
+# rustdesk-snug 安装包的下载量（只读，只由 rustdesk-snug ops stats 调；只用标准库）。
 #
 # 两个下载地址分开算，最后相加：
 # - GitHub Release：API 的 download_count 按文件计，update.json（App 查更新）、.sha256、.pack 都在里面，
@@ -12,7 +12,7 @@
 # 认自己的来源 IP（整段时间都算自测）：
 # - SpeakMore 记下的本机出口（self-ips.json 里存的是 IP 的 sha256）
 # - curl 拉某个版本目录下的 update.json 或 .pack：只有 ship / mirror 从下载地址核对时这么拉。
-#   App 查更新走 latest/update.json，下 .pack 的 UA 是 Snug/…
+#   App 查更新走 latest/update.json，下 .pack 的 UA 是 rustdesk-snug/…
 # 不能当自测的：curl 拉 media/ 下的 README 图片（各版本 Linux curl、AI 工具读 README 都会拉）；
 # curl 拉安装包和校验值（宣传片发出后十几个不同来源这样下，多半是用户让 AI 助手装的）
 from __future__ import annotations  # macOS 自带的 python3 是 3.9，不认 X | None 的写法
@@ -29,14 +29,14 @@ from gzip import BadGzipFile, GzipFile
 from pathlib import Path
 
 BEIJING = timezone(timedelta(hours=8))
-LATEST_DMG = "/snug/latest/Snug.dmg"
+LATEST_DMG = "/rustdesk-snug/latest/rustdesk-snug.dmg"
 # 日志比这更旧就提醒先刷新 SpeakMore 的缓存
 STALE_AFTER = timedelta(hours=6)
 
 # 腾讯云 CDN 访问日志一行：时间 IP 域名 路径 字节 省份 运营商 状态码 来源 耗时 "UA" "Range" 方法 ……
 LINE = re.compile(r'^(\d{14}) (\S+) (\S+) (\S+) (\d+) (\S+) (\S+) (\d{3}) (\S+) (\S+) "([^"]*)" "([^"]*)" (\S+)')
-VERSIONED_DMG = re.compile(r"^/snug/(v[^/]+)/(Snug-[^/]+\.dmg)$")
-SHIP_CHECK = re.compile(r"^/snug/v[^/]+/(update\.json|Snug-[^/]+\.pack)$")
+VERSIONED_DMG = re.compile(r"^/rustdesk-snug/(v[^/]+)/(rustdesk-snug-[^/]+\.dmg)$")
+SHIP_CHECK = re.compile(r"^/rustdesk-snug/v[^/]+/(update\.json|rustdesk-snug-[^/]+\.pack)$")
 
 
 @dataclass(frozen=True)
@@ -135,7 +135,7 @@ def count_mirror(rows: list[Row], releases: list[Release], self_ips: set[str]) -
     per_ip: dict[str, float] = defaultdict(float)
     by_day: dict[str, float] = defaultdict(float)
     dmgs = sorted(
-        (r for r in rows if r.path.startswith("/snug/") and r.path.endswith(".dmg")
+        (r for r in rows if r.path.startswith("/rustdesk-snug/") and r.path.endswith(".dmg")
          and r.method == "GET" and 200 <= r.status < 300),
         key=lambda r: r.time,
     )
@@ -198,9 +198,9 @@ def _beijing(at: datetime) -> str:
 
 
 def render(github: GithubCount, mirror: MirrorCount, logs_until: datetime | None, now: datetime) -> str:
-    """logs_until 是整份日志缓存的最后一行（任何路径），看缓存新不新用它：几个小时没人下 Snug 不算缓存旧"""
+    """logs_until 是整份日志缓存的最后一行（任何路径），看缓存新不新用它：几个小时没人下 rustdesk-snug 不算缓存旧"""
     lines = [
-        f"Snug 下载量 · {_beijing(now)}（北京时间）",
+        f"rustdesk-snug 下载量 · {_beijing(now)}（北京时间）",
         "",
         "安装包（.dmg，按完整下载次数算）",
         f"  GitHub Release   真实 {github.real:<8} 共 {github.dmg}，每版扣一次发版核对（{github.release_checks} 次）",
@@ -242,7 +242,7 @@ def read_known(path: Path) -> set[str]:
 
 
 def main(argv: list[str]) -> None:
-    parser = argparse.ArgumentParser(description="Snug 安装包下载量（只读）")
+    parser = argparse.ArgumentParser(description="rustdesk-snug 安装包下载量（只读）")
     parser.add_argument("--releases", type=Path, required=True, help="gh api 取的 Release，一行一个 JSON")
     parser.add_argument("--logs", type=Path, required=True, help="SpeakMore 缓存的 CDN 访问日志目录")
     parser.add_argument("--self-ips", type=Path, required=True, help="SpeakMore 记下的本机出口（sha256）")

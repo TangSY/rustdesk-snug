@@ -1,12 +1,14 @@
 ---
 name: project-product
-description: Snug 的目标与已拍板的取舍（别走回头路）：设主屏可选且常驻、一块屏不换方向、键盘遮挡不做、App 资源库、关窗还原、屏幕适配、截图、按机型定比例、边界扩到电脑控制端、其他平台移植与 macOS 13 不合进来
+description: rustdesk-snug 继承的 Snug 产品目标与取舍（别走回头路）：设主屏可选且常驻、一块屏不换方向、键盘遮挡不做、App 资源库、关窗还原、屏幕适配、截图、按机型定比例、边界扩到电脑控制端、其他平台移植与 macOS 13 不合进来
 metadata:
   node_type: memory
   type: project
   originSessionId: f97709de-705a-489b-bb7a-7353b1fba51c
   modified: 2026-11-30T12:00:00.000Z
 ---
+
+本地项目 rustdesk-snug 以接入 RustDesk 为目标。以下为上游 Snug 的产品记录。
 
 **目标**（11-12 主人定）：用 UU远程 从任何设备使用 Mac 的体感最好，往清晰、大、方便做；虚拟屏只是手段。之后接了 CrossDesk（11-23）、连连控（11-30），目标对各家一样。Mac 零操作：装好、授一次权、开机自启。行为以 `docs/how-it-works.md` 为准。
 

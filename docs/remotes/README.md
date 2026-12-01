@@ -1,6 +1,6 @@
-# 接入新的远控
+# 为 rustdesk-snug 接入远控
 
-Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](crossdesk.md) 和 [连连控](asklink.md) 的实现。
+rustdesk-snug 通过继承自上游 Snug 的适配层对接远控。已实现的适配可参考 [UU远程](uu.md)、[CrossDesk](crossdesk.md) 和 [连连控](asklink.md) 的实现。[RustDesk](rustdesk.md)处于开发验证阶段。
 
 ## 分层
 
@@ -18,56 +18,56 @@ Snug 通过适配器对接远控。可参考 [UU远程](uu.md)、[CrossDesk](cro
 
 ## 端口
 
-定义在 `Sources/SnugCore/Remote/RemoteAdapter.swift` 和 `Sources/SnugCore/Touch/TouchNormalizer.swift`。
+定义在 `Sources/RustDeskSnugCore/Remote/RemoteAdapter.swift` 和 `Sources/RustDeskSnugCore/Touch/TouchNormalizer.swift`。
 
 | 类型 | 要交什么 |
 | :--- | :--- |
-| `RemoteIdentity` | 日志名（写进日志与命令行，不含空格、不和别家重名）；界面名；从资源库排除的 App bundle；注入事件的进程；手势整理（不写就是直通）；什么时候认得新建的屏（`screenDiscovery`：随时认 `anytime`；每次连接时列一次屏 `perConnection`，连上后才建的屏这次选不到，Snug 提示重连；只在自己启动时认 `atLaunch`，没提前准备时远程中不建屏，Snug 提示重启它。后两类设置里给「提前准备虚拟屏」）；连上是不是先推主屏（`opensOnMainScreen`：界面讲「设为主屏，每次连接即进入」时点它的名字） |
+| `RemoteIdentity` | 日志名（写进日志与命令行，不含空格、不和别家重名）；界面名；从资源库排除的 App bundle；注入事件的进程；手势整理（不写就是直通）；什么时候认得新建的屏（`screenDiscovery`：随时认 `anytime`；每次连接时列一次屏 `perConnection`，连上后才建的屏这次选不到，rustdesk-snug 提示重连；只在自己启动时认 `atLaunch`，没提前准备时远程中不建屏，rustdesk-snug 提示重启它。后两类设置里给「提前准备虚拟屏」）；连上是不是先推主屏（`opensOnMainScreen`：界面讲「设为主屏，每次连接即进入」时点它的名字） |
 | `TouchNormalizer` | 把这家注入的原始指针事件整理成标准手指输入：一次手势是按下、若干拖动、最多一个「远控已认出长按或滑动」、抬起。`consumes` 声明要看哪几种事件；可以在当前事件前补输入，但补出来的按下、抬起只能用来滑动（没有原事件可补发，点击、长按、选择要靠真的原事件收尾，`TouchGrammar` 查）；要等超时（比如停多久算松手）的给 `deadline`，系统层到点调 `tick`；翻译不了的（比如只发光标位移）原样放行。纯值类型，每次远程从头来，写在这家的纯逻辑目标里，拿真机录制做回放测试。远控发的就是手指的按下、拖动、抬起时用 `DirectTouch` |
-| `RemoteObservation` | 在不在场：只在有正面证据时为真；控制端：认不出为空；推流屏：不知道为 nil；信号快照：写进连入、断开日志；选不到的显示器（`unreachableDisplays`）：不随时认屏的远控报此刻在线、它上次认屏时却没认到的，Snug 据此提示重启或重连它；随时认屏的为 nil，每次连接时认屏的没在连着时也为 nil |
+| `RemoteObservation` | 在不在场：只在有正面证据时为真；控制端：认不出为空；推流屏：不知道为 nil；信号快照：写进连入、断开日志；选不到的显示器（`unreachableDisplays`）：不随时认屏的远控报此刻在线、它上次认屏时却没认到的，rustdesk-snug 据此提示重启或重连它；随时认屏的为 nil，每次连接时认屏的没在连着时也为 nil |
 | `RemoteAdapter` | 静态的 `identity`（身份属于这家远控，登记处、诊断命令、运行中的实例都从这里取）；`init()`；`start()`、`stop()`；`sample(wallClock:)` 每拍调一次 |
 
-不在端口里的：屏幕让位、模式恢复、断开时序；主屏的常驻策略各家共用，只有「连上先推主屏」由 `opensOnMainScreen` 声明。这些按 UU远程 实测标定、各家暂时一样，留在共用代码里（[清单](uu.md#留在共用代码里的-uu-实测值)）；新的远控实测不同，改共用代码并补测试。手势的手感（防抖、长按时长、惯性）也在共用的翻译器里，各家只管把自家方言整理成标准手指输入；改翻译器时，`TouchGoldenMasterTests` 的摘要必须不变。注入事件目前只按进程名认：RustDesk 这类界面与服务同一个可执行文件的，要按别的特征认（RustDesk 是事件的 `eventSourceUserData`），得改核心的 `InjectedEventSource` 和系统层的 `InjectedEvents`（`TouchEvents.swift`）并补测试。
+不在端口里的：屏幕让位、模式恢复、断开时序；主屏的常驻策略各家共用，只有「连上先推主屏」由 `opensOnMainScreen` 声明。这些按 UU远程 实测标定、各家暂时一样，留在共用代码里（[清单](uu.md#留在共用代码里的-uu-实测值)）；新的远控实测不同，改共用代码并补测试。手势的手感（防抖、长按时长、惯性）也在共用的翻译器里，各家只管把自家方言整理成标准手指输入；改翻译器时，`TouchGoldenMasterTests` 的摘要必须不变。`InjectedEventSource` 按进程名匹配，可要求每个事件都带指定的 `eventSourceUserData`。是否启用转换还要取决于适配器能否区别触摸和鼠标。
 
 ## 步骤
 
 以 RustDesk 为例。名字只用英文字母，目录、目标、适配器类型、驱动都用它（门禁按 `Sources/Remotes` 下的目录名找）。
 
 1. **目录**：`Sources/Remotes/RustDesk/Logic`（纯逻辑：信号怎么认、怎么算在场）、`Sources/Remotes/RustDesk/System`（调系统、实现 `RemoteAdapter`）、`Tests/Remotes/RustDesk`（纯逻辑的单测，至少一个文件：空目录进不了 git，别人克隆下来门禁会报目录对不上）
-2. **`Package.swift`**：照 UU 的写法加三个目标并写明 `path`：`RemoteRustDesk` 依赖 `SnugCore`；`RemoteRustDeskSystem` 依赖 `RemoteRustDesk`、`SnugCore`、`SnugSystem`；`RemoteRustDeskTests` 依赖 `RemoteRustDesk`、`SnugCore`。另外 `Snug` 依赖 `RemoteRustDeskSystem`，`RemoteContractTests` 依赖 `RemoteRustDesk`
+2. **`Package.swift`**：照 UU 的写法加三个目标并写明 `path`：`RemoteRustDesk` 依赖 `RustDeskSnugCore`；`RemoteRustDeskSystem` 依赖 `RemoteRustDesk`、`RustDeskSnugCore`、`RustDeskSnugSystem`；`RemoteRustDeskTests` 依赖 `RemoteRustDesk`、`RustDeskSnugCore`。另外 `rustdesk-snug` 依赖 `RemoteRustDeskSystem`，`RemoteContractTests` 依赖 `RemoteRustDesk`
 3. **适配器**：
-   - 纯逻辑只 import Foundation 和 SnugCore，内容是身份和信号映射。身份（`RemoteIdentity`）定义在这里，只此一份（UU 见 `UURemote.identity`），适配器和契约驱动都引用它
+   - 纯逻辑只 import Foundation 和 RustDeskSnugCore，内容是身份和信号映射。身份（`RemoteIdentity`）定义在这里，只此一份（UU 见 `UURemote.identity`），适配器和契约驱动都引用它
    - 信号映射把原始信号变成 `RemoteObservation`（UU 见 `UUSignals.observation`）
-   - 用 ScreenCaptureKit 抓屏的远控（UU远程、连连控），推流信号不用自己写：纯逻辑里声明抓屏方式 `CaptureSource`（哪个进程抓、声音另走一路还是和画面同一路），系统部分起一个 `CaptureLogWatcher`，每拍取在不在推、推哪块屏。先用 `snug dev lab rec` 录一次连接、切屏、断开，确认日志里有开推、停流和屏的描述
+   - 用 ScreenCaptureKit 抓屏的远控（UU远程、连连控），推流信号不用自己写：纯逻辑里声明抓屏方式 `CaptureSource`（哪个进程抓、声音另走一路还是和画面同一路），系统部分起一个 `CaptureLogWatcher`，每拍取在不在推、推哪块屏。先用 `rustdesk-snug dev lab rec` 录一次连接、切屏、断开，确认日志里有开推、停流和屏的描述
    - 兼容自检：判定写在纯逻辑的 `RustDeskCheck`，条目、版本一项、报告用 `RemoteCheck`；系统部分收集事实，取证工具用 `RemoteCheckTools`（UU 见 `UUCheck`、`UUCheckRun`）。至少核对：版本、注入事件的进程还在不在包里、判在场靠的信号还在不在。走 ScreenCaptureKit 的，推流框架、推流日志、推流屏、连接检测几项用共用的 `CaptureCheck`，回看推流日志用 `RemoteCheckTools.captureLog`，自己只写特有的几项（连连控见 `AskLinkCheck`）
    - 系统部分实现 `RemoteAdapter`，类型叫 `RustDeskRemoteAdapter`，`static let identity` 指向纯逻辑里那份，另写 `package init() {}`
-   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`snug dev lab events --pid <进程号>` 或 `--marker <记号>` 只听不改地记下来，见 [实验台](../../cli/lab/README.md)）做回放夹具
-   - 注入事件的进程和自家界面是同一个可执行文件时（RustDesk 就是），先照上文「不在端口里的」一段改核心和系统层
+   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`rustdesk-snug dev lab events --pid <进程号>` 或 `--marker <记号>` 只听不改地记下来，见 [实验台](../../cli/lab/README.md)）做回放夹具
+   - 注入事件与界面共用一个可执行文件时，可用 `InjectedEventSource` 的数字标记匹配，并通过录制核对事件的真实 PID 和标记
    - 内部类型用 `package`，不用 `public`
-4. **登记**：`Sources/Snug/App/Remotes.swift` import `RemoteRustDeskSystem`，`all` 加一行 `Entry(adapter: RustDeskRemoteAdapter.self, dump: …, check: …)`，`dump`、`check` 是 `--dump-remote`、`--check-remote` 的实现（UU 见 `UUDump.run`、`UUCheckRun.run`）。登记顺序即两家同时报在场时的归属顺序
+4. **登记**：`Sources/RustDeskSnug/App/Remotes.swift` import `RemoteRustDeskSystem`，`all` 加一行 `Entry(adapter: RustDeskRemoteAdapter.self, dump: …, check: …)`，`dump`、`check` 是 `--dump-remote`、`--check-remote` 的实现（UU 见 `UUDump.run`、`UUCheckRun.run`）。登记顺序即两家同时报在场时的归属顺序
 5. **契约测试**：`Tests/RemoteContractTests/Drivers/RustDeskDriver.swift`，照 `UUDriver` 实现 `RemoteDriver`（协议在 `RemoteDriver.swift`），把空闲、读不到、连入、推流几种情形翻译成它的原始信号，经它自己的映射交出观测；`reaching` 交出它上次认屏（启动时、连上时）认到 listed、此刻在线的是 online 时的观测（随时认新屏的返回 nil）；`touchEvents` 交出手机上点、长按松手、长按拖、单指滑在这家注入成什么样的原始指针事件；远控的手机端做不到标准结果的（连连控单指滑不发），在 `outcome` 里照实声明并注明实测出处。放进 `RemoteDriver.swift` 里的 `drivers`
 6. **验收**：
-   - `snug dev check` 全绿
-   - `swift build && "$(swift build --show-bin-path)/Snug" --dump-remote rustdesk`（日志名，大小写都行），看读得到信号
-   - `snug dev install` 装上带适配器的版本。没有 Developer ID 证书时用 ad-hoc 签名，每次重新构建都要重新授权辅助功能（见[开发文档](../development.md#命令行)）
-   - 连一次，`~/Library/Logs/Snug.log` 里连入、会话、建屏、断开、撤屏几行对得上。不用拿手机：照 [端到端闭环](../end-to-end.md) 用安卓模拟器当控制端跑一轮，「远控没发」这类否定结论再用真手机复核
+   - `rustdesk-snug dev check` 全绿
+   - `swift build && "$(swift build --show-bin-path)/rustdesk-snug" --dump-remote rustdesk`（日志名，大小写都行），看读得到信号
+   - `rustdesk-snug dev install` 装上带适配器的版本。没有 Developer ID 证书时用 ad-hoc 签名，每次重新构建都要重新授权辅助功能（见[开发文档](../development.md#命令行)）
+   - 连一次，`~/Library/Logs/rustdesk-snug.log` 里连入、会话、建屏、断开、撤屏几行对得上。不用拿手机：照 [端到端闭环](../end-to-end.md) 用安卓模拟器当控制端跑一轮，「远控没发」这类否定结论再用真手机复核
 
 ## 提交
 
-- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `snug dev check` 的结果和一次真机连接的 Snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。作者手上只有 UU远程、CrossDesk、连连控，别家的真机验证靠提交者
+- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `rustdesk-snug dev check` 的结果和一次真机连接的 rustdesk-snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。作者手上只有 UU远程、CrossDesk、连连控，别家的真机验证靠提交者
 - **自己维护**：fork 后照上面的步骤接；MIT 许可，保留 LICENSE 里的版权声明即可
 
 ## 几家并存
 
-一次远程只归一家（`RemoteSession`）：未连接时归登记顺序里第一家报在场的；已连接时不换，别家也报在场只记一条日志；重连等待期里换了一家连入，算同一次远程；远程结束清空归属。手势翻译接管所有登记的远控注入的事件，按注入进程认出是哪家、交它的整理。
+一次远程只归一家（`RemoteSession`）：未连接时归登记顺序里第一家报在场的；已连接时不换，别家也报在场只记一条日志；重连等待期里换了一家连入，算同一次远程；远程结束清空归属。手势层按事件来源交给已启用翻译的适配器。
 
 ## 防回潮
 
-`snug dev check` 在构建之前先查：
+`rustdesk-snug dev check` 在构建之前先查：
 
-- 核心（`SnugCore`）、系统层（`SnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名和各家身份里的界面名（`displayName`），按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `cli/lib/gate.zsh` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
-- 只有 `Sources/Snug/App/Remotes.swift` 能 import 适配器（`@testable`、`@preconcurrency`、`internal import` 等写法同样算，只认行首的 import 语句）；核心测试只用假远控
-- 适配器的纯逻辑只 import Foundation 和 SnugCore，目标只依赖 SnugCore
+- 核心（`RustDeskSnugCore`）、系统层（`RustDeskSnugSystem`）、核心测试的代码行不出现任何一家远控的名字：名字取 `Sources/Remotes` 下的目录名和各家身份里的界面名（`displayName`），按子串查，大小写都算。出处写在单独一行的注释里（`//`、`///`），跟在代码后面的注释也会被拦。撞上和远控无关的子串（`UUID`、Cursor 的 bundle `com.todesktop…`），加进 `cli/lib/gate.zsh` 里 `check_remote_boundaries` 的放行表 `allowed` 并写明是谁。bundle、进程名里不带这个名字的，门禁认不出，靠审查
+- 只有 `Sources/RustDeskSnug/App/Remotes.swift` 能 import 适配器（`@testable`、`@preconcurrency`、`internal import` 等写法同样算，只认行首的 import 语句）；核心测试只用假远控
+- 适配器的纯逻辑只 import Foundation 和 RustDeskSnugCore，目标只依赖 RustDeskSnugCore
 - 声明的测试目标与 `Tests/` 下的目录一一对应（`Package.swift` 交给 SwiftPM 解析，不限写法）
 - `Sources/Remotes` 下每个目录：三个目标的名字与路径对得上、已登记、契约测试依赖它并有它的驱动（注释掉的登记、驱动不算）；叫 `Remote…` 的目标都在 `Sources/Remotes`、`Tests/Remotes` 下（契约测试 `RemoteContractTests` 除外）
 

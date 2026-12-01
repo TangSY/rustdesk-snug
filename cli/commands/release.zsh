@@ -1,24 +1,25 @@
-# snug release：发版。打可分发的包、发到 GitHub 和国内源、给已公开的版本补传国内源。
+# rustdesk-snug release：发版。打可分发的包、发到 GitHub 和国内源、给已公开的版本补传国内源。
 #
 # 约定（照 SpeakMore 的 ship）：
 # - 两个下载地址：GitHub Release，和国内源（腾讯云 COS + CDN，国内下载快，官网也从这里取）
 # - 发过的版本不改：GitHub 上这个版本已经公开、包又和本机的不一样，就拒绝；国内源同名的包内容不一样也拒绝。要改就升版本号
-# - 断了别重打：.snug/dist/<版本>/ 里留着打好的包和它出自哪个提交，ship 重跑时直接用，只补没做完的那一步
+# - 断了别重打：.rustdesk-snug/dist/<版本>/ 里留着打好的包和它出自哪个提交，ship 重跑时直接用，只补没做完的那一步
 use sign app gate cos
 
 group_usage() {
   cat <<'USAGE'
-snug release：发版
+rustdesk-snug release：发版
 
-  dist            打可分发的安装包 .snug/dist/<版本>/Snug-<版本>.dmg：Developer ID 签名，App 和 dmg 各自公证、钉票据；
-                  再把公证过的 App 打成应用内更新用的 Snug-<版本>.pack
+  dist            打可分发的安装包 .rustdesk-snug/dist/<版本>/rustdesk-snug-<版本>.dmg：Developer ID 签名，App 和 dmg 各自公证、钉票据；
+                  再把公证过的 App 打成应用内更新用的 rustdesk-snug-<版本>.pack
   ship            发版：把关 → check → dist → 写 update.json（更新日志取自标签说明）→ GitHub Release 草稿、传包 →
-                  公开 → 传国内源 → 两边都从下载地址核对
-  mirror <版本>   把 GitHub 上已经公开的版本补传到国内源：snug release mirror 2.0.0
+                  公开并核对 GitHub 下载地址；已配置国内源时一并上传和核对
+  mirror <版本>   把 GitHub 上已经公开的版本补传到国内源：rustdesk-snug release mirror 2.0.0
 
 发版：改好 VERSION 并提交，打带说明的同名标签推上去，再 ship（Release 的说明取自标签说明）：
-  git tag -a v2.0.0 -m "…" && git push origin v2.0.0
-  snug release ship
+  git tag -a v2.0.0 -m "…"
+  git push origin v2.0.0
+  rustdesk-snug release ship
 USAGE
 }
 
@@ -53,26 +54,26 @@ require_distribution_setup() {
 # 公证要读钥匙串里的档案；屏幕锁上后档案读不出来，公证中途会失败。打包期间不让机器睡、不让屏幕锁
 keep_awake() { caffeinate -d -i -w $$ & }
 
-# App 装进 dmg：打开后左边是 Snug，右边是「应用程序」的替身，拖过去就装好
+# App 装进 dmg：打开后左边是 rustdesk-snug，右边是「应用程序」的替身，拖过去就装好
 make_dmg() {
   local dmg=$1 stage; stage="$(mktemp -d)"
-  ditto "$APP" "$stage/Snug.app"
+  ditto "$APP" "$stage/rustdesk-snug.app"
   ln -s /Applications "$stage/Applications"
   # ULMO（LZMA）比默认的 UDZO 小，macOS 10.15 起都打得开
-  hdiutil create -quiet -volname Snug -srcfolder "$stage" -format ULMO -ov "$dmg"
+  hdiutil create -quiet -volname rustdesk-snug -srcfolder "$stage" -format ULMO -ov "$dmg"
   rm -rf "$stage"
 }
 
-# 发版工具（Sources/SnugRelease）：打更新包、写 update.json
-release_tool() { swift run -c release --quiet snug-release "$@"; }
+# 发版工具（Sources/RustDeskSnugRelease）：打更新包、写 update.json
+release_tool() { swift run -c release --quiet rustdesk-snug-release "$@"; }
 
-# 打可分发的包，产物在 .snug/dist/<版本>/：dmg、它的 .sha256、BUILT_FROM（出自哪个提交；工作区有改动时带 -dirty，ship 不会用）
+# 打可分发的包，产物在 .rustdesk-snug/dist/<版本>/：dmg、它的 .sha256、BUILT_FROM（出自哪个提交；工作区有改动时带 -dirty，ship 不会用）
 cmd_dist() {
   resolve_identity
   require_distribution_setup
   keep_awake
   local version; version="$(read_version)"
-  local out="$DIST/$version" dmg="$DIST/$version/Snug-$version.dmg"
+  local out="$DIST/$version" dmg="$DIST/$version/rustdesk-snug-$version.dmg"
   local commit; commit="$(git rev-parse HEAD)"
   [[ -z "$(git status --porcelain)" ]] || { commit="$commit-dirty"; warn "工作区有没提交的改动：这个包只能自己用，ship 不会用它"; }
   rm -rf "$out"
@@ -81,7 +82,7 @@ cmd_dist() {
   build_app
   verify_distribution_signature "$APP"
   step "公证 App"
-  local zip="$out/Snug-$version-notarize.zip"
+  local zip="$out/rustdesk-snug-$version-notarize.zip"
   ditto -c -k --keepParent "$APP" "$zip"
   notarize "$zip"
   rm -f "$zip"
@@ -111,10 +112,10 @@ cmd_dist() {
 # 本地的包能不能直接拿去发：出自 HEAD、工作区当时干净、校验值对得上
 dist_is_current() {
   local version=$1 out="$DIST/$1"
-  [[ -f $out/BUILT_FROM && -f $out/Snug-$version.dmg && -f $out/Snug-$version.dmg.sha256 ]] || return 1
-  [[ -f $out/Snug-$version.pack && -f $out/update-package.json ]] || return 1
+  [[ -f $out/BUILT_FROM && -f $out/rustdesk-snug-$version.dmg && -f $out/rustdesk-snug-$version.dmg.sha256 ]] || return 1
+  [[ -f $out/rustdesk-snug-$version.pack && -f $out/update-package.json ]] || return 1
   [[ "$(cat "$out/BUILT_FROM")" == "$(git rev-parse HEAD)" ]] || return 1
-  (cd "$out" && shasum -a 256 -c -s "Snug-$version.dmg.sha256")
+  (cd "$out" && shasum -a 256 -c -s "rustdesk-snug-$version.dmg.sha256")
 }
 
 check_github_account() {
@@ -126,18 +127,19 @@ check_github_account() {
 }
 
 cmd_ship() {
+  configure_distribution
   local version; version="$(read_version)"
-  local tag="v$version" dmg_name="Snug-$version.dmg"
+  local tag="v$version" dmg_name="rustdesk-snug-$version.dmg"
 
   step "把关"
   [[ -z "$(git status --porcelain)" ]] || die "工作区有没提交的改动：发出去的会和标签对不上"
   # grep 不用 -q：提前退出会让前面的 git 吃 SIGPIPE，pipefail 下误判成失败
   git tag --points-at HEAD | grep -x "$tag" >/dev/null || die "HEAD 上没有标签 $tag（VERSION 里是 $version）"
   [[ "$(git cat-file -t "$tag")" == "tag" ]] || die "$tag 是轻量标签：Release 的说明取自标签说明，请用 git tag -a 重打"
-  local remote; remote="$(git ls-remote origin "refs/tags/$tag^{}" | cut -f 1)"
+  local remote; remote="$(git ls-remote "$REPO_URL.git" "refs/tags/$tag^{}" | cut -f 1)"
   [[ $remote == "$(git rev-parse HEAD)" ]] || die "标签 $tag 还没推到 GitHub，或者那边指的不是这个提交"
   check_github_account
-  require_cos_setup
+  if [[ -n $DOWNLOAD_BASE ]]; then require_cos_setup; fi
 
   # 已经公开的版本不改；草稿可以接着传
   local state=""
@@ -154,7 +156,7 @@ cmd_ship() {
   local dmg="$out/$dmg_name"
   step "update.json"
   release_tool feed "$version" "$out"
-  local assets=("$dmg" "$dmg.sha256" "$out/Snug-$version.pack" "$out/update.json")
+  local assets=("$dmg" "$dmg.sha256" "$out/rustdesk-snug-$version.pack" "$out/update.json")
 
   case $state in
     published)
@@ -164,7 +166,7 @@ cmd_ship() {
       gh release upload "$tag" "${assets[@]}" --clobber ;;
     *)
       step "建 GitHub Release 草稿 $tag"
-      gh release create "$tag" "${assets[@]}" --draft --verify-tag --notes-from-tag --title "Snug $version" ;;
+      gh release create "$tag" "${assets[@]}" --draft --verify-tag --notes-from-tag --title "rustdesk-snug $version" ;;
   esac
   if [[ $state != "published" ]]; then
     step "公开 $tag"
@@ -177,20 +179,23 @@ cmd_ship() {
     verify_download "$REPO_URL/releases/download/$tag/${asset:t}" "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)"
   done
 
-  publish_cos "$version" "$out"
-  publish_cos_update "$version" "$out"
-  print -- "✅ Snug $version 已发布：$REPO_URL/releases/tag/$tag · 国内源 $DOWNLOAD_BASE/v$version/$dmg_name"
+  if [[ -n $DOWNLOAD_BASE ]]; then
+    publish_cos "$version" "$out"
+    publish_cos_update "$version" "$out"
+  fi
+  print -- "✅ rustdesk-snug $version 已发布：$REPO_URL/releases/tag/$tag"
 }
 
 # 把 GitHub 上已经公开的版本补传到国内源：包从 GitHub 下载、比过校验值再传，两边是同一个文件
 cmd_mirror() {
+  require_download_base
   local version="${1#v}"
-  [[ $version =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || die "用法：snug release mirror <版本>，比如 snug release mirror 2.0.0"
-  local tag="v$version" name="Snug-$version.dmg"
+  [[ $version =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || die "用法：rustdesk-snug release mirror <版本>，比如 rustdesk-snug release mirror 2.0.0"
+  local tag="v$version" name="rustdesk-snug-$version.dmg"
   check_github_account
   require_cos_setup
   [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" == "false" ]] \
-    || die "GitHub 上没有已经公开的 $tag：国内源只补传公开了的版本，新版本用 snug release ship 发"
+    || die "GitHub 上没有已经公开的 $tag：国内源只补传公开了的版本，新版本用 rustdesk-snug release ship 发"
   local dir; dir="$(mktemp -d)"
   step "从 GitHub 下载 $tag 的安装包"
   gh release download "$tag" --pattern "$name" --pattern "$name.sha256" --dir "$dir"
@@ -198,11 +203,11 @@ cmd_mirror() {
   publish_cos "$version" "$dir"
   # 有应用内更新的版本一并补传，latest/update.json 才会跟着换。grep 不用 -q，理由同 cmd_ship
   if gh release view "$tag" --json assets --jq '.assets[].name' | grep -x update.json >/dev/null; then
-    gh release download "$tag" --pattern "Snug-$version.pack" --pattern update.json --dir "$dir"
+    gh release download "$tag" --pattern "rustdesk-snug-$version.pack" --pattern update.json --dir "$dir"
     publish_cos_update "$version" "$dir"
   fi
   rm -rf "$dir"
-  print -- "✅ Snug $version 已在国内源：$DOWNLOAD_BASE/v$version/$name"
+  print -- "✅ rustdesk-snug $version 已在国内源：$DOWNLOAD_BASE/v$version/$name"
 }
 
 group_main() {
@@ -211,6 +216,6 @@ group_main() {
     ship) cmd_ship ;;
     mirror) cmd_mirror "${2:-}" ;;
     help|-h|--help) group_usage ;;
-    *) group_usage >&2; die "不认识的命令：snug release $1" ;;
+    *) group_usage >&2; die "不认识的命令：rustdesk-snug release $1" ;;
   esac
 }

@@ -1,9 +1,9 @@
 import Foundation
-import SnugCore
+import RustDeskSnugCore
 import Testing
 
 /// 每家远控一个驱动：把几种标准情形翻译成这家远控的原始信号，再经它自己的解析和映射交出观测。
-/// 契约测试拿同一组断言跑每个驱动。新接一家远控：加一个驱动、放进 drivers（snug dev check 核对有没有漏）
+/// 契约测试拿同一组断言跑每个驱动。新接一家远控：加一个驱动、放进 drivers（rustdesk-snug dev check 核对有没有漏）
 protocol RemoteDriver: Sendable, CustomTestStringConvertible {
     var identity: RemoteIdentity { get }
     /// 能认出控制端的名字；认不出的远控连入时照样报在场，名字一直为空
@@ -28,7 +28,7 @@ protocol RemoteDriver: Sendable, CustomTestStringConvertible {
     /// 手机上的这个单指操作，这家远控在 Mac 上注入成什么样的原始指针事件（它的方言）。不归手势翻译管的（右键）、不发的不写。
     /// 坐标落在基准宽度的手机屏（0, 0, 540, 950）里，时间从 10 秒起
     func touchEvents(_ gesture: FingerGesture) -> [PointerEvent]
-    /// 手机上的这个单指操作，App 经 Snug 收到的。默认是标准的；远控的手机端做不到的照实写，注明实测出处
+    /// 手机上的这个单指操作，App 经 rustdesk-snug 收到的。默认是标准的；远控的手机端做不到的照实写，注明实测出处
     func outcome(_ gesture: FingerGesture) -> GestureOutcome
 }
 
@@ -47,7 +47,7 @@ enum FingerGesture: CaseIterable, Sendable {
     }
 }
 
-/// App 经 Snug 收到的：点击、右键、选择、滚动各几次（远控自己发的右键不经 Snug，不算）
+/// App 经 rustdesk-snug 收到的：点击、右键、选择、滚动各几次（远控自己发的右键不经 rustdesk-snug，不算）
 struct GestureOutcome: Equatable, Sendable, CustomStringConvertible {
     var clicks = 0, rightClicks = 0, selections = 0, scrolls = 0
 
@@ -60,5 +60,5 @@ extension RemoteDriver {
     func outcome(_ gesture: FingerGesture) -> GestureOutcome { gesture.standard }
 }
 
-/// Sources/Remotes 下的每家远控都要有驱动（snug dev check 核对）
-let drivers: [any RemoteDriver] = [UUDriver(), CrossDeskDriver(), AskLinkDriver()]
+/// Sources/Remotes 下的每家远控都要有驱动（rustdesk-snug dev check 核对）
+let drivers: [any RemoteDriver] = [UUDriver(), CrossDeskDriver(), AskLinkDriver(), RustDeskDriver()]

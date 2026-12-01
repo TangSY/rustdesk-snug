@@ -1,6 +1,6 @@
 import Foundation
 import RemoteAskLink
-import SnugCore
+import RustDeskSnugCore
 
 /// 连连控的推流日志夹具：2026-11-30 本机录的（安卓模拟器当控制端），按正式运行的过滤条件只留推流相关的四类行，
 /// 只保留时间、类型、子系统、进程路径、进程号和消息正文。

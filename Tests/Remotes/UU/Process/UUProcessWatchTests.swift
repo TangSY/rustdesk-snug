@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import RemoteUU
-@testable import SnugCore
+@testable import RustDeskSnugCore
 
 @Suite("UU 进程观察 UUProcessWatch")
 @MainActor

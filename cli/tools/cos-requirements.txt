@@ -1,4 +1,4 @@
-# 传国内源（腾讯云 COS）用的 Python 依赖（cli/tools/cos.py），版本钉死；装在 .snug/venv，snug 缺了会自己装
+# 传国内源（腾讯云 COS）用的 Python 依赖（cli/tools/cos.py），版本钉死；装在 .rustdesk-snug/venv，rustdesk-snug 缺了会自己装
 certifi==2026.10.23
 charset-normalizer==3.5.2
 cos_python_sdk_v5==1.9.44
