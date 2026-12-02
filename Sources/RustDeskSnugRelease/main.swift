@@ -45,7 +45,17 @@ func feed(version: Version, dir: URL) throws {
     }
     guard releases.first?.version == version else { throw Failure(description: "没有标签 v\(version)，更新日志取自标签说明") }
     let feed = UpdateFeed(version: version, releases: releases, package: package)
-    try encoder.encode(feed).write(to: dir.appendingPathComponent("update.json"))
+    let data = try encoder.encode(feed)
+    _ = try UpdateFeed.decode(data)
+    let pack = dir.appendingPathComponent("rustdesk-snug-\(version).pack")
+    let packSize = try pack.resourceValues(forKeys: [.fileSizeKey]).fileSize
+    guard package.file == pack.lastPathComponent, let last = package.chunks.last, packSize == last.offset + last.length else {
+        throw Failure(description: "更新包文件名或大小与清单不一致")
+    }
+    // 复用已产出的包也须验证内容，避免把等长损坏的文件写进发布清单。
+    let packData = try Data(contentsOf: pack, options: .mappedIfSafe)
+    _ = try package.unpack(packData, at: 0..<(last.offset + last.length))
+    try data.write(to: dir.appendingPathComponent("update.json"), options: .atomic)
     print("update.json：\(version)，更新日志 \(releases.count) 版（\(releases.map(\.version.description).joined(separator: "、"))）")
 }
 

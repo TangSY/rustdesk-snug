@@ -42,6 +42,7 @@ build_app() {
   step "编译（release，arm64 + x86_64）"
   swift build -c release --product "$APP_NAME" "${ARCHS[@]}"
   local bin; bin="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
+  lipo "$bin/$APP_NAME" -verify_arch arm64 x86_64 || die "缺少 arm64 或 x86_64 二进制"
   step "组装 $APP（版本 $version）"
   rm -rf "$APP"
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

@@ -6,14 +6,15 @@ typeset -g DEVELOPER_ID=0     # 1 = Developer ID Application：带 hardened runt
 # 用哪张证书：MAC_SIGNING_IDENTITY（"-" 表示 ad-hoc）；没设就用钥匙串里唯一那张 Developer ID Application；都没有就 ad-hoc。
 # 日志里只打 SHA-1 前 8 位：证书名里带着人名和团队号
 resolve_identity() {
+  if [[ ${MAC_SIGNING_IDENTITY:-} == "-" ]]; then
+    IDENTITY=""
+    DEVELOPER_ID=0
+    return 0
+  fi
   local all; all="$(security find-identity -v -p codesigning 2>/dev/null || true)"
   if [[ -n ${MAC_SIGNING_IDENTITY:-} ]]; then
-    if [[ $MAC_SIGNING_IDENTITY == "-" ]]; then
-      IDENTITY=""
-    else
-      [[ $all == *"$MAC_SIGNING_IDENTITY"* ]] || die "钥匙串里找不到 MAC_SIGNING_IDENTITY 指定的有效证书"
-      IDENTITY="$MAC_SIGNING_IDENTITY"
-    fi
+    [[ $all == *"$MAC_SIGNING_IDENTITY"* ]] || die "钥匙串里找不到 MAC_SIGNING_IDENTITY 指定的有效证书"
+    IDENTITY="$MAC_SIGNING_IDENTITY"
   else
     local found=("${(@f)$(print -r -- "$all" | awk '/"Developer ID Application: /{print $2}')}")
     found=(${found:#})
@@ -66,4 +67,8 @@ verify_distribution_signature() {
   [[ $details == *"Authority=Developer ID Application:"* && $details == *"Timestamp="* ]] \
     || die "$target 不是带时间戳的 Developer ID 签名"
   if [[ -d $target && $details != *"(runtime)"* ]]; then die "$target 没开 hardened runtime"; fi
+  if [[ -n ${MAC_SIGNING_TEAM_ID:-} ]]; then
+    [[ "$(print -r -- "$details" | sed -n 's/^TeamIdentifier=//p')" == "$MAC_SIGNING_TEAM_ID" ]] \
+      || die "$target 的 Team ID 与 MAC_SIGNING_TEAM_ID 不一致"
+  fi
 }

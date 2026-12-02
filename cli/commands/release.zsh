@@ -5,30 +5,40 @@
 # - 发过的版本不改：GitHub 上这个版本已经公开、包又和本机的不一样，就拒绝；国内源同名的包内容不一样也拒绝。要改就升版本号
 # - 断了别重打：.rustdesk-snug/dist/<版本>/ 里留着打好的包和它出自哪个提交，ship 重跑时直接用，只补没做完的那一步
 use sign app gate cos
+autoload -Uz is-at-least
 
 group_usage() {
   cat <<'USAGE'
 rustdesk-snug release：发版
 
-  dist            打可分发的安装包 .rustdesk-snug/dist/<版本>/rustdesk-snug-<版本>.dmg：Developer ID 签名，App 和 dmg 各自公证、钉票据；
-                  再把公证过的 App 打成应用内更新用的 rustdesk-snug-<版本>.pack
-  ship            发版：把关 → check → dist → 写 update.json（更新日志取自标签说明）→ GitHub Release 草稿、传包 →
-                  公开并核对 GitHub 下载地址；已配置国内源时一并上传和核对
+  check-tag <标签> 校验标签、VERSION 和当前提交，输出版本号
+  dist [<标签>]   Developer ID 签名，App 和 dmg 各自公证、装订票据，再生成应用内更新包；给出标签时也生成 update.json
+  ship            本机发版：把关 → check → dist → 写 update.json → 上传并核对 GitHub Release 草稿 →
+                  公开并核对下载地址；已配置国内源时一并上传和核对。--prepared 使用 CI 已校验的产物
   mirror <版本>   把 GitHub 上已经公开的版本补传到国内源：rustdesk-snug release mirror 2.0.0
 
-发版：改好 VERSION 并提交，打带说明的同名标签推上去，再 ship（Release 的说明取自标签说明）：
-  git tag -a v2.0.0 -m "…"
-  git push origin v2.0.0
-  rustdesk-snug release ship
+改好 VERSION，将提交合入 main，再推送带说明的同名标签，GitHub Actions 会构建并发版。
 USAGE
+}
+
+check_release_tag() {
+  local tag=$1 version; version="$(read_version)"
+  [[ $tag == "v$version" ]] || die "标签应与 VERSION 一致：应为 v$version，收到 $tag"
+  local ref="refs/tags/$tag"
+  [[ "$(git cat-file -t "$ref" 2>/dev/null)" == tag ]] || die "$tag 必须是 git tag -a 创建的附注标签"
+  [[ "$(git rev-parse "$ref^{commit}")" == "$(git rev-parse HEAD)" ]] || die "$tag 指向的不是当前提交"
+  [[ -n "$(git for-each-ref --format='%(contents:subject)' "$ref")" ]] || die "$tag 缺少标签说明"
+  print -r -- "$version"
 }
 
 # 交给苹果公证并等结果。没拿到结论（连不上、超时）隔 30 秒重交，最多 3 次；
 # 苹果给了不通过的结论就不重交，把问题清单打出来
 notarize() {
   local file=$1 out id="" verdict="" attempt
+  local -a profile=(--keychain-profile "$MAC_NOTARY_PROFILE")
+  if [[ -n ${MAC_NOTARY_KEYCHAIN:-} ]]; then profile+=(--keychain "$MAC_NOTARY_KEYCHAIN"); fi
   for attempt in 1 2 3; do
-    out="$(xcrun notarytool submit "$file" --keychain-profile "$MAC_NOTARY_PROFILE" --wait --output-format json || true)"
+    out="$(xcrun notarytool submit "$file" "${profile[@]}" --wait --output-format json || true)"
     id="$(print -r -- "$out" | plutil -extract id raw -o - - 2>/dev/null || true)"
     verdict="$(print -r -- "$out" | plutil -extract status raw -o - - 2>/dev/null || true)"
     [[ -n $id && -n $verdict ]] && break
@@ -40,7 +50,7 @@ notarize() {
     print -- "公证通过：${file:t}（$id）"
     return 0
   fi
-  xcrun notarytool log "$id" --keychain-profile "$MAC_NOTARY_PROFILE" >&2 || true
+  xcrun notarytool log "$id" "${profile[@]}" >&2 || true
   die "${file:t} 没过公证：$verdict（编号 $id）"
 }
 
@@ -52,7 +62,10 @@ require_distribution_setup() {
 }
 
 # 公证要读钥匙串里的档案；屏幕锁上后档案读不出来，公证中途会失败。打包期间不让机器睡、不让屏幕锁
-keep_awake() { caffeinate -d -i -w $$ & }
+keep_awake() {
+  [[ ${GITHUB_ACTIONS:-} != true ]] || return 0
+  caffeinate -d -i -w $$ &
+}
 
 # App 装进 dmg：打开后左边是 rustdesk-snug，右边是「应用程序」的替身，拖过去就装好
 make_dmg() {
@@ -67,12 +80,31 @@ make_dmg() {
 # 发版工具（Sources/RustDeskSnugRelease）：打更新包、写 update.json
 release_tool() { swift run -c release --quiet rustdesk-snug-release "$@"; }
 
+release_files() {
+  local name="rustdesk-snug-$1"
+  print -rl -- "$name.dmg" "$name.dmg.sha256" "$name.pack" update.json
+}
+
+prepare_release_assets() {
+  local version=$1 out="$DIST/$1"
+  step "update.json"
+  release_tool feed "$version" "$out"
+  local -a files=("${(@f)$(release_files "$version")}")
+  (cd "$out" && shasum -a 256 "${files[@]}" > SHA256SUMS)
+}
+
 # 打可分发的包，产物在 .rustdesk-snug/dist/<版本>/：dmg、它的 .sha256、BUILT_FROM（出自哪个提交；工作区有改动时带 -dirty，ship 不会用）
 cmd_dist() {
+  local tag=${1:-} version
+  if [[ -n $tag ]]; then
+    version="$(check_release_tag "$tag")"
+    [[ -z "$(git status --porcelain)" ]] || die "工作区有没提交的改动：产物会和标签对不上"
+  else
+    version="$(read_version)"
+  fi
   resolve_identity
   require_distribution_setup
   keep_awake
-  local version; version="$(read_version)"
   local out="$DIST/$version" dmg="$DIST/$version/rustdesk-snug-$version.dmg"
   local commit; commit="$(git rev-parse HEAD)"
   [[ -z "$(git status --porcelain)" ]] || { commit="$commit-dirty"; warn "工作区有没提交的改动：这个包只能自己用，ship 不会用它"; }
@@ -106,6 +138,7 @@ cmd_dist() {
 
   (cd "$out" && shasum -a 256 "${dmg:t}" > "${dmg:t}.sha256")
   print -- "$commit" > "$out/BUILT_FROM"
+  if [[ -n $tag ]]; then prepare_release_assets "$version"; fi
   print -- "✅ $dmg（$(describe_identity)，已公证）"
 }
 
@@ -120,64 +153,132 @@ dist_is_current() {
 
 check_github_account() {
   command -v gh >/dev/null || die "没装 gh（GitHub 命令行）"
+  if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    [[ ${GITHUB_REPOSITORY:-} == "$GH_REPO" && -n ${GH_TOKEN:-} ]] || die "请在 $GH_REPO 的发布任务中提供 GH_TOKEN"
+    return 0
+  fi
   local login; login="$(gh api user --jq .login 2>/dev/null)" || die "gh 没登录（或 GH_CONFIG_DIR 指的配置目录里没有登录）"
   if [[ -n ${GITHUB_ACCOUNT:-} && $login != "$GITHUB_ACCOUNT" ]]; then
     die "gh 现在是 $login，发版要用 $GITHUB_ACCOUNT：在 $MACHINE_ENV 里把 GH_CONFIG_DIR 指向只登录了 $GITHUB_ACCOUNT 的配置目录"
   fi
 }
 
-cmd_ship() {
-  configure_distribution
-  local version; version="$(read_version)"
-  local tag="v$version" dmg_name="rustdesk-snug-$version.dmg"
+github_release_record() {
+  local tag=$1
+  gh api --hostname github.com --paginate "repos/$GH_REPO/releases?per_page=100" \
+    --jq ".[] | select(.tag_name == \"$tag\") | [(.id | tostring), (if .draft then \"draft\" else \"published\" end)] | @tsv"
+}
 
-  step "把关"
-  [[ -z "$(git status --porcelain)" ]] || die "工作区有没提交的改动：发出去的会和标签对不上"
-  # grep 不用 -q：提前退出会让前面的 git 吃 SIGPIPE，pipefail 下误判成失败
-  git tag --points-at HEAD | grep -x "$tag" >/dev/null || die "HEAD 上没有标签 $tag（VERSION 里是 $version）"
-  [[ "$(git cat-file -t "$tag")" == "tag" ]] || die "$tag 是轻量标签：Release 的说明取自标签说明，请用 git tag -a 重打"
-  local remote; remote="$(git ls-remote "$REPO_URL.git" "refs/tags/$tag^{}" | cut -f 1)"
-  [[ $remote == "$(git rev-parse HEAD)" ]] || die "标签 $tag 还没推到 GitHub，或者那边指的不是这个提交"
-  check_github_account
-  if [[ -n $DOWNLOAD_BASE ]]; then require_cos_setup; fi
-
-  # 已经公开的版本不改；草稿可以接着传
-  local state=""
-  state="$(gh release view "$tag" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2>/dev/null || true)"
-
-  local out="$DIST/$version"
-  if dist_is_current "$version"; then
-    step "$out 里的包出自这个提交，直接用"
-  else
-    [[ $state != "published" ]] || die "$tag 已经公开，本机却没有出自这个提交的包：发过的版本不能改，要改就升版本号"
-    run_gate
-    cmd_dist
+# 草稿中的文件按 GitHub 实际收到的摘要校验。中断时只补传缺项，已上传的不同内容必须先排查。
+publish_github_release() {
+  local version=$1 release_id=$2 state=$3 tag="v$1" out="$DIST/$1"
+  local -a files=("${(@f)$(release_files "$version")}") missing
+  local -A expected uploaded
+  local file digest asset_state records line
+  for file in "${files[@]}"; do
+    digest="$(shasum -a 256 "$out/$file" | cut -d ' ' -f 1)" || die "读取发布产物失败：$out/$file"
+    expected[$file]="sha256:$digest"
+  done
+  if [[ -z $release_id ]]; then
+    step "建 GitHub Release 草稿 $tag"
+    gh release create "$tag" --draft --verify-tag --notes-from-tag --title "rustdesk-snug $version"
+    line="$(github_release_record "$tag")" || die "读取 GitHub Release 草稿失败：$tag"
+    IFS=$'\t' read -r release_id state <<< "$line"
+    [[ -n $release_id && $state == draft ]] || die "GitHub 没有返回 $tag 的草稿"
   fi
-  local dmg="$out/$dmg_name"
-  step "update.json"
-  release_tool feed "$version" "$out"
-  local assets=("$dmg" "$dmg.sha256" "$out/rustdesk-snug-$version.pack" "$out/update.json")
 
-  case $state in
-    published)
-      step "$tag 已经公开，只核对下载地址" ;;
-    draft)
-      step "接着传到已有的草稿 $tag"
-      gh release upload "$tag" "${assets[@]}" --clobber ;;
-    *)
-      step "建 GitHub Release 草稿 $tag"
-      gh release create "$tag" "${assets[@]}" --draft --verify-tag --notes-from-tag --title "rustdesk-snug $version" ;;
-  esac
-  if [[ $state != "published" ]]; then
+  local attempted_upload=false
+  while true; do
+    records="$(gh api --hostname github.com --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
+      --jq '.[] | [.name, (.digest // "-"), .state] | @tsv')" || die "读取 $tag 的 GitHub 附件失败"
+    uploaded=()
+    for line in "${(@f)records}"; do
+      [[ -n $line ]] || continue
+      IFS=$'\t' read -r file digest asset_state <<< "$line"
+      [[ ${expected[$file]-} == "$digest" && $asset_state == uploaded && -z ${uploaded[$file]-} ]] \
+        || die "$tag 已有的 GitHub 附件与本次发版产物不一致：$file（$asset_state）"
+      uploaded[$file]=1
+    done
+    missing=()
+    for file in "${files[@]}"; do
+      [[ -n ${uploaded[$file]-} ]] || missing+=("$out/$file")
+    done
+    (( ${#missing} )) || break
+    [[ $state == draft ]] || die "$tag 已经公开，GitHub 缺少附件，不能重新上传"
+    [[ $attempted_upload == false ]] || die "$tag 的 GitHub 草稿在上传后仍缺少附件：${missing[*]}"
+    step "补传 $tag 的草稿附件"
+    gh release upload "$tag" "${missing[@]}"
+    attempted_upload=true
+  done
+  local latest_tag
+  latest_tag="$(gh api --hostname github.com graphql \
+    -f 'query=query ($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { latestRelease { tagName } } }' \
+    -f owner="${GH_REPO%%/*}" -f repo="${GH_REPO#*/}" --jq '.data.repository.latestRelease.tagName // empty')" \
+    || die "读取 GitHub 最新发布失败"
+  if [[ $state == draft ]]; then
+    # 构建和重试可能打乱标签顺序。旧版可以公开，固定下载地址仍指向更新的版本。
+    local promote=false
+    if [[ -z $latest_tag ]] || { [[ $latest_tag =~ '^v[0-9]+\.[0-9]+\.[0-9]+$' ]] &&
+                                  ! is-at-least "$version" "${latest_tag#v}"; }; then
+      promote=true
+      latest_tag=$tag
+    fi
     step "公开 $tag"
-    gh release edit "$tag" --draft=false --latest
+    gh release edit "$tag" --draft=false --verify-tag --latest="$promote"
+  fi
+  if [[ $latest_tag == "$tag" ]]; then
+    verify_download "$REPO_URL/releases/latest/download/update.json" "${expected[update.json]#sha256:}"
   fi
 
   step "从 GitHub 的下载地址核对"
-  local asset
-  for asset in "${assets[@]:#*.sha256}"; do
-    verify_download "$REPO_URL/releases/download/$tag/${asset:t}" "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)"
+  local base="$REPO_URL/releases/download/$tag" range
+  for file in "${files[@]}"; do
+    verify_download "$base/$file" "${expected[$file]#sha256:}"
   done
+  range="$(curl -fsSL --retry 3 --retry-all-errors --range 0-0 --output /dev/null \
+    --write-out '%{http_code}:%{size_download}' "$base/rustdesk-snug-$version.pack")" || die "更新包的字节范围请求失败"
+  [[ $range == 206:1 ]] || die "更新包的字节范围请求返回 $range，应为 206:1"
+}
+
+cmd_ship() {
+  local mode=${1:-}
+  [[ -z $mode || $mode == --prepared ]] || die "用法：rustdesk-snug release ship [--prepared]"
+  configure_distribution
+  local version; version="$(read_version)"
+  local tag="v$version" out="$DIST/$version"
+
+  step "把关"
+  [[ -z "$(git status --porcelain)" ]] || die "工作区有没提交的改动：发出去的会和标签对不上"
+  check_release_tag "$tag" >/dev/null
+  check_github_account
+  if [[ -n $DOWNLOAD_BASE ]]; then require_cos_setup; fi
+  local remote; remote="$(gh api --hostname github.com "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" \
+    || die "GitHub 上读不到标签 $tag"
+  [[ $remote == "$(git rev-parse "refs/tags/$tag")" ]] || die "GitHub 和本机的标签 $tag 不一致"
+
+  local record release_id="" state=""
+  record="$(github_release_record "$tag")" || die "读取 GitHub Release 状态失败：$tag"
+  if [[ -n $record ]]; then
+    IFS=$'\t' read -r release_id state <<< "$record"
+    [[ $release_id =~ '^[0-9]+$' && ( $state == draft || $state == published ) ]] || die "GitHub 返回了异常的 $tag 发布状态"
+  fi
+
+  if [[ $mode == --prepared ]]; then
+    dist_is_current "$version" || die "$out 缺少与当前提交一致的安装包或更新包"
+    local -a files=("${(@f)$(release_files "$version")}")
+    (cd "$out" && shasum -a 256 "${files[@]}" | cmp -s - SHA256SUMS) || die "$out 的发布产物校验未通过"
+    local dmg="$out/rustdesk-snug-$version.dmg"
+    verify_distribution_signature "$dmg"
+    xcrun stapler validate -q "$dmg"
+  elif dist_is_current "$version"; then
+    step "$out 里的包出自这个提交，直接用"
+    prepare_release_assets "$version"
+  else
+    [[ $state != "published" ]] || die "$tag 已经公开，本机却没有出自这个提交的包：发过的版本不能改，要改就升版本号"
+    run_gate
+    cmd_dist "$tag"
+  fi
+  publish_github_release "$version" "$release_id" "$state"
 
   if [[ -n $DOWNLOAD_BASE ]]; then
     publish_cos "$version" "$out"
@@ -212,8 +313,9 @@ cmd_mirror() {
 
 group_main() {
   case "${1:-help}" in
-    dist) cmd_dist ;;
-    ship) cmd_ship ;;
+    check-tag) check_release_tag "${2:?请给出带说明的版本标签}" ;;
+    dist) cmd_dist "${2:-}" ;;
+    ship) cmd_ship "${2:-}" ;;
     mirror) cmd_mirror "${2:-}" ;;
     help|-h|--help) group_usage ;;
     *) group_usage >&2; die "不认识的命令：rustdesk-snug release $1" ;;

@@ -1,0 +1,177 @@
+name: macOS 构建与发布
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+concurrency:
+  group: macos-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: 构建与验收
+    if: github.repository == 'TangSY/rustdesk-snug' && (github.event_name == 'workflow_dispatch' || (github.ref_type == 'tag' && !github.event.deleted))
+    runs-on: macos-15
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          # 发版工具用历史标签生成 App 内的更新日志。
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 校验发布标签
+        id: tag
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version=$(./rustdesk-snug release check-tag "$GITHUB_REF_NAME")
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo '::error::发布标签必须指向已合入 main 的提交'
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+      - name: 运行发版门禁
+        run: |
+          xcodebuild -version
+          swift --version
+          ./rustdesk-snug dev check
+
+      - name: 打包测试版
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          MAC_SIGNING_IDENTITY: '-'
+        run: |
+          ./rustdesk-snug dev app
+          ditto -c -k --keepParent .rustdesk-snug/build/rustdesk-snug.app "$RUNNER_TEMP/rustdesk-snug-ad-hoc.app.zip"
+
+      - name: 保存测试版
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rustdesk-snug-ad-hoc
+          path: ${{ runner.temp }}/rustdesk-snug-ad-hoc.app.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  sign:
+    name: 签名与公证
+    needs: verify
+    if: github.event_name == 'push' && needs.verify.outputs.version != ''
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 签名、公证并生成发布产物
+        shell: bash
+        env:
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          APPLE_DEVELOPER_TEAM_ID: ${{ vars.APPLE_DEVELOPER_TEAM_ID }}
+          MAC_NOTARY_PROFILE: rustdesk-snug-release
+          RUSTDESK_SNUG_DOWNLOAD_BASE: ${{ vars.RUSTDESK_SNUG_DOWNLOAD_BASE }}
+        run: |
+          missing=0
+          for name in APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD \
+            APPLE_NOTARY_KEY_P8_BASE64 APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID APPLE_DEVELOPER_TEAM_ID; do
+            if [[ -z ${!name} ]]; then
+              echo "::error::缺少发版配置 $name"
+              missing=1
+            fi
+          done
+          if (( missing )); then exit 1; fi
+
+          original_umask=$(umask)
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/rustdesk-snug-signing.XXXXXX")
+          export MAC_NOTARY_KEYCHAIN="$signing_dir/release.keychain-db"
+          cleanup() {
+            if [[ -f $MAC_NOTARY_KEYCHAIN ]]; then
+              security delete-keychain "$MAC_NOTARY_KEYCHAIN" || {
+                echo '::warning::钥匙串注销失败，删除临时钥匙串文件'
+                rm -f "$MAC_NOTARY_KEYCHAIN"
+              }
+            fi
+            rm -f "$signing_dir/certificate.p12" "$signing_dir/notary.p8"
+            rmdir "$signing_dir"
+          }
+          trap cleanup EXIT
+
+          printf '%s' "$APPLE_DEVELOPER_ID_P12_BASE64" | base64 -D > "$signing_dir/certificate.p12"
+          printf '%s' "$APPLE_NOTARY_KEY_P8_BASE64" | base64 -D > "$signing_dir/notary.p8"
+          keychain_password=$(openssl rand -hex 32)
+          echo "::add-mask::$keychain_password"
+          security create-keychain -p "$keychain_password" "$MAC_NOTARY_KEYCHAIN"
+          security set-keychain-settings -lut 14400 "$MAC_NOTARY_KEYCHAIN"
+          security unlock-keychain -p "$keychain_password" "$MAC_NOTARY_KEYCHAIN"
+          security import "$signing_dir/certificate.p12" -f pkcs12 -k "$MAC_NOTARY_KEYCHAIN" \
+            -P "$APPLE_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$MAC_NOTARY_KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$MAC_NOTARY_KEYCHAIN"
+          xcrun notarytool store-credentials "$MAC_NOTARY_PROFILE" --keychain "$MAC_NOTARY_KEYCHAIN" \
+            --key "$signing_dir/notary.p8" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID"
+          rm -f "$signing_dir/certificate.p12" "$signing_dir/notary.p8"
+          unset APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD \
+            APPLE_NOTARY_KEY_P8_BASE64 APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID keychain_password
+          export MAC_SIGNING_TEAM_ID="$APPLE_DEVELOPER_TEAM_ID"
+          umask "$original_umask"
+
+          ./rustdesk-snug release dist "$GITHUB_REF_NAME"
+
+      - name: 保存已验证的发布产物
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-${{ needs.verify.outputs.version }}
+          path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    name: 发布到 GitHub
+    if: github.event_name == 'push' && needs.verify.outputs.version != ''
+    needs: [verify, sign]
+    runs-on: macos-15
+    timeout-minutes: 20
+    concurrency:
+      # 多个版本可以并行构建，公开草稿和检查最新版地址依次执行。
+      group: rustdesk-snug-release-publish
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-${{ needs.verify.outputs.version }}
+          path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
+      - name: 校验产物、创建并公开 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAC_SIGNING_TEAM_ID: ${{ vars.APPLE_DEVELOPER_TEAM_ID }}
+        run: ./rustdesk-snug release ship --prepared

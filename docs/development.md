@@ -15,10 +15,10 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 | `rustdesk-snug dev check` | 门禁：先查远控适配层的边界（见「远控适配层」）与命令行自身（语法、各分组的帮助、模块变量的写法），再构建全部产物、运行全部测试（Swift Testing，以及 `cli/tools/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
 | `rustdesk-snug dev app` | 生成测试版 `.rustdesk-snug/build/rustdesk-snug.app`（通用二进制）并签名 |
 | `rustdesk-snug dev install` | 生成 App、安装至「应用程序」并打开；正在运行的 rustdesk-snug 会先正常退出，窗口先行归位 |
-| `rustdesk-snug dev remote-check <远控> [小时]` | 远控兼容自检（只读）：核对 rustdesk-snug 依赖这家远控的几处，回看最近几小时（默认 4）的日志并输出报告；UU远程 写 `uu`，见下文「远控兼容自检」 |
+| `rustdesk-snug dev remote-check <远控> [小时]` | 远控兼容自检（只读）：核对适配依赖的信号，回看最近几小时（默认 4）的日志并输出报告。RustDesk 用 `rustdesk`，UU远程用 `uu`，CrossDesk 用 `crossdesk`，连连控用 `asklink` |
 | `rustdesk-snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP，见 [实验台](../cli/lab/README.md)；怎么用它闭环验证见 [端到端闭环](end-to-end.md) |
 | `rustdesk-snug release dist` | 生成可分发的 `.rustdesk-snug/dist/<版本>/rustdesk-snug-<版本>.dmg`：Developer ID 签名，App 与 dmg 分别公证并装订票据；再将公证后的 App 打成应用内更新用的 `rustdesk-snug-<版本>.pack` |
-| `rustdesk-snug release ship` | 发布：前置检查 → check → dist → 生成 `update.json` → 创建 GitHub Release 草稿并上传 → 公开并核对 GitHub 下载地址，配置国内源时一并上传和核对 |
+| `rustdesk-snug release ship` | 从本机发布：前置检查 → check → dist → 生成 `update.json` → 上传并校验 GitHub Release 草稿 → 公开并核对下载地址，配置国内源时一并上传和核对 |
 | `rustdesk-snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
 | `rustdesk-snug ops media <文件…>` | 将 README 使用的图片与视频上传至国内源并输出地址；视频仅重新封装（不重新编码），并去除录制时间、地点等元数据 |
 | `rustdesk-snug ops stats` | 统计安装包下载量（只读）：GitHub Release 与国内源分别计算后相加，扣除自测；口径见下文「国内源」中的「下载量」 |
@@ -52,14 +52,35 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 **签名**：钥匙串中有唯一一张「Developer ID Application」证书时自动使用；否则采用 ad-hoc 签名，此时每次重新构建后都需要重新授权辅助功能。
 
-**发布流程**
+## 自动构建与发布
 
-1. 修改并提交仓库根目录的 `VERSION`（版本号只记录在这里）
-2. 打上带说明的同名标签并推送：`git tag -a v2.0.0 -m "…"`。Release 的说明与 App 内的更新日志都取自标签说明：第一行去掉「rustdesk-snug <版本>：」后作为标题；正文中的「安装」一节只出现在 Release 上
-3. 执行 `rustdesk-snug release ship`
+[macOS 构建与发布](../.github/workflows/release.yml)在 `TangSY/rustdesk-snug` 运行。先在 Actions 页面手动运行一次，可执行完整门禁并下载 `rustdesk-snug-ad-hoc` 测试产物。测试产物使用 ad-hoc 签名，供构建验收使用。
 
-- 已发布的版本不再更改：GitHub 上已公开、而本机的安装包与之不同时，发布会被拒绝，需提升版本号
-- `ship` 中断后可直接重新执行，`.rustdesk-snug/dist/<版本>/` 中出自同一提交的安装包会被复用；国内源上已有且内容一致的文件会跳过
+正式发布前，在仓库 Settings → Environments 创建 `release-signing`，将部署来源限制为发布标签 `v*`。在该环境配置以下 Actions secrets，并在仓库的 Actions variables 配置 `APPLE_DEVELOPER_TEAM_ID`。已经分发过本项目安装包时，后续更新须沿用原签名团队。
+
+| Actions secret | 内容 |
+| :--- | :--- |
+| `APPLE_DEVELOPER_ID_P12_BASE64` | 含 Developer ID Application 证书和私钥的 `.p12`，以 Base64 编码 |
+| `APPLE_DEVELOPER_ID_P12_PASSWORD` | 导出 `.p12` 时使用的密码 |
+| `APPLE_NOTARY_KEY_P8_BASE64` | 有权提交公证的 App Store Connect 团队 API 私钥 `.p8`，以 Base64 编码 |
+| `APPLE_NOTARY_KEY_ID` | 团队 API Key ID |
+| `APPLE_NOTARY_ISSUER_ID` | 团队 API Issuer ID |
+
+1. 在本地与 `origin` 核对候选版本号是否已被使用，再更新仓库根目录的 `VERSION`，将对应提交合入 `main`。本仓库继承的 `v2.11.0` 指向上游 Snug，保留该历史标签。可用 `git tag --list v2.12.0` 和 `git ls-remote --exit-code --tags origin refs/tags/v2.12.0` 核对示例版本。本地无输出且远端查询返回 2，表示双方均无此标签。
+2. 在该提交打附注标签并推送到 `origin`，例如 `git tag -a v2.12.0 -m "rustdesk-snug 2.12.0：更新说明"` 和 `git push origin v2.12.0`。标签必须与提交内的 `VERSION` 一致。Release 正文与 App 内的更新日志都取自标签说明，App 会从标题去掉「rustdesk-snug <版本>：」前缀并省略「安装」一节。
+3. 在 Actions 查看门禁、签名与公证、GitHub 发布三步结果。流水线在 `macos-15` 上用 Xcode 26.3 构建 arm64/x86_64 通用 App，签名、公证并装订 App 和 DMG。写权限只交给最后的发布任务。它核对 DMG 的签名、公证票据和所有附件的 SHA-256，草稿附件核对通过后才公开，再核对公开下载地址和更新包的 HTTP 字节范围请求。
+
+GitHub Release 发布 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg.sha256`、`rustdesk-snug-<版本>.pack` 和 `update.json`。签名与公证成功后，若最后一步失败，在 Actions 选择 **Re-run failed jobs** 复用已经签好的产物。草稿中已有内容相同的附件会复用。补传前后都核对完整附件清单和服务端摘要，通过后才公开。已公开的版本禁止覆盖。
+
+多个标签可并行构建和签名，公开草稿按 GitHub Actions 发布队列依次执行。旧标签较晚完成时，仍可从该版本的 Release 下载，固定的「最新版」下载和更新地址继续指向较新的版本。
+
+启用国内源时，在仓库 Actions variables 配置 `RUSTDESK_SNUG_DOWNLOAD_BASE`，使打包时写入 CDN 地址。GitHub 版本公开后，从配置好 COS 的机器执行 `rustdesk-snug release mirror <版本>`，补传安装包和应用内更新文件。
+
+### 本机发布与验收
+
+本机仍可用 `rustdesk-snug release ship` 发布到 GitHub 和已配置的国内源。签名、公证或上传前可先用 `rustdesk-snug dev check` 运行完整门禁，再用 `MAC_SIGNING_IDENTITY=- ./rustdesk-snug dev app` 核对通用测试包。配置 Developer ID 和公证档案后，`./rustdesk-snug release dist v<版本>` 可在匹配标签的干净工作区生成并校验完整发布产物，产物在 `.rustdesk-snug/dist/<版本>/`。从该目录执行 `shasum -a 256 -c SHA256SUMS` 可复核四个附件的哈希。
+
+本机 `ship` 中断后可重新执行，出自当前提交的包会复用。生成更新清单时会重新核对更新包各块的 SHA-256。若 GitHub 草稿附件与本机产物不同，先核对产物来源；如果 GitHub Release 已公开，使用新的版本号发布变更。国内源已有且内容一致的文件会跳过。
 
 **本机配置**存放在不纳入版本控制的 `.rustdesk-snug/machine.env`（模板为 `cli/machine.env.example`），只记录名称，不存放密钥：
 
@@ -67,6 +88,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 | :--- | :--- |
 | `MAC_SIGNING_IDENTITY` | 签名证书；`-` 表示 ad-hoc |
 | `MAC_NOTARY_PROFILE` | `xcrun notarytool store-credentials` 存储的公证档案名 |
+| `MAC_SIGNING_TEAM_ID` | 可选，验收签名时核对的 Apple Developer Team ID |
 | `GH_CONFIG_DIR` / `GITHUB_ACCOUNT` | 发布所用的 GitHub 账号 |
 | `RUSTDESK_SNUG_DOWNLOAD_BASE` | 可选，CDN 的 HTTPS 基址，以 `/rustdesk-snug` 结尾 |
 | `COS_BUCKET` / `COS_REGION` | 国内源所在的 COS 桶与地域 |
@@ -91,7 +113,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 **下载量**（`rustdesk-snug ops stats`，计算位于 `cli/tools/download_stats.py`，单测随 `rustdesk-snug dev check` 运行）
 
-- GitHub Release：只计 `.dmg`。`update.json`（App 检查更新）、`.sha256` 与 `.pack` 的下载数单独列出，不计入；每个版本扣除一次 `ship` 从下载地址的核对
+- GitHub Release：只计 `.dmg`。`update.json`（App 检查更新）、`.sha256` 与 `.pack` 的下载数单独列出，不计入；每个版本扣除一次自动发布或本机 `ship` 对下载地址的核对
 - 国内源：读取 CDN 访问日志，按「传输字节 ÷ 安装包大小」折算为完整下载次数，同一 IP 同一天最多计一次；`latest/rustdesk-snug.dmg` 按当时最新的版本折算
 - 国内源与 SpeakMore 共用 CDN 域名，访问日志由 SpeakMore 的 `stats` 拉取并缓存，本命令只读该缓存、不使用密钥；日志超过 6 小时未更新时会提示先刷新
 - 自测来源：SpeakMore 记录的本机出口，以及用 curl 拉取版本目录下 `update.json` 或 `.pack` 的来源（仅 `ship` / `mirror` 核对时如此）。用 curl 拉取 `media/` 或安装包的来源不视为自测：Linux 上的 curl、读取 README 的 AI 工具、替用户安装的 AI 助手都会这样请求
@@ -107,7 +129,7 @@ App 将本机已安装的 rustdesk-snug 按同样方式切块，只按字节范�
 
 ## 远控兼容自检
 
-远控更新后，先用手机照常连一次（切到 rustdesk-snug 的屏），再运行 `rustdesk-snug dev remote-check <远控>`，数秒内输出报告。判定：❌ 问题 · ⚠️ 需留意 · ✅ 正常 · ℹ️ 待下次核对；有问题时以非零状态退出。各家核对什么、取证材料在哪，见各自的适配说明（[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证)、[连连控](remotes/asklink.md#兼容自检)）。
+远控更新后，先用手机照常连一次并切到 rustdesk-snug 的屏，再运行对应的自检命令。报告标记 ❌ 问题、⚠️ 需留意、✅ 正常或 ℹ️ 待下次核对。有问题时以非零状态退出。检查项和取证方法见 [RustDesk](remotes/rustdesk.md#诊断)、[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证) 和 [连连控](remotes/asklink.md#兼容自检)。
 
 ## 代码结构
 
@@ -117,6 +139,7 @@ App 将本机已安装的 rustdesk-snug 按同样方式切块，只按字节范�
 | :--- | :--- |
 | `RustDeskSnugCore` | 纯逻辑：远控适配层的端口与连接判定、会话、自检报告 `RemoteCheck`、走 ScreenCaptureKit 的远控共用的推流日志解析 `CaptureLog`、推流表 `CaptureStreams` 与自检条目 `CaptureCheck`（`Remote/`）、屏幕调度（见下）、屏幕适配 `ScreenFit`、可调分辨率 `ScreenResolution`、机型库 `DeviceCatalog`、手势层（各家整理的端口 `TouchNormalizer`、分派 `TouchPipeline`、共用翻译 `TouchTranslator`，`Touch/`）、截图 `Screenshots`、还原记录、配置、日志、启动参数、更新包格式。系统能力抽象为协议，测试中使用假实现 |
 | `RustDeskSnugSystem` | 系统层：`CGVirtualDisplay` 建屏与撤屏、辅助进程切换分辨率档位、设主屏与还原排列 `DisplayArrangementService`、辅助功能接口移动窗口、按进程发送字号快捷键、手势事件监听 `TouchTap`、ScreenCaptureKit 截图、盯推流日志 `CaptureLogWatcher`、远控自检的取证工具 `RemoteCheckTools` |
+| `RemoteRustDesk`、`RemoteRustDeskSystem` | RustDesk 适配器。通过原版 IPC 查询已授权的入站桌面连接数，核验会话进程的捕获日志以识别显示器，提供兼容自检与诊断 |
 | `RemoteUU`、`RemoteUUSystem` | UU远程 的适配器：纯逻辑一个目标、调系统一个目标（见「远控适配层」） |
 | `RemoteCrossDesk`、`RemoteCrossDeskSystem` | CrossDesk 的适配器：按「共享桌面」电源断言判在场、手势整理（绝对鼠标的方言）、跟读日志推算各格推的屏（它只在启动时认屏）、兼容自检与诊断命令 |
 | `RemoteAskLink`、`RemoteAskLinkSystem` | 连连控的适配器：浮窗加推流两路判在场、按连上时列出的屏推算这次连接选不到哪几块（它每次连接时认屏）、兼容自检与诊断命令；手势直通 |
@@ -124,7 +147,7 @@ App 将本机已安装的 rustdesk-snug 按同样方式切块，只按字节范�
 
 发布工具 `RustDeskSnugRelease` 只依赖 `RustDeskSnugCore`，由 `rustdesk-snug release` 调用。
 
-测试目标与代码目标对应。`RustDeskSnugCoreTests` 测共用逻辑（含手势翻译的黄金母本），`RemoteUUTests`、`RemoteCrossDeskTests`、`RemoteAskLinkTests` 测各自的信号、手势整理（CrossDesk 用真机录制回放）和自检。`RemoteContractTests` 用同一组断言核对每家适配器。
+测试目标与代码目标对应。`RustDeskSnugCoreTests` 测共用逻辑，包含手势翻译的黄金母本。`RemoteRustDeskTests` 覆盖 IPC 消息、会话状态和捕获日志回放。`RemoteUUTests`、`RemoteCrossDeskTests` 和 `RemoteAskLinkTests` 测各自的信号、手势整理和自检。`RemoteContractTests` 用同一套契约核对四家适配器。
 
 ### 远控适配层
 
@@ -134,8 +157,8 @@ App 将本机已安装的 rustdesk-snug 按同样方式切块，只按字节范�
 RustDeskSnugSystem      → RustDeskSnugCore
 RemoteUU        → RustDeskSnugCore                         纯逻辑：信号怎么认、怎么算在场（只 import Foundation、RustDeskSnugCore）
 RemoteUUSystem  → RemoteUU, RustDeskSnugSystem, RustDeskSnugCore   调系统：实现 RemoteAdapter、诊断命令
-rustdesk-snug            → RustDeskSnugCore, RustDeskSnugSystem, 每家的系统目标（RemoteUUSystem、RemoteCrossDeskSystem、RemoteAskLinkSystem）；只有 RustDeskSnug/App/Remotes.swift 认识适配器
-RemoteContractTests → RustDeskSnugCore, 每家的纯逻辑目标（RemoteUU、RemoteCrossDesk、RemoteAskLink）
+rustdesk-snug      → RustDeskSnugCore, RustDeskSnugSystem, RemoteRustDeskSystem, RemoteUUSystem, RemoteCrossDeskSystem, RemoteAskLinkSystem
+RemoteContractTests → RustDeskSnugCore, RemoteRustDesk, RemoteUU, RemoteCrossDesk, RemoteAskLink
 ```
 
 `RustDeskSnug/App/Remotes.swift` 是唯一登记处：`AppController` 的适配器列表、资源库的排除名单、手势接管的进程、诊断命令都从这里取。`rustdesk-snug dev check` 先查边界：核心、系统层、核心测试的代码行不出现任何一家远控的名字，只有登记处 import 适配器，适配器的纯逻辑只依赖 RustDeskSnugCore，测试目标与 `Tests/` 目录一一对应，`Sources/Remotes` 下每家都有三个目标、登记和契约驱动（条目见 [接入新的远控](remotes/README.md#防回潮)）。接一家新的远控见 [接入新的远控](remotes/README.md)。
