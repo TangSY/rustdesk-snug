@@ -82,7 +82,7 @@ struct ScreenSetModeTests {
         await rig.desk.idle()
         #expect(!rig.journal.all.contains { $0.hasSuffix("永久") })
 
-        // 远程结束，UU 把主屏还原成 60Hz（只对本次登录）；屏还睡着时等着
+        // 远程结束后，主屏的模式被改回 60Hz，变动仅对本次登录有效。
         rig.journal.clear()
         rig.displays.others[1] = redmi60
         rig.displays.asleep = [1, 3]
@@ -149,7 +149,7 @@ struct ScreenSetModeTests {
         rig.set.dismissScreen(other.id)
         await rig.set.idle()
         rig.journal.clear()
-        // 远程结束，UU 把主屏还原成 60Hz；常驻的主屏还在
+        // 远程结束后，常驻的主屏还在，模式被改回 60Hz。
         rig.displays.others[1] = redmi60
         rig.set.setWishes([])
         rig.set.setWishes([main])

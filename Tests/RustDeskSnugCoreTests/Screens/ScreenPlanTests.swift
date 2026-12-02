@@ -103,7 +103,7 @@ struct ScreenPlanTests {
         c.keepScreensReady = false
         c.mainScreen = .phone
         #expect(ScreenPlan.wishes(config: c, remote: true, discovery: .atLaunch, trusted: true).map(\.staysOnDismiss) == [true])
-        // 随时认新屏的远控：远程中才建的那块照常撤，设为主屏的那块也照常撤（下次连接前建回，UU 每次都认得）
+        // 远控能动态发现显示器时，会话中创建的屏和设为主屏的屏都可以撤回。
         #expect(ScreenPlan.wishes(config: c, remote: true, discovery: .anytime, trusted: true).allSatisfy { !$0.staysOnDismiss })
     }
 

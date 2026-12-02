@@ -38,7 +38,7 @@ check_remote_boundaries() {
     [[ $family =~ '^[A-Za-z]+$' ]] || die "适配器的目录名只用英文字母：Sources/Remotes/$family"
   done
   if (( ${#families} )); then
-    # 界面名（身份里的 displayName）也查：和目录名不沾边的（连连控）只按目录名查不出
+    # 界面名（身份里的 displayName）也查，因为和目录名可能不同。
     local -a names=(${(u)families} ${(f)"$(scan -rhoE 'displayName: "[^"]+"' Sources/Remotes/*/Logic | sed -E 's/^displayName: "(.*)"$/\1/')"})
     names=(${(u)names})
     hits="$(scan -rHniE "${(j:|:)names}" $core | awk -v names="${(Lj:|:)names}" -v allowed="$allowed" \

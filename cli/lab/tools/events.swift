@@ -1,6 +1,6 @@
 // 只听不改：记录远控注入 Mac 的鼠标事件，本机触控板、鼠标不记。用 lab events 调：
-//   events --pid <进程号> [秒]      按来源进程认（UU、连连控：注入事件的就是它的进程）
-//   events --marker <8 个字符> [秒]  按 eventSourceUserData 认（CrossDesk 打 "CROSSDES"）
+//   events --pid <进程号> [秒]      按来源进程认
+//   events --marker <8 个字符> [秒]  按 ASCII 编码的 eventSourceUserData 认
 //   events --user-data <整数> [秒]   按 eventSourceUserData 的十进制数记录，便于核对实际来源 PID
 // 一行一个事件：「时刻 种类 (x,y) …」，时刻是墙钟到毫秒（和 rec 的记号、推流日志对得上），滚轮另记行数、像素、相位；ts 是 CGEvent 的纳秒时间戳，录成回放夹具时用
 import CoreGraphics
@@ -12,7 +12,7 @@ guard args.count >= 3, ["--pid", "--marker", "--user-data"].contains(args[1]) el
     exit(2)
 }
 let pid = args[1] == "--pid" ? Int64(args[2]) : nil
-// "CROSSDES" → 0x43524f5353444553：8 个 ASCII 字符按大端拼成一个整数
+// 8 个 ASCII 字符按大端拼成一个整数。
 let marker: Int64? = switch args[1] {
 case "--marker": args[2].utf8.prefix(8).reduce(Int64(0)) { $0 << 8 | Int64($1) }
 case "--user-data": Int64(args[2])

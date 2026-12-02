@@ -74,7 +74,7 @@ struct TouchTranslatorTests {
         let covered: Shown = [(9, CGRect(x: 0, y: 22, width: 540, height: 892), false), (7, window, false)]   // 被别的窗口盖住（浮动面板）
         let dragged: Shown = [(7, CGRect(x: 0, y: 200, width: 540, height: 900), false)]   // 被拖走了，那里是桌面
         let fullScreen: Shown = [(7, CGRect(x: 0, y: 0, width: 540, height: 950), false)]   // 进了全屏
-        // 指针在窗口服务器里也是个窗口（最高一层，系统层按层级认出），远控点下去前把它挪到了这一点（CrossDesk 点按前先发移动，11-23 实测）
+        // 指针在窗口服务器里也是个窗口，移动到点击处后会排在目标窗口上面。
         let pointer: Shown = [(2, CGRect(x: 10, y: 32, width: 28, height: 40), true), (7, window, false)]
         #expect(button.isFrontmost(at: tap, onScreen: onTop))
         #expect(button.isFrontmost(at: tap, onScreen: pointer))
