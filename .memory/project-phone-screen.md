@@ -20,10 +20,10 @@ metadata:
 
 **真机自测**
 - **正式版只让访达开**：`osascript -e 'tell application "Finder" to open (POSIX file "/Applications/Snug.app" as alias)'`。别用 `open -a` 或直接执行：LaunchServices 会把发起者的环境变量交给 Snug，再传给从屏上打开的 App（11-15、11-16 两次把 `CLAUDE_CODE_*` 带进主人的 Ghostty）。查法 `ps -E -ww -o command= -p <pid> | tr ' ' '\n' | grep CLAUDE_CODE`
-- 测试版：`snug dev app`，SIGTERM 正在跑的 Snug（`pkill` 锚定完整路径），用 `env -i HOME=… PATH=/usr/bin:/bin /usr/bin/open -n -g .snug/build/Snug.app --args --preview-screens` 起（权限按 Snug 自己算、没有环境变量可传）；屏幕列表直接写 config.json。要测「连入时建屏」就不带 `--preview-screens`（11-30 连连控端到端这样跑过）。测完 SIGTERM，再从访达重开正式版
+- 运行 `./rustdesk-snug dev app` 生成 `.rustdesk-snug/build/rustdesk-snug.app`。仅测试屏幕布局时可使用 `--preview-screens`。用 RustDesk 验收连入建屏时，从访达正常打开开发包，再从手机连接。
 - 测录屏等权限要从访达开测试版（从终端起会算在终端名下）；授权弹「退出并重新打开」时选「稍后」，否则重开的是「应用程序」里那份
 - 手动打开会弹设置窗口（标题是停留的那一页：通用、屏幕、触控），用辅助功能点 `first button of window "<页名>" whose subrole is "AXCloseButton"` 关掉
-- 主人可能正在用这台 Mac：别抢焦点、别切主屏的桌面空间、别发全局键盘事件（用辅助功能设值或 `CGEvent.postToPid`）；锁屏时辅助功能读不到窗口，停手等主人。UU 断开时会自动锁屏（UU 自己的设置），主人说「退出远控了你去测」时 Mac 其实是锁着的（12-01），要抢焦点的实测得趁主人在场或连着时跑
+- 测试前确认 Mac 是否锁屏或正在使用。锁屏时辅助功能读不到窗口，需要等待解锁。需要操作窗口时优先用辅助功能设值或 `CGEvent.postToPid`。
 - 辅助功能的坑：SwiftUI 设置页开关 AXPress 没反应，要提窗口再点；面板窗口序号跟着焦点变，按横坐标选；手机屏 App 列表懒加载，可见区外的行位置是 (0,982) 0×0；`tell application "TextEdit"` 会卡在自动化授权，一律走 System Events；别点桌面墙纸（会触发「显示桌面」）；别把自己的终端窗口放上屏
 - 辅助功能要关掉沙箱跑（沙箱里窗口全报成应用自己，和锁屏时一样）；菜单栏图标在应用的 AXExtrasMenuBar 下，AXPress 能弹出菜单。按进程发的合成鼠标、滚动事件（`CGEvent.postToPid`，带窗口号）进不了 Snug 的面板，锁不锁屏都一样（11-27），屏上要点就用辅助功能；全局事件会挪主人的光标
 - 截不了屏（终端没录屏权限，关掉沙箱也不行）：界面用辅助功能读树（草稿区写个 `AXUIElementCopyAttributeValue` 递归打印的小程序），露没露、谁压谁用 `CGWindowListCopyWindowInfo(.optionOnScreenOnly)`（不要权限，按前后顺序）。全局键盘事件只在确认焦点在 Snug 的面板上、且主人说了不用电脑时发：焦点不在就会打进主人的 Ghostty（Esc 会打断会话），先把访达点到前台兜底
@@ -36,7 +36,7 @@ metadata:
 - 焦点实测（12-01，程序在 `.snug/lab/focus/`，结论在 docs/follow-new-window.md）的坑：Chrome 脚本的 `front window` 会指到主人原有的窗口（改过主人一个标签页，已后退恢复），只认脚本自己建的窗口；主人的 Chrome 常开全屏，新窗口跟着全屏、页面弹窗开成标签页；Safari 不让脚本控制；没有 NSApplication 的进程收不到屏幕变化，屏幕列表不更新；切空间的动画里窗口服务器报的是滑动中的位置；合成点击会重置「多久没人动键鼠」
 - 系统按「这组屏幕」记每个窗口的位置和大小，换排布时套回来，没放上屏的窗口也可能被改大小（11-18）
 - 每个新身份第一次上线多一份 ICC，测完列给主人清
-- **跑 `--probe-screens` 前先看 Snug.log 有没有远程会话**：12-01 主人用 iPad 连着 UU 时我建了三块实验屏，系统按「这组屏幕」把他的屏拨到 3482×2612，约 1 秒后 UU 断开（疑似被打断，没确认是不是主人自己断的）。有会话就等结束再测
+- 运行 `--probe-screens` 前按 RustDesk 诊断文档核对有没有远程会话。实验屏会让 macOS 重排显示器，等会话结束后再测。
 
 **ColorSync**：每块屏用固定身份（`ScreenConfig.serials`，新屏从 `AppConfig.serialBase` 起），实验屏用 999_000_001 起。colorsyncd 占 CPU 时先数 `/Library/ColorSync/Profiles/Displays/` 下 Snug 的 ICC 有没有变多。删 `.icc` 只给清单和命令，主人自己 sudo
 
