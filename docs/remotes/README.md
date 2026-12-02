@@ -1,11 +1,11 @@
 # 为 rustdesk-snug 接入远控
 
-rustdesk-snug 通过继承自上游 Snug 的适配层对接远控。已实现的适配可参考 [UU远程](uu.md)、[CrossDesk](crossdesk.md) 和 [连连控](asklink.md) 的实现。[RustDesk](rustdesk.md)处于开发验证阶段。
+rustdesk-snug 通过适配层对接远控。配置、信号和诊断说明见 [RustDesk](rustdesk.md)、[UU远程](uu.md)、[CrossDesk](crossdesk.md) 和 [连连控](asklink.md)。
 
 ## 分层
 
 ```
-  手机 ── 远控 ──▶ Mac：进程、系统日志、界面、注入的鼠标事件
+  手机 ── 远控 ──▶ Mac：本机 IPC、进程、日志、界面、注入的鼠标事件
                    │
   适配器（每家一个）│  sample() 每 0.5 秒交一份中性的观测
                    ▼
@@ -31,7 +31,7 @@ rustdesk-snug 通过继承自上游 Snug 的适配层对接远控。已实现的
 
 ## 步骤
 
-以 RustDesk 为例。名字只用英文字母，目录、目标、适配器类型、驱动都用它（门禁按 `Sources/Remotes` 下的目录名找）。
+以下用已实现的 RustDesk 适配演示目录和目标的命名。新适配器的名字只用英文字母，目录、目标、适配器类型、驱动统一使用该名字（门禁按 `Sources/Remotes` 下的目录名查找）。
 
 1. **目录**：`Sources/Remotes/RustDesk/Logic`（纯逻辑：信号怎么认、怎么算在场）、`Sources/Remotes/RustDesk/System`（调系统、实现 `RemoteAdapter`）、`Tests/Remotes/RustDesk`（纯逻辑的单测，至少一个文件：空目录进不了 git，别人克隆下来门禁会报目录对不上）
 2. **`Package.swift`**：照 UU 的写法加三个目标并写明 `path`：`RemoteRustDesk` 依赖 `RustDeskSnugCore`；`RemoteRustDeskSystem` 依赖 `RemoteRustDesk`、`RustDeskSnugCore`、`RustDeskSnugSystem`；`RemoteRustDeskTests` 依赖 `RemoteRustDesk`、`RustDeskSnugCore`。另外 `rustdesk-snug` 依赖 `RemoteRustDeskSystem`，`RemoteContractTests` 依赖 `RemoteRustDesk`
@@ -41,7 +41,7 @@ rustdesk-snug 通过继承自上游 Snug 的适配层对接远控。已实现的
    - 用 ScreenCaptureKit 抓屏的远控（UU远程、连连控），推流信号不用自己写：纯逻辑里声明抓屏方式 `CaptureSource`（哪个进程抓、声音另走一路还是和画面同一路），系统部分起一个 `CaptureLogWatcher`，每拍取在不在推、推哪块屏。先用 `rustdesk-snug dev lab rec` 录一次连接、切屏、断开，确认日志里有开推、停流和屏的描述
    - 兼容自检：判定写在纯逻辑的 `RustDeskCheck`，条目、版本一项、报告用 `RemoteCheck`；系统部分收集事实，取证工具用 `RemoteCheckTools`（UU 见 `UUCheck`、`UUCheckRun`）。至少核对：版本、注入事件的进程还在不在包里、判在场靠的信号还在不在。走 ScreenCaptureKit 的，推流框架、推流日志、推流屏、连接检测几项用共用的 `CaptureCheck`，回看推流日志用 `RemoteCheckTools.captureLog`，自己只写特有的几项（连连控见 `AskLinkCheck`）
    - 系统部分实现 `RemoteAdapter`，类型叫 `RustDeskRemoteAdapter`，`static let identity` 指向纯逻辑里那份，另写 `package init() {}`
-   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`rustdesk-snug dev lab events --pid <进程号>` 或 `--marker <记号>` 只听不改地记下来，见 [实验台](../../cli/lab/README.md)）做回放夹具
+   - 手势整理：远控发的不是手指的按下、拖动、抬起时（比如只发不按键的移动），在纯逻辑里写这家的 `TouchNormalizer`，身份里声明；先录一段真机事件（`rustdesk-snug dev lab events --pid <进程号>`、`--marker <8 个字符>` 或 `--user-data <整数>`，见 [实验台](../../cli/lab/README.md)）做回放夹具。RustDesk 的数字标记为 `100`
    - 注入事件与界面共用一个可执行文件时，可用 `InjectedEventSource` 的数字标记匹配，并通过录制核对事件的真实 PID 和标记
    - 内部类型用 `package`，不用 `public`
 4. **登记**：`Sources/RustDeskSnug/App/Remotes.swift` import `RemoteRustDeskSystem`，`all` 加一行 `Entry(adapter: RustDeskRemoteAdapter.self, dump: …, check: …)`，`dump`、`check` 是 `--dump-remote`、`--check-remote` 的实现（UU 见 `UUDump.run`、`UUCheckRun.run`）。登记顺序即两家同时报在场时的归属顺序
@@ -54,7 +54,7 @@ rustdesk-snug 通过继承自上游 Snug 的适配层对接远控。已实现的
 
 ## 提交
 
-- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `rustdesk-snug dev check` 的结果和一次真机连接的 rustdesk-snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。作者手上只有 UU远程、CrossDesk、连连控，别家的真机验证靠提交者
+- **合进本仓库**：提 PR，写明接的是哪家远控、哪个版本，附 `rustdesk-snug dev check` 的结果和一次真机连接的 rustdesk-snug.log 片段（连入到撤屏）；照 [uu.md](uu.md) 写一份 `docs/remotes/<名字小写>.md`（身份、信号、兼容自检、共用实测值是否相同）。
 - **自己维护**：fork 后照上面的步骤接；MIT 许可，保留 LICENSE 里的版权声明即可
 
 ## 几家并存

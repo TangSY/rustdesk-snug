@@ -8,6 +8,10 @@
 
 工具的用法见 [实验台](../cli/lab/README.md)，这里讲怎么用它们闭环。
 
+## RustDesk 验证
+
+安装原版安卓客户端并连入 Mac，待被控端批准后在客户端选择新建的 rustdesk-snug 手机屏。用 `rustdesk-snug dev remote-check rustdesk` 核对本机授权会话数、捕获屏和 rustdesk-snug 的会话日志。用 `rustdesk-snug dev lab events --user-data 100` 记录 Mac 收到的 RustDesk 输入，用 `emu shot` 复核客户端画面。宿主 GPU 模式下出现黑屏时，可先停止本项目的模拟器，再以 `emu boot --software` 对照复测。连接、切屏、手势与归位的实测记录见 [RustDesk 适配说明](remotes/rustdesk.md#153-联调)。
+
 ## 回路
 
 ```

@@ -10,11 +10,11 @@
 
 リモート Mac の表示とタッチを強化<br>デバイスごとに専用の画面 · ネイティブなタッチジェスチャー · App ライブラリ
 
-上流の Snug をベースにしたローカルプロジェクトです。UU远程、CrossDesk、AskLink に対応しています。開発中のアダプターは、公式版 RustDesk の許可済みデスクトップセッションを検出し、検証済みの Mac 版でキャプチャ中の画面を識別します。[RustDesk の設定と検証結果](docs/remotes/rustdesk.md)
+Snug をベースにした macOS 用のリモート操作補助アプリです。RustDesk、UU远程、CrossDesk、AskLink に対応しています。RustDesk の対応バージョンと検証済みの機能は [RustDesk ガイド](docs/remotes/rustdesk.md)（中国語）を参照してください。
 
-<p>対応リモートアプリ<br><a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU远程</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a>&emsp;&emsp;<a href="https://github.com/skyvense/snug-sunlogin"><img src="https://dl.zephyrxiang.com/snug/media/remote-sunlogin.2d91a469.png" width="40" align="absmiddle" alt=""> <b>向日葵</b></a></p>
+<p>対応リモートアプリ<br><a href="https://github.com/rustdesk/rustdesk"><b>RustDesk</b></a>&emsp;&emsp;<a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU远程</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a></p>
 
-[プロジェクトリポジトリ](https://github.com/TangSY/rustdesk-snug) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) ![Notarized](https://img.shields.io/badge/Apple-Notarized-black?logo=apple) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[プロジェクトリポジトリ](https://github.com/TangSY/rustdesk-snug) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 [ダウンロード](#-ダウンロード) · [クイックスタート](#-クイックスタート) · [ネイティブな体験](#-すべてのデバイスでネイティブに) · [あらゆるデバイス](#-1-台の-mac-をあらゆるデバイスで) · [App ライブラリ](#-app-ライブラリ) · [スクリーンショット](#-スクリーンショット) · [比較](#-他の方法との比較) · [インストール](#-インストール) · [使い方](#-使い方) · [制限事項](#-既知の制限) · [開発](#-開発)
 
@@ -32,7 +32,6 @@
 | 日付 | お知らせ |
 | :--- | :--- |
 | **2026‑11‑30** | 🆕 **AskLink に対応**：[AskLink](https://www.asklink.com)（连连控）に対応しました。画面と App ライブラリは UU远程 と同じです。AskLink は 1 本指のスワイプを表示の移動に使うため、スクロールは長押ししてからドラッグに変わります。[ネイティブなジェスチャー](#ネイティブなジェスチャー)を参照してください。初回の設定は[クイックスタート](#-クイックスタート)を参照してください。 |
-| **2026‑11‑26** | 🆕 **向日葵に対応**：向日葵公式による対応版 [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin) が公開されました。macOS と Windows のホストに対応し、向日葵公式が独立して開発・メンテナンスしています。ダウンロードと問題の報告は同リポジトリへお願いします（[コミュニティ移植版](#-コミュニティ移植版)を参照）。向日葵公式の対応に心より感謝します。 |
 | **2026‑11‑23** | 🆕 **CrossDesk に対応**：無料・オープンソースのリモートデスクトップアプリ [CrossDesk](https://github.com/kunkundi/crossdesk) に対応しました。画面、ネイティブなジェスチャー、App ライブラリは UU远程 と同じです。初回の設定は[クイックスタート](#-クイックスタート)を参照してください。 |
 | **2026‑11‑18** | 💎 **UU远程 の VIP 会員の方へ**：2026 年 12 月 1 日より、UU远程 はマルチディスプレイおよび仮想ディスプレイ機能を VIP に移行します。Snug は仮想ディスプレイ上に構築されています。もし UU远程 の VIP 会員であれば、ぜひお試しください。 |
 | **2026‑11‑18** | 🤝 **私たちの立場**：Snug は独立したコミュニティプロジェクトであり、UU远程 とは商業的なつながりはありません。購読するかどうかは UU远程 そのものについての判断であり、Snug のためだけに購読する必要はありません。連携部分は差し替え可能なアダプター層に切り出してあるため、他のアプリへの対応を追加する PR やフォークでの独自対応を歓迎します（[開発](#-開発)を参照）。 |
@@ -41,37 +40,20 @@
 
 ## 📥 ダウンロード
 
-[このプロジェクトのリリース](https://github.com/TangSY/rustdesk-snug/releases)
-
-<img src="Assets/AppIcon/AppIcon-1024.png" width="88" align="left" alt="rustdesk-snug アイコン">
-
-**上流版 Snug for macOS** [![上流の最新リリース](https://img.shields.io/github/v/release/zephyr4123/snug?label=release&color=blue)](https://github.com/zephyr4123/snug/releases/latest)<br>Apple シリコンと Intel に対応したユニバーサルパッケージ、macOS 14 以降<br>Apple による署名と公証済み。Applications にドラッグしてインストールします
-
-<br clear="left">
-
-| 入手先 | 備考 | ダウンロード |
-| :--- | :--- | :--- |
-| **中国ミラー** | Tencent Cloud CDN。中国本土では推奨 | [Snug.dmg](https://dl.zephyrxiang.com/snug/latest/Snug.dmg) |
-| **GitHub Releases** | リリースノート、チェックサム、過去のバージョン | [Releases へ](https://github.com/zephyr4123/snug/releases/latest) |
-
-どちらの入手先も同一のパッケージです。rustdesk-snug は操作対象の Mac 上でのみ動作します。操作する側のデバイス（Android スマートフォン、iPhone、タブレット、パソコン）には UU远程、CrossDesk、AskLink のいずれかがあれば十分で、rustdesk-snug のインストールは不要です。
-
-> 向日葵を使う場合：公式対応版 [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin) を参照してください。macOS と Windows に対応しています。
->
-> Windows ホストの場合：[コミュニティ移植版](#-コミュニティ移植版)を参照してください。
+正式版が公開されたら、[このプロジェクトのリリースページ](https://github.com/TangSY/rustdesk-snug/releases)から `rustdesk-snug-<バージョン>.dmg` をダウンロードできます。[ソースからのインストール](#-インストール)も可能です。rustdesk-snug をインストールするのは操作対象の Mac のみです。操作する側のデバイスでは、対応するリモートアプリを使います。
 
 ## 🚀 クイックスタート
 
 お使いのリモートアプリの列に沿って設定します。初回の設定後は、普段どおり接続するだけです。
 
-| 手順 | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU远程 | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink |
-| :--- | :--- | :--- | :--- |
-| 1. アプリ | Mac とスマートフォンに [UU远程](https://uuyc.163.com/) をインストール | Mac とスマートフォンに [CrossDesk](https://github.com/kunkundi/crossdesk) をインストール | Mac とスマートフォンに [AskLink](https://www.asklink.com) をインストール |
-| 2. rustdesk-snug | Mac に rustdesk-snug をインストールして開き、ウェルカム画面の案内に従ってアクセシビリティ権限を許可 | 同左 | 同左 |
-| 3. 画面 | 操作不要。接続時に自動で作成 | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります。続いて Mac の CrossDesk を終了して再度開く | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります |
-| 4. スマートフォン | 操作不要 | マウスモードを絶対マウスに設定（既定は相対マウス） | 接続のたびに入力モードをタッチに設定（既定はカーソル） |
-| 5. 接続 | Mac に接続し、画面リストで「rustdesk-snug 手机屏」を選択 | Mac に接続し、フローティングメニューのディスプレイ一覧で「rustdesk-snug 手机屏」を選択 | Mac に接続し、コントロールパネルでディスプレイを切り替えて最後の項目を選択（一覧に画面名は表示されません） |
-| 6. 使用 | スマートフォン画面に App ライブラリが表示され、アプリやウィンドウをタップすると画面いっぱいに表示 | 同左 | 同左。スクロールは約 0.5 秒長押ししてからドラッグ（[ネイティブなジェスチャー](#ネイティブなジェスチャー)を参照） |
+| 手順 | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU远程 | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink | RustDesk |
+| :--- | :--- | :--- | :--- | :--- |
+| 1. アプリ | Mac とスマートフォンに [UU远程](https://uuyc.163.com/) をインストール | Mac とスマートフォンに [CrossDesk](https://github.com/kunkundi/crossdesk) をインストール | Mac とスマートフォンに [AskLink](https://www.asklink.com) をインストール | Mac とスマートフォンに公式版の [RustDesk](https://github.com/rustdesk/rustdesk) をインストール |
+| 2. rustdesk-snug | Mac に rustdesk-snug をインストールして開き、ウェルカム画面の案内に従ってアクセシビリティ権限を許可 | 同左 | 同左 | 同左 |
+| 3. 画面 | 操作不要。接続時に自動で作成 | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります。続いて Mac の CrossDesk を終了して再度開く | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります | 既定のスマートフォン画面を有効にする。接続が許可されると自動で作成されます |
+| 4. スマートフォン | 操作不要 | マウスモードを絶対マウスに設定（既定は相対マウス） | 接続のたびに入力モードをタッチに設定（既定はカーソル） | 接続後にタッチモードを選択。[タッチとスクロールの設定](docs/remotes/rustdesk.md#本机验证)（中国語）を参照 |
+| 5. 接続 | Mac に接続し、画面リストで「rustdesk-snug 手机屏」を選択 | Mac に接続し、フローティングメニューのディスプレイ一覧で「rustdesk-snug 手机屏」を選択 | Mac に接続し、コントロールパネルでディスプレイを切り替えて最後の項目を選択（一覧に画面名は表示されません） | 接続が許可されたら、下部ツールバーのディスプレイ一覧で新しいスマートフォン画面を選択 |
+| 6. 使用 | スマートフォン画面に App ライブラリが表示され、アプリやウィンドウをタップすると画面いっぱいに表示 | 同左 | 同左。スクロールは約 0.5 秒長押ししてからドラッグ（[ネイティブなジェスチャー](#ネイティブなジェスチャー)を参照） | App ライブラリでウィンドウをタップすると画面いっぱいに表示 |
 
 - **タブレット、コンピュータ、横向きのスマートフォン**：先に設定の「画面」ページで画面を追加し、接続後にその画面を選びます
 - **CrossDesk を再起動するタイミング**：メニューバーに「重启 CrossDesk 以识别新屏幕」（新しい画面を認識するため CrossDesk を再起動）と表示されたときのみ。画面を追加した後や、Mac の再起動後に CrossDesk が rustdesk-snug より先に起動したときなど
@@ -94,26 +76,27 @@
 
 ### ネイティブなジェスチャー
 
-リモートデスクトップのモバイルクライアントの多くはトラックパッドのジェスチャー規則に従います。スマートフォンとタブレットの画面では、rustdesk-snug がそれらをタッチスクリーンの規則に再マッピングします。
+rustdesk-snug は、スマートフォンとタブレットの画面でタッチ入力を変換できます。利用できるジェスチャーは各クライアントが送信する入力によって異なります。RustDesk の入力設定と検証範囲は [RustDesk ガイド](docs/remotes/rustdesk.md)（中国語）を参照してください。
 
-| タッチ | UU远程 単体 | rustdesk-snug · UU远程、CrossDesk | rustdesk-snug · AskLink |
-| :--- | :--- | :--- | :--- |
-| 1 本指のスワイプ | マウスドラッグ。誤ってテキストが選択されやすい | 慣性付きのスクロール | 使用不可：AskLink が表示の移動に使用 |
-| 長押ししてからドラッグ | マウスドラッグ | テキスト選択 | 慣性付きのスクロール |
-| 長押ししてから離す | 通常のクリック | コンテキストメニュー | コンテキストメニュー（約 1 秒長押し） |
+| タッチ | UU远程 単体 | rustdesk-snug · UU远程、CrossDesk | rustdesk-snug · AskLink | rustdesk-snug · RustDesk |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 本指のスワイプ | マウスドラッグ。誤ってテキストが選択されやすい | 慣性付きのスクロール | 使用不可：AskLink が表示の移動に使用 | Snug の一覧では慣性付きスクロール。Mac アプリではマウスドラッグ |
+| 長押ししてからドラッグ | マウスドラッグ | テキスト選択 | 慣性付きのスクロール | Mac 接続時は長押し後のドラッグ入力が送信されない |
+| 長押ししてから離す | 通常のクリック | コンテキストメニュー | コンテキストメニュー（約 1 秒長押し） | 長押しのしきい値に達した時点で右クリック |
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-demo.2cee4e81.webp" width="30%" alt="ライブデモ：ウィンドウを開き、ポップアップキーボードでコマンドを入力し、セッションを再開し、1 本指でスクロールし、一覧に戻る"> <img src="https://dl.zephyrxiang.com/snug/media/phone-context-menu.997dd70f.png" width="30%" alt="長押しのコンテキストメニュー"><br><sub>1 本指スクロール · 長押しのコンテキストメニュー</sub></p>
 
 - スマートフォンとタブレットの画面に限定され、他のディスプレイや Mac 本体のトラックパッド・マウスには影響しません
 - **CrossDesk**：スマートフォン側で絶対マウスモードを選んでください。相対マウスモードでは 1 本指のスワイプはポインタを動かすだけで、rustdesk-snug は変換しません
 - **AskLink**：スマートフォン側でタッチモードを選んでください。スクロールは約 0.5 秒長押ししてからドラッグします（同じく指に追従し、慣性も残ります）。約 1 秒の長押しで右クリック。テキストのドラッグ選択は使えません。1 本指のスワイプでスクロールできない理由：AskLink のスマートフォンアプリがスワイプを手元で表示の移動に使い、Mac に送らないためです（実機で確認済み）。rustdesk-snug は Mac 上で動作するため、届かない操作は変換できず、AskLink 側の対応を待つしかありません
+- **RustDesk** のタッチモードを選び、Snug のジェスチャーを有効にすると、Snug の一覧を 1 本指でスクロールできます。スマートフォンのシステムが 3 本指のスワイプを先に処理する場合は、マウスモードで仮想マウスを表示し、上下のスクロール矢印で Mac アプリをスクロールしてください。
 
 ### タブレット：全画面・ネイティブなジェスチャー
 
 タブレットから Mac を操作するには、従来は外付けのキーボードとトラックパッドが必要でした。rustdesk-snug のタブレット画面は機種ごとにディスプレイいっぱいに表示され、タッチにすぐ対応します。
 
 - **横向きと縦向き**：機種ごとに比率を計算し、端から端まで
-- **ネイティブなジェスチャー**：スマートフォンと同様。タッチによるスクロール、右クリック、テキスト選択が可能で、外付けトラックパッドは不要
+- **タッチ操作**はスマートフォンと同じです。スクロール、右クリック、テキスト選択の操作方法は[ジェスチャーの表](#ネイティブなジェスチャー)を参照してください。
 - **快適な文字サイズ**：タブレット本来のサイズよりやや大きく、長時間のセッションに適しています
 - **2 カラム**：横向きではアプリとウィンドウを並べて表示。[App ライブラリ](#-app-ライブラリ)を参照
 
@@ -130,7 +113,7 @@ rustdesk-snug のコンピュータ画面は操作側コンピュータの解像
 - **ネイティブ解像度**：Mac 全ラインナップの既定解像度と、Windows PC を含む一般的なコンピュータ解像度を内蔵。カスタムサイズにも対応。[カスタム画面](#カスタム画面)を参照
 - **ピクセル等倍**：MacBook のノッチ領域は空けたまま、スケーリングなし
 - **コンピュータの操作を維持**：ジェスチャーの再マッピングや文字の拡大は行わず、マウスとトラックパッドはそのまま
-- **メインディスプレイに設定**（任意、既定ではオフ）：接続のたびにこの画面に直接到達し、メニューバー、Dock、元のメインディスプレイにあったウィンドウもここに表示され、途切れのない継続性を実現します。[メインディスプレイに設定](#メインディスプレイに設定)を参照
+- **メインディスプレイに設定**すると、メニューバー、Dock、元のメインディスプレイにあったウィンドウがこの画面に移動します。接続後の画面の選び方は[メインディスプレイに設定](#メインディスプレイに設定)を参照してください。
 - **App ライブラリ**：画面左端の細いタブから開きます。この画面のウィンドウを切り替え、他の画面のウィンドウをこの画面に移動し、ワンクリックで元に戻せます。[App ライブラリ](#-app-ライブラリ)を参照
 
 ## 🧩 1 台の Mac を、あらゆるデバイスで
@@ -177,7 +160,7 @@ rustdesk-snug のコンピュータ画面は操作側コンピュータの解像
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-screens-remote.4475b8da.png" width="43%" alt="セッション中の rustdesk-snug 設定の「画面」ページ：画面リストとメインディスプレイに設定"> <img src="https://dl.zephyrxiang.com/snug/media/uu-screen-list.a161e201.png" width="46%" alt="4 つの rustdesk-snug 画面を表示する UU远程 の画面メニュー"><br><sub>左：rustdesk-snug 設定の画面リスト · 右：セッション中の UU远程 の画面リスト</sub></p>
 
 - **必要に応じて**：使わない画面はオフにでき、セッション中に作成されません
-- **メインディスプレイに設定**（任意、既定ではオフ）：どの rustdesk-snug 画面でも利用でき、その画面はその場に留まってすべての接続を受け取ります。[メインディスプレイに設定](#メインディスプレイに設定)を参照
+- **メインディスプレイに設定**（既定ではオフ）すると、任意の rustdesk-snug 画面を Mac のメインディスプレイとして常時表示できます。UU远程 と AskLink は接続時にその画面を表示します。詳しくは[メインディスプレイに設定](#メインディスプレイに設定)を参照してください。
 - **ディスプレイのない Mac mini・Mac Studio**：rustdesk-snug の画面がシステムの既定画面を置き換え、操作側デバイスの解像度で完全なデスクトップを提供します
 - **機種ライブラリ**：19 ブランドにわたるスマートフォン 785 機種とタブレット 46 機種（iPhone 8 以降のすべての iPhone、Huawei・Xiaomi・OPPO・vivo・Samsung などの主流 Android 機種、折りたたみ機種の内側・外側画面は別々に掲載）、さらに Mac 13 機種と一般的なコンピュータ解像度 9 種
 
@@ -186,6 +169,8 @@ rustdesk-snug のコンピュータ画面は操作側コンピュータの解像
 ### メインディスプレイに設定
 
 任意、既定ではオフ。設定の「画面」ページの下部にあります。選択した画面は Mac のメインディスプレイとしてその場に留まり、UU远程 と AskLink は接続のたびにその画面に到達し、メニューバー、Dock、元のメインディスプレイにあったウィンドウも一緒に表示されます。
+
+RustDesk で別の画面が表示された場合は、下部ツールバーのディスプレイ一覧から切り替えられます。
 
 - **留まり続ける理由**：UU远程 は接続が確立された瞬間にメインディスプレイを選び、その後の変更には追従しません。rustdesk-snug は UU远程 のインターフェースを一切使わず、接続は UU远程 が Mac 上に残すウィンドウとストリームログからしか検知できませんが、その時点では映像はすでにストリーミングされています。そのため選択した画面は接続前に存在し、メインディスプレイになっている必要があり、これがこの条件下で取りうる唯一の方法です
 - **トレードオフ**：Dock、新しいウィンドウ、システム警告、ロック画面のログインプロンプトはすべてこの画面に表示され、Mac 本体では見えません。セッション中に Mac がロックされた場合は、操作側デバイスからロックを解除できます。ディスプレイのない Mac や主にリモートで使う Mac を想定しており、有効化の前に確認を求めます
@@ -263,7 +248,7 @@ rustdesk-snug は Mac 自身のウィンドウを表示するため、特定の 
 
 ## 📦 インストール
 
-> **要件**：操作対象の Mac に macOS 14 以降。両方のデバイスで [UU远程](https://uuyc.163.com/)、[CrossDesk](https://github.com/kunkundi/crossdesk)、[AskLink](https://www.asklink.com) のいずれかを使用します。向日葵の場合は [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin) を参照してください。
+> **要件**。操作対象の Mac に macOS 14 以降。両方のデバイスで [RustDesk](https://github.com/rustdesk/rustdesk)、[UU远程](https://uuyc.163.com/)、[CrossDesk](https://github.com/kunkundi/crossdesk)、[AskLink](https://www.asklink.com) のいずれかを使用します。
 
 下のコマンドでローカルのソースからビルドしてインストールします。インストーラが公開された場合は、リリースページからも入手できます。`rustdesk-snug.app` を開き、案内に従ってアクセシビリティ権限を付与します。
 
@@ -327,7 +312,7 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | AskLink は接続時にのみディスプレイを認識 | 接続後に作成した画面は再接続して初めて選択できます（切断後 15 秒以内）。「提前准备虚拟屏」をオンにすると接続時から選択できます |
 | AskLink は 1 本指のスワイプを Mac に送らない | スマートフォン側がスワイプを手元で処理する（表示の移動）ため、Mac にはイベントが届かず、rustdesk-snug は変換できません。スクロールは長押ししてからドラッグ。テキストのドラッグ選択は使えません |
 | 縦横の自動回転はなし | 向きごとに 1 画面を用意し、回転時にリモートアプリで切り替えます |
-| 公式製品ではない | UU远程、CrossDesk、AskLink およびその開発元とは無関係です。これらのアップデートが一部の機能に影響する場合があります |
+| リモートアプリのアップデートが互換性に影響する場合がある | このプロジェクトは各リモートアプリの開発元から独立して運営されています。RustDesk の対応バージョン、入力操作、診断方法は [RustDesk ガイド](docs/remotes/rustdesk.md)（中国語）を参照してください |
 | セッション後に rustdesk-snug 画面が残ることがまれにある | システムログがストリームの終了を取りこぼし、メニューバーがセッションを進行中（「远程中」）と表示し続ける場合に発生します。設定で進行中の画面をオフにすると元に戻ります |
 | VS Code と Cursor は、ショートカットやメニューでモバイルデバイス上のウィンドウを閉じた後も、拡大された文字サイズを保持することがある | セッション後に文字が大きすぎる場合は、⌘- を押して元に戻してください（必要な回数は閉じるときに画面に表示されます）。ジェスチャーをオンにしてウィンドウ自身の閉じるボタンで閉じた場合や、App ライブラリから閉じた場合は影響しません |
 | ディスプレイのない Mac では元の画面に戻らない | macOS はディスプレイが接続されていないときにのみ既定の画面を提供し、rustdesk-snug 画面が現れるとそれを削除します。App ライブラリの右上から画面を抜けるか、設定でオフにすると、元の画面に戻ります。CrossDesk のセッション中に抜けた場合はウィンドウが戻り、画面は残ります |
@@ -341,7 +326,7 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 ```
 rustdesk-snug
 ├── dev       ゲート、テスト版、インストール、リモートアプリ互換チェック、実験台
-├── release   パッケージ作成、公証、GitHub と中国ミラーへの公開
+├── release   パッケージ作成、公証、GitHub への公開、必要に応じて中国ミラーへ同期
 ├── ops       README の画像と動画、ダウンロード数
 └── self      rustdesk-snug コマンドの追加と削除
 ```
@@ -350,11 +335,12 @@ rustdesk-snug
 ./rustdesk-snug self link           # rustdesk-snug コマンドを追加。以後どのディレクトリでも使用可（依存のインストールなし、シェル設定は変更しない）
 rustdesk-snug dev check             # ゲート：アダプター境界と CLI 自己チェックの後、ビルドして全テストを実行
 rustdesk-snug dev install           # ビルド、インストールして起動
-rustdesk-snug dev remote-check uu   # リモートアプリ更新後の互換チェック
-rustdesk-snug release ship          # リリース：ゲート → 公証 → GitHub Release と中国ミラー → 両方を照合
+rustdesk-snug dev remote-check rustdesk  # RustDesk 更新後の互換チェック
+rustdesk-snug release ship          # ローカルからリリース。中国ミラーは任意
 ```
 
-- 3 層構造：`RustDeskSnugCore`（純粋なロジック）→ `RustDeskSnugSystem`（システムインターフェース）→ `rustdesk-snug`（UI）。UU远程、CrossDesk、AskLink のアダプターは `Sources/Remotes` にあります
+- 3 層構造：`RustDeskSnugCore`（純粋なロジック）→ `RustDeskSnugSystem`（システムインターフェース）→ `rustdesk-snug`（UI）。RustDesk、UU远程、CrossDesk、AskLink のアダプターは `Sources/Remotes` にあります
+- GitHub Actions で正式版の署名、公証、公開が可能です。実行条件は [開発ガイド](docs/development.md)（中国語）を参照してください
 - 全コマンド、リリース手順、起動引数、データの場所：[開発ガイド](docs/development.md)（中国語）
 - 接続検知、ウィンドウ配置、ジェスチャー変換：[仕組み](docs/how-it-works.md)（中国語）
 
@@ -367,59 +353,13 @@ rustdesk-snug release ship          # リリース：ゲート → 公証 → Gi
 3. 任意：`rm -rf ~/Library/Application\ Support/rustdesk-snug ~/Library/Logs/rustdesk-snug.log*` で設定とログを削除します
 4. 任意：システム設定のアクセシビリティから rustdesk-snug を削除し、スクリーンショットを使った場合は「画面とシステムオーディオの収録」からも削除します
 
-## 🌐 コミュニティ移植版
-
-移植版は開発元によって 2 種類に分かれます：
-
-- **公式対応版**：リモートデスクトップアプリの開発元が公式に開発し、自社アプリに Snug を対応させたもの
-- **個人移植版**：コミュニティの開発者が個人で開発し、Snug を他のプラットフォームへ移植したもの
-
-**公式対応版**
-
-| リモートアプリ | プロジェクト | 開発元 | プラットフォーム | 備考 |
-| :--- | :--- | :--- | :--- | :--- |
-| 向日葵 | [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin) | 向日葵公式 | macOS / Windows | Swift / Rust。Snug 2.5.0 がベース。Snug と同じ Mac に共存可能 |
-
-**個人移植版**
-
-| プラットフォーム | プロジェクト | メンテナー | 同期バージョン | 備考 |
-| :--- | :--- | :--- | :--- | :--- |
-| Windows 10 / 11 | [snug-win](https://github.com/nicocart/snug-win) | [nicocart](https://github.com/nicocart) | Snug 2.8.0 | C# / .NET 10 / WPF。UU远程 と CrossDesk に対応 |
-| Windows x64 | [Snug for Windows](https://github.com/rizetngan/snug-for-windows) | [rizetngan](https://github.com/rizetngan) | Snug 2.5.0 | C# / .NET 10 / WPF。安定版リリースあり |
-| Windows x64 | [snug-win-rust](https://github.com/mirakyux/snug-win-rust) | [mirakyux](https://github.com/mirakyux) | Snug 2.7.4 | Snug と snug-win をもとに書き直し。Rust / egui。ドライバー同梱の単一 EXE |
-
-各移植版は、それぞれの開発元が独立して開発・リリース・メンテナンスしています。このリポジトリは macOS 版のみを開発・テストしており、これらの移植版はテストしていません。問題は各リポジトリに報告してください。
-
-## ☕ スポンサー
-
-Snug は無料のオープンソースです。お役に立てたなら、コーヒー一杯分のご支援をいただけると、今後の開発と保守の励みになります。
-
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/sponsor-wechat.e4a93cbc.jpg" width="30%" alt="WeChat Pay の QR コード"> <img src="https://dl.zephyrxiang.com/snug/media/sponsor-alipay.bd597066.jpg" width="27%" alt="Alipay の QR コード"><br><sub>WeChat Pay · Alipay</sub></p>
-
 ## 🙏 謝辞
 
-まず何よりも、**[UU远程](https://uuyc.163.com/)** に心からの敬意を表します。
-
-- **卓越した品質**：安定した接続、応答性の高い操作、自由に調整できる画質とフレームレート。リモート操作は、エンコード、転送、ネットワークをまたぐ接続性など、数多くのエンジニアリング上の課題にわたります。日々の仕事が頼りにできる水準に到達すること自体が、それだけで並外れた技術的成果です
-- **3 年間無料**：これほど技術的ハードルの高い製品が、3 年間すべての人に無料で提供され続けたことは、リモートアクセスのエコシステム全体への真の贈り物でした。この開かれた姿勢こそが、コンパニオンアプリや 1 本指スクロールから仮想ディスプレイに至るまで、コミュニティが積み重ねを続けることを可能にしており、Snug もそこから生まれました
-- **商業化を支持**：優れた製品は報われるべきです。私たちは UU远程 の有料サービスを全面的に支持しており、作者もすぐに VIP を購読しました
-
-心からの感謝を込めて。
-
-同様に、以下のプロジェクトと貢献者の方々にも感謝します：
-
-- [UUyc-companion](https://github.com/aoyamashou/UUyc-companion)（MIT）：AoyamaShou 作、Snug の前身
-- [Better Remote](https://github.com/pincc-debug/better-remote)（MIT）：pincc-debug 作、UU远程 での 1 本指スクロールの手法
-- [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow)（MIT）：jaywcjlove（小弟调调）作、権限オンボーディングとドラッグして許可するパネル
-- [FreeDisplay](https://github.com/huberdf/FreeDisplay)（MIT）：huberdf 作、`CGVirtualDisplay` インターフェースの宣言
-- [CrossDesk](https://github.com/kunkundi/crossdesk)（GPL-3.0）：kunkundi 作、無料・オープンソースのリモートデスクトップアプリ。Snug は公開されている挙動に基づいて連携しており、そのコードは含みません
-- [Snug for Sunlogin](https://github.com/skyvense/snug-sunlogin)（MIT）：向日葵公式作、Snug の向日葵対応版（macOS、Windows）
-- コミュニティの PR 作者：bubble、gencheng liu、Rongzheng Liu（#10、全画面 Space での UU远程 ウィンドウの読み取り）；yupeng（#26、ディスプレイをまたぐウィンドウをメインディスプレイ経由でルーティング）；李小双（#30、#36、切断直後のセッション終了と、画面削除前および再接続待ち中のポインタの画面外への移動）；LI Long（#31、マルチディスプレイのウィンドウ復元とメニューバー配置の調査）；11ze（#39、バックグラウンドのスキャンとアクセシビリティ読み取りの負荷軽減）；eltociear（#40、日本語版 README）；Nexmoe（#58、CrossDesk の初期アダプター）；rangerTao（#57、UU远程 で画面を切り替えた際の誤った切断判定の特定と修正方針；#61、コンピュータ画面のサイド切り替えの発案と初版）
-- 仮想ディスプレイの実装は [DeskPad](https://github.com/Stengo/DeskPad)、[Side Screen](https://github.com/tranvuongquocdat/SideScreen)、Chromium を参考にしています
+上流プロジェクト [zephyr4123/snug](https://github.com/zephyr4123/snug) に感謝します。
 
 ## ⭐ スター履歴
 
-<p align="center"><a href="https://www.star-history.com/#zephyr4123/snug&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=zephyr4123/snug&type=Date&theme=dark"><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=zephyr4123/snug&type=Date"><img src="https://api.star-history.com/svg?repos=zephyr4123/snug&type=Date" width="80%" alt="Snug の GitHub スターの推移"></picture></a></p>
+<p align="center"><a href="https://www.star-history.com/#TangSY/rustdesk-snug&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=TangSY/rustdesk-snug&type=Date&theme=dark"><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=TangSY/rustdesk-snug&type=Date"><img src="https://api.star-history.com/svg?repos=TangSY/rustdesk-snug&type=Date" width="80%" alt="rustdesk-snug の GitHub スターの推移"></picture></a></p>
 
 ## 📄 ライセンス
 

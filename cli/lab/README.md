@@ -2,7 +2,7 @@
 
 适配远控时用来取证的工具：拿安卓模拟器当控制端，自动连接、选屏、做手势、截画面；同时录被控 Mac 这边的信号。入口是 `rustdesk-snug dev lab`，产物在 `.rustdesk-snug/lab`，安卓 SDK 装在 `.rustdesk-snug/android-sdk`，都不进 git。
 
-怎么用它闭环验证见 [端到端闭环](../../docs/end-to-end.md)；各家远控探测到的结论写在各自的适配说明里（如 [连连控](../../docs/remotes/asklink.md)）。这里只讲工具怎么用。
+闭环流程见 [端到端验证](../../docs/end-to-end.md)。实测记录见 [RustDesk](../../docs/remotes/rustdesk.md)、[UU远程](../../docs/remotes/uu.md)、[CrossDesk](../../docs/remotes/crossdesk.md) 和 [连连控](../../docs/remotes/asklink.md) 的适配说明。
 
 ## 一次性准备
 
