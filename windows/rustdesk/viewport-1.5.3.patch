@@ -2,7 +2,7 @@ diff --git a/flutter/lib/common/snug_viewport.dart b/flutter/lib/common/snug_vie
 new file mode 100644
 --- /dev/null
 +++ b/flutter/lib/common/snug_viewport.dart
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,68 @@
 +import 'dart:async';
 +
 +import 'package:flutter/widgets.dart';
@@ -48,9 +48,10 @@ new file mode 100644
 +    final view = View.of(buildContext);
 +    final Size? canvas;
 +    if (surfaceKey == null) {
++      final padding = view.viewPadding;
 +      canvas = Size(
-+        view.physicalSize.width - view.viewPadding.horizontal,
-+        view.physicalSize.height - view.viewPadding.vertical,
++        view.physicalSize.width - padding.left - padding.right,
++        view.physicalSize.height - padding.top - padding.bottom,
 +      );
 +    } else {
 +      // Keep the virtual monitor in place while a soft keyboard covers the canvas.
@@ -206,6 +207,110 @@ diff --git a/flutter/lib/web/bridge.dart b/flutter/lib/web/bridge.dart
    Future<void> sessionSendChat(
        {required UuidValue sessionId, required String text, dynamic hint}) {
      return Future(
+diff --git a/flutter/test/snug_viewport_test.dart b/flutter/test/snug_viewport_test.dart
+new file mode 100644
+--- /dev/null
++++ b/flutter/test/snug_viewport_test.dart
+@@ -0,0 +1,99 @@
++import 'package:flutter/widgets.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:flutter_hbb/common/snug_viewport.dart';
++
++void main() {
++  testWidgets(
++    'phone reports canvas pixels, rotates, and keeps size for keyboard',
++    (tester) async {
++      final key = GlobalKey();
++      final sent = <(int, int)>[];
++      tester.view.physicalSize = const Size(1080, 2340);
++      tester.view.devicePixelRatio = 2;
++      addTearDown(tester.view.reset);
++
++      Future<void> layout(double width, double height) => tester.pumpWidget(
++        Directionality(
++          textDirection: TextDirection.ltr,
++          child: Center(
++            child: SizedBox(key: key, width: width, height: height),
++          ),
++        ),
++      );
++
++      await layout(520, 1080);
++      final reporter = SnugViewportReporter(
++        context: () => key.currentContext,
++        surfaceKey: key,
++        supported: () => true,
++        send: (width, height) async => sent.add((width, height)),
++      );
++      reporter.start();
++      expect(sent, [(1040, 2160)]);
++
++      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
++      await layout(520, 780);
++      reporter.metricsChanged();
++      await tester.pump(const Duration(milliseconds: 200));
++      expect(sent.last, (1040, 2160));
++
++      tester.view.viewInsets = const FakeViewPadding();
++      tester.view.physicalSize = const Size(2340, 1080);
++      await layout(1140, 460);
++      reporter.metricsChanged();
++      await tester.pump(const Duration(milliseconds: 199));
++      expect(sent.last, (1040, 2160));
++      await tester.pump(const Duration(milliseconds: 1));
++      expect(sent.last, (2280, 920));
++
++      final count = sent.length;
++      reporter.dispose();
++      await tester.pump(const Duration(seconds: 8));
++      expect(sent.length, count);
++    },
++  );
++
++  testWidgets('desktop reports the size inside the physical view padding', (
++    tester,
++  ) async {
++    final key = GlobalKey();
++    final sent = <(int, int)>[];
++    tester.view.physicalSize = const Size(2048, 1024);
++    tester.view.devicePixelRatio = 2;
++    tester.view.viewPadding = const FakeViewPadding(
++      left: 24,
++      top: 30,
++      right: 40,
++      bottom: 16,
++    );
++    addTearDown(tester.view.reset);
++
++    await tester.pumpWidget(SizedBox(key: key));
++    final reporter = SnugViewportReporter(
++      context: () => key.currentContext,
++      supported: () => true,
++      send: (width, height) async => sent.add((width, height)),
++    );
++    reporter.start();
++    reporter.dispose();
++    expect(sent, [(1984, 978)]);
++  });
++
++  testWidgets('a stock host receives no size reports', (tester) async {
++    final key = GlobalKey();
++    await tester.pumpWidget(SizedBox(key: key));
++    var sent = 0;
++    final reporter = SnugViewportReporter(
++      context: () => key.currentContext,
++      supported: () => false,
++      send: (width, height) async {
++        sent++;
++      },
++    );
++    reporter.start();
++    reporter.metricsChanged();
++    await tester.pump(const Duration(seconds: 8));
++    reporter.dispose();
++    expect(sent, 0);
++  });
++}
 diff --git a/libs/base/protos/message.proto b/libs/base/protos/message.proto
 --- a/libs/base/protos/message.proto
 +++ b/libs/base/protos/message.proto
