@@ -75,18 +75,24 @@ public struct LeftBehindBook: Codable, Equatable, Sendable {
 
     /// 这个 App 有没有哪笔账在等这个窗口回来：同一个窗口，或这个大小的窗口（先用窗口服务器给的编号、大小筛，对上了再读辅助功能）
     public func awaits(bundleID: String, window: WindowKey, size: CGSize) -> Bool {
-        entries.contains { $0.record.bundleID == bundleID && ($0.record.window == window || Self.isFilled($0, size: size)) }
+        entries.contains { $0.record.bundleID == bundleID && $0.record.documentID == nil
+            && ($0.record.window == window || Self.isFilled($0, size: size)) }
     }
 
     /// 这个窗口是不是哪一笔账的窗口回来了：同一个窗口（编号没变，大小不论），或同一个 App 带着 rustdesk-snug 铺成的大小的窗口。
     /// 后者同一个 App 留下好几笔时，先认标题，没有就认任意一笔；
     /// 每一层都取最近的：同一个窗口、同一个工作区后来又留下的账，才是它现在实际欠的
     public func match(_ window: WindowInfo, frame: CGRect) -> Int? {
-        let mine = entries.indices.filter { entries[$0].record.bundleID == window.bundleID }
+        let mine = entries.indices.filter { entries[$0].record.bundleID == window.bundleID && entries[$0].record.documentID == nil }
         let newest = { (picked: [Int]) in picked.max { entries[$0].since < entries[$1].since } }
         if let same = newest(mine.filter({ entries[$0].record.window == window.key })) { return same }
         let sized = mine.filter { Self.isFilled(entries[$0], size: frame.size) }
         return newest(sized.filter { entries[$0].record.title == window.title }) ?? newest(sized)
+    }
+
+    func documentMatch(bundleID: String, documentID: String) -> LeftBehind? {
+        let matching = entries.filter { $0.record.bundleID == bundleID && $0.record.documentID == documentID }
+        return matching.count == 1 ? matching.first : nil
     }
 
     /// 大小差一两点也算（App 会把尺寸取整）

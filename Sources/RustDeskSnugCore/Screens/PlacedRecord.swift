@@ -21,10 +21,12 @@ public struct PlacedRecord: Codable, Equatable, Sendable {
     public var title: String?
     /// rustdesk-snug 最后把它铺成的样子。App 关窗时会把这个大小存下来，下次带着它回来
     public var filled: CGRect?
+    /// 本地文档路径的摘要，供异常退出后确认换了编号的窗口。
+    public var documentID: String?
 
     public init(window: WindowKey, app: String, label: String, original: CGRect, wasFullScreen: Bool = false,
                 wasMinimized: Bool = false, zoom: Int = 0, bundleID: String? = nil, title: String? = nil,
-                filled: CGRect? = nil) {
+                filled: CGRect? = nil, documentID: String? = nil) {
         self.window = window
         self.app = app
         self.label = label
@@ -35,5 +37,6 @@ public struct PlacedRecord: Codable, Equatable, Sendable {
         self.bundleID = bundleID
         self.title = title
         self.filled = filled
+        self.documentID = documentID
     }
 }

@@ -339,6 +339,31 @@ struct DeskLeftBehindTests {
         #expect(quit.leftBehind.first?.record.zoom == 0)
     }
 
+    @Test("重启时进程号已被其他应用复用：登记和后续还原都不向其他应用发字号按键", arguments: [false, true])
+    func appWideZoomIgnoresReusedPID(reusedAtStartup: Bool) async throws {
+        let rig = try Rig()
+        let zedApp = AppInfo(bundleID: "dev.zed.Zed", name: "Zed", path: nil)
+        let otherApp = AppInfo(bundleID: "com.example.OtherEditor", name: "Other Editor", path: nil)
+        let other = WindowInfo(key: zedOther.key, app: otherApp.name, bundleID: otherApp.bundleID, title: "Other")
+        func reusePID() {
+            _ = rig.apps.run(otherApp, pid: zed.key.pid)
+            rig.windows.add(other.key, frame: clashHome, info: other)
+        }
+
+        _ = rig.apps.run(zedApp, pid: zed.key.pid)
+        if reusedAtStartup { reusePID() }
+        try RestoreRecord<PlacedRecord>(url: rig.paths.placedRecord(for: .phone)).record(
+            PlacedRecord(window: zed.key, app: zed.app, label: zed.label, original: codeHome, zoom: 2,
+                         bundleID: zed.bundleID, title: zed.title, filled: phoneArea, documentID: "zed-document"))
+        rig.desk.recover()
+        await rig.desk.idle()
+        if !reusedAtStartup { reusePID() }
+        await rig.checkReturns()
+
+        #expect(rig.journal.all.allSatisfy { !$0.hasPrefix("zoom ") })
+        #expect(rig.leftBehind.first?.record.zoom == 0)
+    }
+
     @Test("手机上点关闭按钮，飞书只是把窗口收起来：算关上了，不提示无响应")
     func closeButtonOnHidingApp() async throws {
         let rig = try Rig()
@@ -453,5 +478,54 @@ struct DeskLeftBehindTests {
         await old.desk.idle()
         #expect(old.record == nil)
         #expect(old.leftBehind.isEmpty)
+    }
+
+    @Test("启动归位只复用唯一匹配的文档，隐藏的同一文档也算重复", arguments: [0, 1, 2])
+    func recoverResizedDocument(extraWindows: Int) async throws {
+        let rig = try Rig()
+        let documentID = "original-document"
+        let resized = CGRect(x: 30, y: 50, width: 540, height: 807)
+        let original = WindowInfo(key: WindowKey(pid: 24, id: 40), app: "TextEdit", bundleID: "com.apple.TextEdit", title: "Note")
+        let recovered = WindowInfo(key: WindowKey(pid: 25, id: 41), app: original.app, bundleID: original.bundleID, title: original.title)
+        try RestoreRecord<PlacedRecord>(url: rig.paths.placedRecord(for: .phone)).record(
+            PlacedRecord(window: original.key, app: original.app, label: original.label, original: codeHome,
+                         bundleID: original.bundleID, title: original.title, filled: phoneArea, documentID: documentID))
+        rig.windows.add(recovered.key, frame: resized, info: recovered, documentID: extraWindows == 2 ? "different" : documentID)
+        if extraWindows == 1 {
+            let duplicate = WindowInfo(key: WindowKey(pid: 25, id: 42), app: original.app, bundleID: original.bundleID, title: original.title)
+            rig.windows.add(duplicate.key, frame: resized, hidden: true, info: duplicate, documentID: documentID)
+        }
+
+        rig.desk.recover()
+        await rig.desk.idle()
+        await rig.checkReturns()
+        #expect(rig.windows.window(recovered.key)?.frame == (extraWindows == 0 ? codeHome : resized))
+        #expect(rig.leftBehind.count == (extraWindows == 0 ? 0 : 1))
+    }
+
+    @Test("启动时文档不可读：后来放新窗口时仍核对旧编号对应的文档与应用", arguments: [false, true])
+    func retryRecoveryChecksReusedWindow(differentApp: Bool) async throws {
+        let rig = try Rig()
+        let reused = WindowInfo(key: WindowKey(pid: 24, id: 40), app: "TextEdit", bundleID: "com.apple.TextEdit", title: "Note")
+        let resized = CGRect(x: 30, y: 50, width: 540, height: 807)
+        rig.windows.add(reused.key, frame: resized, info: reused)
+        try RestoreRecord<PlacedRecord>(url: rig.paths.placedRecord(for: .phone)).record(
+            PlacedRecord(window: reused.key, app: reused.app, label: reused.label, original: codeHome,
+                         bundleID: reused.bundleID, title: reused.title, filled: phoneArea, documentID: "original-document"))
+        rig.desk.recover()
+        await rig.desk.idle()
+        #expect(rig.record?.documentID == "original-document")
+
+        let changed = differentApp
+            ? WindowInfo(key: reused.key, app: "Other Editor", bundleID: "com.example.OtherEditor", title: reused.title)
+            : reused
+        rig.windows.add(reused.key, frame: resized, info: changed,
+                        documentID: differentApp ? "original-document" : "different-document")
+        await rig.ready()
+        await rig.pull(finder)
+
+        #expect(rig.windows.window(reused.key)?.frame == resized)
+        #expect(rig.record?.window == finder.key)
+        #expect(rig.leftBehind.first?.record.documentID == "original-document")
     }
 }

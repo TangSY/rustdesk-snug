@@ -175,6 +175,7 @@ final class FakeWindows: WindowControl {
         var goneAt: TimeInterval?
         /// 列表、捕获新窗口时报出来的样子
         var info: WindowInfo?
+        var documentID: String?
     }
 
     let journal: Journal
@@ -230,10 +231,10 @@ final class FakeWindows: WindowControl {
 
     /// windowed：全屏窗口退出全屏后的平时位置
     func add(_ key: WindowKey, frame: CGRect, fullScreen: Bool = false, windowed: CGRect? = nil, minimized: Bool = false,
-             hidden: Bool = false, shownFrom: TimeInterval = 0, info: WindowInfo? = nil) {
+             hidden: Bool = false, shownFrom: TimeInterval = 0, info: WindowInfo? = nil, documentID: String? = nil) {
         state.withLock {
             $0[key] = Window(frame: frame, fullScreen: fullScreen, otherFrame: windowed, minimized: minimized, hidden: hidden,
-                             shownFrom: shownFrom, info: info)
+                             shownFrom: shownFrom, info: info, documentID: documentID)
         }
     }
     /// App 重新显示被隐藏、收起来的窗口（唤回）
@@ -296,6 +297,16 @@ final class FakeWindows: WindowControl {
     }
 
     func exists(_ window: WindowKey) async -> Bool { self.window(window) != nil }
+
+    func documentID(_ window: WindowKey) async -> String? { reachable ? self.window(window)?.documentID : nil }
+
+    func documentIDs(of pid: Int32) async -> [WindowKey: String]? {
+        guard reachable else { return nil }
+        let keys = state.withLock { $0.keys.filter { $0.pid == pid } }
+        var documents: [WindowKey: String] = [:]
+        for key in keys { documents[key] = window(key)?.documentID }
+        return documents
+    }
 
     func withdrawn(_ window: WindowKey) async -> Bool { reachable && self.window(window)?.withdrawn == true }
 

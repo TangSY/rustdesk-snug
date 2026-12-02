@@ -628,7 +628,7 @@ public final class DeskSet {
             let records = PlacedRecords(paths: self.env.paths)
             records.migrateLegacy()
             for id in records.screens() {
-                await (self.desks[id] ?? Desk(id: id, behavior: .touchScreen, env: self.env)).putBackLeftover()
+                await (self.desks[id] ?? Desk(id: id, behavior: .touchScreen, env: self.env)).putBackLeftover(recovering: true)
             }
         }
     }
@@ -655,7 +655,8 @@ public final class DeskSet {
         guard let back = await env.leftBehind.nextReturn(skip: skip) else { return }
         let center = CGPoint(x: back.frame.midX, y: back.frame.midY)
         // 屏在不等于还在远程：常驻的主屏远程结束后还在，这时回来的窗口放回原位
-        if screens.isRemote, let id = screens.screen(at: center), let desk = desks[id], desk.awaitsReturn, desk.behavior.touch {
+        if !back.owed.restoresDocument, screens.isRemote, let id = screens.screen(at: center),
+           let desk = desks[id], desk.awaitsReturn, desk.behavior.touch {
             // 还在远程、回到了一块空着的 rustdesk-snug 屏上：接着放（Desk.place 认得出这笔账，原位、字号接着用）
             await desk.placeOnItsOwn(back.window)
             return

@@ -285,9 +285,11 @@ public final class Desk {
         let inherited = handover?.record
         let known = Set(await windows.shownWindows(of: window.key.pid).map(\.key)).subtracting([window.key])
         let owed = inherited == nil ? env.leftBehind.owed(by: window, frame: look.frame) : nil
-        let record = inherited ?? owed?.record ?? PlacedRecord(
+        let documentID = inherited == nil ? await windows.documentID(window.key) : nil
+        var record = inherited ?? owed?.record ?? PlacedRecord(
             window: window.key, app: window.app, label: window.label, original: env.originalFrame(look.frame),
             wasFullScreen: look.fullScreen, wasMinimized: look.minimized, bundleID: window.bundleID, title: window.title)
+        if inherited == nil { record.documentID = documentID }
         var next = Placement(window: window, record: record, width: screenFit.baseWidth, known: known, asking: !zoom)
         guard write(next.record) else {
             state.notice = .recordUnwritable
@@ -352,9 +354,11 @@ public final class Desk {
         guard let area = screens.windowArea(id, withHomeBar: false) else { return state.notice = .screenNotReady }
         guard var look = await windows.look(window.key) else { return state.notice = await env.unreachable(window) }
         let kept = handover?.record ?? brought[window.key]
+        let documentID = kept == nil ? await windows.documentID(window.key) : nil
         var record = kept ?? PlacedRecord(
             window: window.key, app: window.app, label: window.label, original: env.originalFrame(look.frame),
-            wasFullScreen: look.fullScreen, wasMinimized: look.minimized, bundleID: window.bundleID, title: window.title)
+            wasFullScreen: look.fullScreen, wasMinimized: look.minimized, bundleID: window.bundleID, title: window.title,
+            documentID: documentID)
         guard write(record) else { return state.notice = .recordUnwritable }
         handover?.release()
         brought[window.key] = record
@@ -374,6 +378,11 @@ public final class Desk {
             Log.warn("\(window.label) 挪不到屏（\(id)）上（\(Self.reason(notice, gone: "刚关了"))），按账放回")
             brought[window.key] = await putBack(record)
             return state.notice = notice
+        }
+        if record.documentID != nil {
+            record.filled = got
+            write(record)
+            brought[window.key] = record
         }
         await windows.focus(window.key)
         Log.info("\(window.label) 挪到屏（\(id)）：原位 \(record.original.short)，现在 \(got.short)")
@@ -615,12 +624,24 @@ public final class Desk {
     /// 上次没放回去的窗口（rustdesk-snug 崩溃，或 App 卡住没放成）：按还原记录放回去。
     /// 放下一个窗口之前必须先做，不然新记录会把它的原位和字号永远盖掉。返回仍然放不回去的那条
     @discardableResult
-    func putBackLeftover() async -> PlacedRecord? {
+    func putBackLeftover(recovering: Bool = false) async -> PlacedRecord? {
         guard placement == nil, let record = ledger.pending() else { return nil }
-        guard await windows.exists(record.window) else {
-            Log.info("还原记录里的 \(record.label) 已经不在了（App 退出或窗口关了），等它回来再还")
-            await leaveBehind(record)
-            return nil
+        let exists = await windows.exists(record.window)
+        let documentChanged: Bool
+        if exists, let expected = record.documentID {
+            guard let current = await windows.documentID(record.window) else { return record }
+            if current == expected, let bundle = record.bundleID {
+                documentChanged = await !env.apps.pids(bundleID: bundle).contains(record.window.pid)
+            } else {
+                documentChanged = current != expected
+            }
+        } else {
+            documentChanged = false
+        }
+        guard exists, !documentChanged else {
+            let reason = exists ? "原窗口编号对应了另一份文档" : "原窗口已关闭"
+            Log.info("\(record.label)（\(reason)），等它回来再还")
+            return await leaveBehind(record, recovering: recovering || record.documentID != nil) ? nil : record
         }
         Log.info("\(record.label) 上次没放回去，现在放回 \(record.original.short)")
         return await putBack(record)
@@ -637,16 +658,24 @@ public final class Desk {
             Log.warn("\(record.label) 还在，但\(what)（App 没响应或没有辅助功能权限），还原记录留着，稍后再放回")
             return record
         }
-        await leaveBehind(record)
-        return nil
+        return await leaveBehind(record) ? nil : record
     }
 
     /// 窗口在 rustdesk-snug 之外没了：账不销，转成留下的账（见 LeftBehindLedger.add）。
     /// 先记下留下的账再销这块屏的账：中途崩溃最多多一笔账，不会丢账
-    private func leaveBehind(_ record: PlacedRecord) async {
-        // 没铺过、没调过字号（电脑屏挪过来的、还没铺上就没了的）：App 存下的就是原来的样子，没有要还的，直接销账
-        if record.filled != nil || record.zoom != 0, let notice = await env.leftBehind.add(record) { state.notice = notice }
+    @discardableResult
+    private func leaveBehind(_ record: PlacedRecord, recovering: Bool = false) async -> Bool {
+        // 电脑屏的窗口平时关闭就销账，启动恢复时才核对它保存的文档。
+        if (behavior.touch || recovering), record.filled != nil || record.zoom != 0 {
+            do {
+                if let notice = try await env.leftBehind.add(record, recovering: recovering) { state.notice = notice }
+            } catch {
+                Log.error("留下的账写不进去（left-behind.json）：\(error)")
+                return false
+            }
+        }
         settleRecord(ledger(for: record.window))
+        return true
     }
 
     // MARK: 核对

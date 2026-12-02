@@ -29,8 +29,8 @@ final class LeftBehindLedgerTests {
     func settlesTheClaimedEntry() async throws {
         let second = WindowInfo(key: WindowKey(pid: 10, id: 9), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/other")
         let book = ledger()
-        _ = await book.add(record(ghostty))
-        _ = await book.add(record(second))
+        _ = try await book.add(record(ghostty))
+        _ = try await book.add(record(second))
         #expect(ledger().book.entries.count == 2)
         let first = try #require(book.owed(by: ghostty, frame: phoneArea))
         let later = try #require(book.owed(by: second, frame: phoneArea))
@@ -42,11 +42,11 @@ final class LeftBehindLedgerTests {
     }
 
     @Test("没铺成过的（还没挪上屏就没了）不记账")
-    func skipsUnfilled() async {
+    func skipsUnfilled() async throws {
         let book = ledger()
         var unfilled = record(ghostty)
         unfilled.filled = nil
-        _ = await book.add(unfilled)
+        _ = try await book.add(unfilled)
         #expect(book.isEmpty)
     }
 }

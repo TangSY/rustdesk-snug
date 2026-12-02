@@ -6,6 +6,7 @@
 // 窗口在不在问窗口服务器（exists），不经过 App：App 卡住时辅助功能读不到，不能当成窗口关了
 import AppKit
 import ApplicationServices
+import CryptoKit
 import RustDeskSnugCore
 
 public final class WindowService: WindowControl {
@@ -60,6 +61,51 @@ public final class WindowService: WindowControl {
             guard let element = AX.element(for: window), let frame = AX.frame(element) else { return nil }
             return WindowLook(frame: frame, fullScreen: AX.flag(element, AX.fullScreen), minimized: AX.flag(element, kAXMinimizedAttribute))
         }
+    }
+
+    public func documentID(_ window: WindowKey) async -> String? {
+        await run {
+            guard let element = AX.element(for: window) else { return nil }
+            return Self.documentID(AX.string(element, kAXDocumentAttribute))
+        }
+    }
+
+    public func documentIDs(of pid: Int32) async -> [WindowKey: String]? {
+        await run {
+            guard var elements = AX.respondingWindows(pid: pid) else { return nil }
+            let server = Self.levelZeroWindows([.optionAll, .excludeDesktopElements]).filter { $0.key.pid == pid }
+            let listed = Set(elements.compactMap { AX.windowID($0) }.map { WindowKey(pid: pid, id: $0) })
+            if !server.keys.allSatisfy(listed.contains) {
+                let scan = AX.remoteWindows(pid: pid)
+                guard scan.complete else { return nil }
+                elements.append(contentsOf: scan.windows)
+            }
+            var seen: Set<WindowKey> = []
+            var result: [WindowKey: String] = [:]
+            for element in elements {
+                guard let id = AX.windowID(element) else { continue }
+                let key = WindowKey(pid: pid, id: id)
+                guard seen.insert(key).inserted else { continue }
+                let attribute = kAXDocumentAttribute as CFString
+                var raw: AnyObject?
+                switch AXUIElementCopyAttributeValue(element, attribute, &raw) {
+                case .success: result[key] = Self.documentID(raw as? String)
+                case .attributeUnsupported, .noValue: break
+                default: return nil
+                }
+            }
+            // 窗口服务器也列出不在屏上且无法映射到辅助功能的对象，TextEdit 实测有这类对象。
+            // 所有可见窗口必须能核对。其他桌面空间与最小化窗口仍通过辅助功能查询参与去重。
+            return server.allSatisfy { !$0.value.shown || seen.contains($0.key) } ? result : nil
+        }
+    }
+
+    private static func documentID(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let url = value.hasPrefix("/") ? URL(fileURLWithPath: value) : URL(string: value)
+        guard let url, url.isFileURL, url.host == nil || url.host == "" || url.host == "localhost",
+              url.path.hasPrefix("/"), url.path != "/" else { return nil }
+        return Data(SHA256.hash(data: Data(url.standardizedFileURL.path.utf8))).base64EncodedString()
     }
 
     public func move(_ window: WindowKey, to frame: CGRect) async -> CGRect? {

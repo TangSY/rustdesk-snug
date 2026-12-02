@@ -10,12 +10,15 @@ final class LeftBehindLedger {
     struct Owed {
         let record: PlacedRecord
         fileprivate let entry: LeftBehind
+
+        var restoresDocument: Bool { entry.record.documentID != nil }
     }
 
     private(set) var book: LeftBehindBook
     private let file: JSONFile<LeftBehindBook>
     private let windows: any WindowControl
     private let apps: any AppControl
+    private var documentSearchAt: [String: TimeInterval] = [:]
 
     init(url: URL, windows: any WindowControl, apps: any AppControl) {
         file = JSONFile(url: url)
@@ -31,14 +34,15 @@ final class LeftBehindLedger {
     /// 窗口在 rustdesk-snug 之外没了：账不销，挂着等它回来再还（见 LeftBehind）。
     /// 字号按 App 存在哪处理：存在整个 App 里的（Zed）马上从它别的窗口缩回；会被 App 记住、回来时又认不出的（VS Code
     /// 按工作区记，重开时大小可能被重设），交回要给用户的提示
-    func add(_ record: PlacedRecord) async -> Desk.Notice? {
+    func add(_ record: PlacedRecord, recovering: Bool = false) async throws -> Desk.Notice? {
         var record = record
+        if !recovering { record.documentID = nil }
         var notice: Desk.Notice?
         if record.zoom != 0 {
             switch ZoomBook.scope(of: record.bundleID) {
             case .app?:
                 // 进程没了，内存里的字号跟着没了；还在就从它别的窗口缩回，没有别的窗口就留着，等它再出窗口时缩回
-                if await !apps.isRunning(pid: record.window.pid) { record.zoom = 0 }
+                if await !appWideZoomOwnerIsRunning(record) { record.zoom = 0 }
                 else if await repayAppZoom(record) { record.zoom = 0 }
             case .workspace?:
                 notice = .zoomLeftBehind(app: record.app, steps: record.zoom)
@@ -46,9 +50,11 @@ final class LeftBehindLedger {
                 break
             }
         }
-        book.add(LeftBehind(record: record, since: Date()))
-        book.prune(now: Date())
-        save()
+        var next = book
+        next.add(LeftBehind(record: record, since: Date()))
+        next.prune(now: Date())
+        try file.save(next)
+        book = next
         return notice
     }
 
@@ -73,7 +79,10 @@ final class LeftBehindLedger {
     func nextReturn(skip: Set<WindowKey>) async -> (owed: Owed, window: WindowInfo, frame: CGRect)? {
         book.prune(now: Date())
         for bundle in Set(book.entries.compactMap(\.record.bundleID)) {
-            for pid in await apps.pids(bundleID: bundle) {
+            let pids = await apps.pids(bundleID: bundle)
+            if book.entries.contains(where: { $0.record.bundleID == bundle && $0.record.documentID != nil }),
+               let returned = await returnedDocument(bundle: bundle, pids: pids, skip: skip) { return returned }
+            for pid in pids {
                 let awaited = await windows.frames(of: pid).filter { !skip.contains($0.key) && book.awaits(bundleID: bundle, window: $0.key, size: $0.value.size) }
                 guard !awaited.isEmpty else { continue }
                 for window in await windows.shownWindows(of: pid) {
@@ -85,8 +94,34 @@ final class LeftBehindLedger {
         return nil
     }
 
+    private func returnedDocument(bundle: String, pids: [Int32], skip: Set<WindowKey>) async
+        -> (owed: Owed, window: WindowInfo, frame: CGRect)? {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let last = documentSearchAt[bundle], now - last < 3 { return nil }
+        documentSearchAt[bundle] = now
+        var frames: [WindowKey: CGRect] = [:]
+        for pid in pids {
+            for (key, frame) in await windows.frames(of: pid) where !skip.contains(key) { frames[key] = frame }
+        }
+        guard !frames.isEmpty else { return nil }
+        var documents: [String: [WindowKey]] = [:]
+        for pid in pids {
+            guard let found = await windows.documentIDs(of: pid) else { return nil }
+            for (key, id) in found { documents[id, default: []].append(key) }
+        }
+        for (id, keys) in documents where keys.count == 1 {
+            let key = keys[0]
+            guard let frame = frames[key], let entry = book.documentMatch(bundleID: bundle, documentID: id),
+                  let window = await windows.shownWindows(of: key.pid).first(where: { $0.key == key && $0.bundleID == bundle })
+            else { continue }
+            return (Owed(record: entry.returned(as: key), entry: entry), window, frame)
+        }
+        return nil
+    }
+
     /// 回来的窗口放回原位（to：换算成此刻坐标的原位），字号随窗口回来的一起缩回。还不成（App 没响应）留着，下一拍再试
     func repay(_ owed: Owed, window: WindowInfo, to original: CGRect) async {
+        if owed.restoresDocument, await windows.documentID(window.key) != owed.record.documentID { return }
         var entry = owed.entry
         if owed.record.zoom != 0 {
             guard await windows.zoom(window.key, steps: -owed.record.zoom) else {
@@ -100,8 +135,16 @@ final class LeftBehindLedger {
         guard let got = await windows.move(window.key, to: original) else {
             return Log.warn("\(window.label) 回来了，但挪不动（App 没响应），下一拍再试")
         }
+        if owed.restoresDocument {
+            guard got.matches(original) else {
+                return Log.warn("\(window.label) 文档窗口归位尺寸未对上，保留还原记录：目标 \(original.short)，实际 \(got.short)")
+            }
+            if owed.record.wasFullScreen { await windows.setFullScreen(window.key, true) }
+            else if owed.record.wasMinimized { await windows.setMinimized(window.key, true) }
+        }
         settle(Owed(record: owed.record, entry: entry))
-        let how = owed.entry.record.window == window.key ? "同一个窗口" : "换了编号，大小是 rustdesk-snug 铺成的"
+        let how = owed.restoresDocument ? "文档唯一匹配"
+            : owed.entry.record.window == window.key ? "同一个窗口" : "换了编号，大小是 rustdesk-snug 铺成的"
         Log.info("\(window.label)（窗口 \(window.key.id)，\(how)）回来了，放回原位 \(got.short)\(owed.record.zoom != 0 ? "，字号缩回 \(owed.record.zoom) 级" : "")")
     }
 
@@ -110,7 +153,7 @@ final class LeftBehindLedger {
         book.prune(now: Date())
         for entry in book.entries where entry.zoomScope == .app && entry.record.zoom != 0 {
             let r = entry.record
-            if await apps.isRunning(pid: r.window.pid) {
+            if await appWideZoomOwnerIsRunning(r) {
                 // 进程还在、还没有窗口就接着等（每拍都问，先看有没有窗口，免得每拍记一条日志）
                 guard await !windows.shownWindows(of: r.window.pid).isEmpty, await repayAppZoom(r) else { continue }
             }
@@ -118,9 +161,17 @@ final class LeftBehindLedger {
         }
     }
 
+    /// 重启后进程号可能分给其他应用。字号只属于原应用的进程。
+    private func appWideZoomOwnerIsRunning(_ record: PlacedRecord) async -> Bool {
+        guard let bundle = record.bundleID, await apps.isRunning(pid: record.window.pid) else { return false }
+        return await apps.pids(bundleID: bundle).contains(record.window.pid)
+    }
+
     /// 字号存在整个 App 里（Zed）：从这个进程开着的另一个窗口缩回。没有别的窗口、或发不出去返回 false
     private func repayAppZoom(_ record: PlacedRecord) async -> Bool {
-        guard let other = await windows.shownWindows(of: record.window.pid).first(where: { $0.key != record.window }) else {
+        guard let other = await windows.shownWindows(of: record.window.pid).first(where: {
+            $0.bundleID == record.bundleID && $0.key != record.window
+        }) else {
             Log.info("\(record.label) 关了，\(record.app) 没有别的窗口，放大的 \(record.zoom) 级字号等它再出窗口时缩回")
             return false
         }

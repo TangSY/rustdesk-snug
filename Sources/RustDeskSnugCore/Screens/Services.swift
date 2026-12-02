@@ -62,6 +62,10 @@ public protocol WindowControl: Sendable {
     func withdrawn(_ window: WindowKey) async -> Bool
     /// 读不到（窗口没了、App 没响应、没有权限）返回 nil
     func look(_ window: WindowKey) async -> WindowLook?
+    /// 只在记录原位时读文档标识，避免资源库刷新时遍历文档路径。
+    func documentID(_ window: WindowKey) async -> String?
+    /// 当前进程每个已识别窗口的文档标识。无法确认窗口列表完整时返回 nil。
+    func documentIDs(of pid: Int32) async -> [WindowKey: String]?
     /// 挪到 frame 并核对，对不上就重试；返回最后的位置，挪不动返回 nil
     @discardableResult
     func move(_ window: WindowKey, to frame: CGRect) async -> CGRect?
