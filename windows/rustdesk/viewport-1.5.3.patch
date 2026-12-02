@@ -552,18 +552,32 @@ diff --git a/src/server/connection.rs b/src/server/connection.rs
              if crate::platform::is_installed() {
                  platform_additions.extend(virtual_display_manager::get_platform_additions());
              }
-@@ -3898,6 +3903,10 @@
+@@ -3898,6 +3903,13 @@
                      _ => {}
                  },
                  Some(message::Union::Misc(misc)) => match misc.union {
 +                    #[cfg(windows)]
 +                    Some(misc::Union::SnugViewport(viewport)) => {
-+                        update_snug_viewport(self.inner.id(), self.keyboard.then_some(viewport));
++                        update_snug_viewport(
++                            self.inner.id(),
++                            self.peer_keyboard_enabled().then_some(viewport),
++                        );
 +                    }
                      Some(misc::Union::SwitchDisplay(s)) => {
                          self.handle_switch_display(s).await;
                      }
-@@ -6882,7 +6891,53 @@
+@@ -5051,6 +5063,10 @@
+         if let Ok(q) = o.disable_keyboard.enum_value() {
+             if q != BoolOption::NotSet {
+                 self.disable_keyboard = q == BoolOption::Yes;
++                #[cfg(windows)]
++                if self.disable_keyboard {
++                    update_snug_viewport(self.inner.id(), None);
++                }
+                 if let Some(s) = self.server.upgrade() {
+                     s.write().unwrap().subscribe(
+                         super::clipboard_service::NAME,
+@@ -6882,7 +6898,53 @@
      }
  }
  
@@ -617,7 +631,7 @@ diff --git a/src/server/connection.rs b/src/server/connection.rs
      pub conn_id: i32,
      pub conn_type: AuthConnType,
      pub session_key: SessionKey,
-@@ -6946,6 +7001,8 @@
+@@ -6946,6 +7008,8 @@
                  session_key,
                  sender,
                  printer,
@@ -626,7 +640,7 @@ diff --git a/src/server/connection.rs b/src/server/connection.rs
              });
              Self::check_wake_lock();
              use std::sync::Once;
-@@ -7881,6 +7938,8 @@
+@@ -7881,6 +7945,8 @@
              session_key,
              sender: mpsc::unbounded_channel().0,
              printer: false,
