@@ -258,18 +258,173 @@ diff --git a/src/ipc.rs b/src/ipc.rs
      // Although the key is not necessary, it is used to avoid hardcoding the key.
      WaylandScreencastRestoreToken((String, String)),
      HwCodecConfig(Option<String>),
-@@ -959,6 +961,11 @@
-                 .count();
-             allow_err!(stream.send(&Data::VideoConnCount(Some(n))).await);
-         }
-+        #[cfg(windows)]
-+        Data::SnugViewport(None) => {
-+            let viewport = crate::server::current_snug_viewport();
-+            allow_err!(stream.send(&Data::SnugViewport(viewport)).await);
+@@ -612,6 +614,9 @@
+     true
+ }
+ 
++#[cfg(windows)]
++const POSTFIX_SNUG_VIEWPORT: &str = "_snug_viewport";
++
+ #[tokio::main(flavor = "current_thread")]
+ pub async fn start(postfix: &str) -> ResultType<()> {
+     let incoming = new_listener(postfix).await?;
+@@ -620,6 +625,14 @@
+ }
+ 
+ pub(crate) async fn start_with_listener(postfix: &str, mut incoming: Incoming) {
++    #[cfg(windows)]
++    if postfix.is_empty() {
++        tokio::spawn(async {
++            if let Err(error) = ipc_windows::start_snug_viewport().await {
++                log::warn!("RustDesk Snug viewport IPC unavailable: {error}");
++            }
++        });
++    }
+     loop {
+         if let Some(result) = incoming.next().await {
+             match result {
+@@ -710,6 +723,8 @@
+     let should_scrub_parent_entries = ensure_secure_ipc_parent_dir(&path, postfix)?;
+     #[cfg(any(target_os = "linux", target_os = "macos"))]
+     let existing_listener_alive = check_pid(postfix).await;
++    #[cfg(windows)]
++    let protected = is_windows_main_or_service_ipc(postfix) || postfix == POSTFIX_SNUG_VIEWPORT;
+     #[cfg(any(target_os = "linux", target_os = "macos"))]
+     if should_scrub_parent_entries_after_check_pid(
+         should_scrub_parent_entries,
+@@ -723,7 +738,7 @@
+         {
+             if postfix == "_portable_service" {
+                 portable_service_listener_security_attributes()
+-            } else if is_windows_main_or_service_ipc(postfix) {
++            } else if protected {
+                 ipc_windows::listener_security_attributes()
+             } else {
+                 Ok(SecurityAttributes::empty())
+@@ -739,7 +754,7 @@
+         Err(err) => {
+             log::error!("Failed to set ipc{} security: {}", postfix, err);
+             #[cfg(windows)]
+-            if postfix == "_portable_service" || is_windows_main_or_service_ipc(postfix) {
++            if postfix == "_portable_service" || protected {
+                 // Protected endpoints must not start with default ACLs.
+                 return Err(err.into());
+             }
+diff --git a/src/ipc/windows.rs b/src/ipc/windows.rs
+--- a/src/ipc/windows.rs
++++ b/src/ipc/windows.rs
+@@ -1,6 +1,13 @@
+ use crate::platform::windows as platform;
+-use hbb_common::{anyhow::Context, bail, config, tokio::time::sleep, ResultType};
+-use parity_tokio_ipc::{ConnectionClient, SecurityAttributes};
++use hbb_common::{
++    anyhow::Context,
++    bail, config,
++    futures::StreamExt as _,
++    log,
++    tokio::{self, time::sleep},
++    ResultType,
++};
++use parity_tokio_ipc::{ConnectionClient, Incoming, SecurityAttributes};
+ use std::{
+     ffi::c_void,
+     fs::OpenOptions,
+@@ -23,7 +30,9 @@
+         Storage::FileSystem::{
+             FILE_FLAG_OVERLAPPED, FILE_GENERIC_READ, FILE_WRITE_DATA, SECURITY_IDENTIFICATION,
+         },
+-        System::Pipes::{GetNamedPipeServerProcessId, GetNamedPipeServerSessionId},
++        System::Pipes::{
++            GetNamedPipeClientSessionId, GetNamedPipeServerProcessId, GetNamedPipeServerSessionId,
++        },
+     },
+ };
+ 
+@@ -34,6 +43,45 @@
+ const AUTH_LOG_INTERVAL: Duration = Duration::from_secs(5);
+ const SYSTEM_SID: &str = "S-1-5-18";
+ const ACCESS_ALLOWED_ACE_TYPE_U8: u8 = 0;
++
++pub(super) async fn start_snug_viewport() -> ResultType<()> {
++    let Some(session) = platform::get_current_process_session_id().filter(|id| *id != 0) else {
++        bail!("No interactive desktop session");
++    };
++    let incoming = super::new_listener(super::POSTFIX_SNUG_VIEWPORT).await?;
++    serve_snug_viewport(incoming, session).await;
++    Ok(())
++}
++
++async fn serve_snug_viewport(mut incoming: Incoming, session: u32) {
++    while let Some(peer) = incoming.next().await {
++        let peer = match peer {
++            Ok(peer) => peer,
++            Err(error) => {
++                log::warn!("Failed to accept RustDesk Snug viewport query: {error}");
++                continue;
++            }
++        };
++        let mut peer_session = 0;
++        let pipe = HANDLE(peer.as_raw_handle());
++        if unsafe { GetNamedPipeClientSessionId(pipe, &mut peer_session) }.is_err()
++            || peer_session != session
++        {
++            continue;
 +        }
-         Data::Config((name, value)) => match value {
-             None => {
-                 let value;
++        tokio::spawn(async move {
++            // This pipe accepts one small, read-only request. It never dispatches main IPC.
++            let mut stream = super::Connection::new(peer);
++            stream.inner.codec_mut().set_max_packet_length(128);
++            if let Ok(Some(super::Data::SnugViewport(None))) = stream.next_timeout(1000).await {
++                let viewport = crate::server::current_snug_viewport();
++                if let Err(error) = stream.send(&super::Data::SnugViewport(viewport)).await {
++                    log::debug!("Failed to send RustDesk Snug viewport: {error}");
++                }
++            }
++        });
++    }
++}
+ 
+ struct LocalAllocation(*mut c_void);
+ 
+diff --git a/src/ipc/windows_tests.rs b/src/ipc/windows_tests.rs
+--- a/src/ipc/windows_tests.rs
++++ b/src/ipc/windows_tests.rs
+@@ -1,4 +1,5 @@
+ use base::platform::windows::RAIIHandle;
++use crate::ipc::{ConnectionTmpl, Data};
+ use hbb_common::tokio::{
+     self,
+     io::{AsyncReadExt, AsyncWriteExt},
+@@ -24,6 +25,29 @@
+     let mut endpoint = Endpoint::new(path.clone());
+     endpoint.set_security_attributes(attributes);
+     (path, endpoint.incoming().unwrap())
++}
++
++#[tokio::test]
++async fn snug_viewport_pipe_accepts_only_the_viewport_query() {
++    timeout(TEST_TIMEOUT, async {
++        let (path, incoming) = listener(super::listener_security_attributes().unwrap());
++        let session = super::platform::get_current_process_session_id().unwrap();
++        let server = tokio::spawn(super::serve_snug_viewport(incoming, session));
++
++        let mut reader = ConnectionTmpl::new(super::connect(&path, "").await.unwrap());
++        reader.send(&Data::SnugViewport(None)).await.unwrap();
++        assert!(matches!(
++            reader.next_timeout(1000).await.unwrap(),
++            Some(Data::SnugViewport(_))
++        ));
++
++        let mut reader = ConnectionTmpl::new(super::connect(&path, "").await.unwrap());
++        reader.send(&Data::SystemInfo(None)).await.unwrap();
++        assert!(reader.next().await.is_err());
++        server.abort();
++    })
++    .await
++    .unwrap();
+ }
+ 
+ fn as_untrusted_client<T>(operation: impl FnOnce() -> T) -> T {
 diff --git a/src/server/connection.rs b/src/server/connection.rs
 --- a/src/server/connection.rs
 +++ b/src/server/connection.rs

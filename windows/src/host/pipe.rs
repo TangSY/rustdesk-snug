@@ -34,7 +34,7 @@ pub fn sample(expected: &Path) -> io::Result<SessionSample> {
         .share_mode(0)
         .custom_flags(FILE_FLAG_OVERLAPPED)
         .security_qos_flags(SECURITY_IDENTIFICATION)
-        .open(r"\\.\pipe\RustDesk\query")?;
+        .open(r"\\.\pipe\RustDesk\query_snug_viewport")?;
 
     authenticate(file.as_raw_handle(), expected)?;
     let event = unsafe { CreateEventW(ptr::null(), 1, 0, ptr::null()) };
