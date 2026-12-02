@@ -2,7 +2,7 @@ import AppKit
 import RustDeskSnugCore
 import SwiftUI
 
-/// RustDesk 把单指滑动传成左键拖动。Snug 自己的列表可以用和 UU 一样的手势翻译。
+/// RustDesk 把单指滑动传成左键拖动。对已确认的捕获屏，资源库将这类拖动转换为列表滚动。
 struct LibraryScrollView<Content: View>: View {
     let source: () -> PointerClickSource?
     @ViewBuilder let content: () -> Content

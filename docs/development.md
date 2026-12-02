@@ -15,8 +15,8 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 | `rustdesk-snug dev check` | 门禁：先查远控适配层的边界（见「远控适配层」）与命令行自身（语法、各分组的帮助、模块变量的写法），再构建全部产物、运行全部测试（Swift Testing，以及 `cli/tools/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
 | `rustdesk-snug dev app` | 生成测试版 `.rustdesk-snug/build/rustdesk-snug.app`（通用二进制）并签名 |
 | `rustdesk-snug dev install` | 生成 App、安装至「应用程序」并打开；正在运行的 rustdesk-snug 会先正常退出，窗口先行归位 |
-| `rustdesk-snug dev remote-check <远控> [小时]` | 远控兼容自检（只读）：核对适配依赖的信号，回看最近几小时（默认 4）的日志并输出报告。RustDesk 用 `rustdesk`，UU远程用 `uu`，CrossDesk 用 `crossdesk`，连连控用 `asklink` |
-| `rustdesk-snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP，见 [实验台](../cli/lab/README.md)；怎么用它闭环验证见 [端到端闭环](end-to-end.md) |
+| `rustdesk-snug dev remote-check rustdesk [小时]` | RustDesk 兼容自检（只读）。回看最近几小时的本机会话记录，默认 4 小时 |
+| `rustdesk-snug dev lab <命令>` | 实验台：安卓模拟器当控制端、录被控 Mac 的信号，见 [实验台](../cli/lab/README.md)；怎么用它闭环验证见 [端到端闭环](end-to-end.md) |
 | `rustdesk-snug release dist` | 生成可分发的 `.rustdesk-snug/dist/<版本>/rustdesk-snug-<版本>.dmg`：Developer ID 签名，App 与 dmg 分别公证并装订票据；再将公证后的 App 打成应用内更新用的 `rustdesk-snug-<版本>.pack` |
 | `rustdesk-snug release ship` | 从本机发布：前置检查 → check → dist → 生成 `update.json` → 上传并校验 GitHub Release 草稿 → 公开并核对下载地址，配置国内源时一并上传和核对 |
 | `rustdesk-snug release mirror <版本>` | 将 GitHub 上已公开的版本补传至国内源：安装包从 GitHub 下载，校验一致后上传；有应用内更新文件的版本一并补传 |
@@ -127,41 +127,23 @@ GitHub Release 发布 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg
 
 App 将本机已安装的 rustdesk-snug 按同样方式切块，只按字节范围从最新的包中读取本机缺少的块，因此从支持该格式的本项目旧版本可以直接升到最新版，无需逐版本的补丁。格式与打包逻辑位于 `RustDeskSnugCore/Update`，发布工具 `rustdesk-snug-release`（`Sources/RustDeskSnugRelease`）与 App 共用同一份实现：`dist` 时打包，并照清单拼装、核对签名，通过后才交出；`ship` 时生成 `update.json`。
 
-## 远控兼容自检
+## RustDesk 兼容自检
 
-远控更新后，先用手机照常连一次并切到 rustdesk-snug 的屏，再运行对应的自检命令。报告标记 ❌ 问题、⚠️ 需留意、✅ 正常或 ℹ️ 待下次核对。有问题时以非零状态退出。检查项和取证方法见 [RustDesk](remotes/rustdesk.md#诊断)、[UU远程](remotes/uu.md#兼容自检)、[CrossDesk](remotes/crossdesk.md#验证) 和 [连连控](remotes/asklink.md#兼容自检)。
+RustDesk 更新后，连接 Mac 并切到 rustdesk-snug 屏，再运行 `rustdesk-snug dev remote-check rustdesk`。自检核对已授权入站桌面会话、捕获屏和版本。详情见 [RustDesk 诊断](remotes/rustdesk.md#诊断)。
 
 ## 代码结构
 
-代码分为三层，加上可替换的远控适配器，依赖单向向下：
+下列目标构成 macOS 应用：
 
 | 目标 | 内容 |
 | :--- | :--- |
-| `RustDeskSnugCore` | 纯逻辑：远控适配层的端口与连接判定、会话、自检报告 `RemoteCheck`、走 ScreenCaptureKit 的远控共用的推流日志解析 `CaptureLog`、推流表 `CaptureStreams` 与自检条目 `CaptureCheck`（`Remote/`）、屏幕调度（见下）、屏幕适配 `ScreenFit`、可调分辨率 `ScreenResolution`、机型库 `DeviceCatalog`、字号分档 `ZoomSteps`、手势层（各家整理的端口 `TouchNormalizer`、分派 `TouchPipeline`、共用翻译 `TouchTranslator`，`Touch/`）、截图 `Screenshots`、还原记录、配置、日志、启动参数、更新包格式。系统能力抽象为协议，测试中使用假实现 |
-| `RustDeskSnugSystem` | 系统层：`CGVirtualDisplay` 建屏与撤屏、辅助进程切换分辨率档位、设主屏与还原排列 `DisplayArrangementService`、辅助功能接口移动窗口、按进程发送字号快捷键、手势事件监听 `TouchTap`、ScreenCaptureKit 截图、盯推流日志 `CaptureLogWatcher`、远控自检的取证工具 `RemoteCheckTools` |
-| `RemoteRustDesk`、`RemoteRustDeskSystem` | RustDesk 适配器。通过原版 IPC 查询已授权的入站桌面连接数，核验会话进程的捕获日志以识别显示器，提供兼容自检与诊断 |
-| `RemoteUU`、`RemoteUUSystem` | UU远程 的适配器：纯逻辑一个目标、调系统一个目标（见「远控适配层」） |
-| `RemoteCrossDesk`、`RemoteCrossDeskSystem` | CrossDesk 的适配器：按「共享桌面」电源断言判在场、手势整理（绝对鼠标的方言）、跟读日志推算各格推的屏（它只在启动时认屏）、兼容自检与诊断命令 |
-| `RemoteAskLink`、`RemoteAskLinkSystem` | 连连控的适配器：浮窗加推流两路判在场、按连上时列出的屏推算这次连接选不到哪几块（它每次连接时认屏）、兼容自检与诊断命令；手势直通 |
-| `rustdesk-snug` | 应用层：登记远控 `Remotes`、AppController、应用内更新 `Updater`、触摸模式屏上的 App 资源库（`Screens/`）、指示条与截图裁剪、设置（屏幕、触控、通用三页）、添加屏幕与屏幕详情、关于、桌面模式的 App 资源库（`Desktop/`）、欢迎页、菜单栏 |
+| `RustDeskSnugCore` | 会话、屏幕调度、分辨率、手势、截图状态、窗口还原记录、配置与更新包格式 |
+| `RustDeskSnugSystem` | macOS 建屏撤屏、显示器配置、辅助功能、窗口与输入事件、截图 |
+| `RemoteRustDesk` | RustDesk 会话和捕获信号的映射、兼容自检的纯逻辑 |
+| `RemoteRustDeskSystem` | 核验 RustDesk 进程，读取本机 IPC 和捕获日志 |
+| `RustDeskSnug` | 设置、App 资源库、触摸模式和桌面模式界面、应用内更新 |
 
-发布工具 `RustDeskSnugRelease` 只依赖 `RustDeskSnugCore`，由 `rustdesk-snug release` 调用。
-
-测试目标与代码目标对应。`RustDeskSnugCoreTests` 测共用逻辑，包含手势翻译的黄金母本。`RemoteRustDeskTests` 覆盖 IPC 消息、会话状态和捕获日志回放。`RemoteUUTests`、`RemoteCrossDeskTests` 和 `RemoteAskLinkTests` 测各自的信号、手势整理和自检。`RemoteContractTests` 用同一套契约核对四家适配器。
-
-### 远控适配层
-
-核心不认识任何一家远控。每家远控一个适配器，实现 `RustDeskSnugCore/Remote/RemoteAdapter` 的端口：身份（日志名、界面名、自家 App、注入事件的进程），每拍交一份中性的观测（在不在场、控制端、推流屏、信号快照）。连接判定、会话、归属、建屏、手势翻译都在核心，各家共用。
-
-```
-RustDeskSnugSystem      → RustDeskSnugCore
-RemoteUU        → RustDeskSnugCore                         纯逻辑：信号怎么认、怎么算在场（只 import Foundation、RustDeskSnugCore）
-RemoteUUSystem  → RemoteUU, RustDeskSnugSystem, RustDeskSnugCore   调系统：实现 RemoteAdapter、诊断命令
-rustdesk-snug      → RustDeskSnugCore, RustDeskSnugSystem, RemoteRustDeskSystem, RemoteUUSystem, RemoteCrossDeskSystem, RemoteAskLinkSystem
-RemoteContractTests → RustDeskSnugCore, RemoteRustDesk, RemoteUU, RemoteCrossDesk, RemoteAskLink
-```
-
-`RustDeskSnug/App/Remotes.swift` 是唯一登记处：`AppController` 的适配器列表、资源库的排除名单、手势接管的进程、诊断命令都从这里取。`rustdesk-snug dev check` 先查边界：核心、系统层、核心测试的代码行不出现任何一家远控的名字，只有登记处 import 适配器，适配器的纯逻辑只依赖 RustDeskSnugCore，测试目标与 `Tests/` 目录一一对应，`Sources/Remotes` 下每家都有三个目标、登记和契约驱动（条目见 [接入新的远控](remotes/README.md#防回潮)）。接一家新的远控见 [接入新的远控](remotes/README.md)。
+`RustDeskSnug/App/Remotes.swift` 接入 RustDesk 适配器。`RustDeskSnugRelease` 和应用共用 `RustDeskSnugCore` 的更新包实现。`RustDeskSnugCoreTests` 覆盖核心逻辑，`RemoteRustDeskTests` 覆盖 IPC、会话与捕获日志回放，`RemoteContractTests` 覆盖适配器承诺的行为。
 
 `RustDeskSnugCore` 的目录依赖单向：`Model`（屏的身份 `ScreenID`、设备的类别和数值等纯值类型）← `Config`、`Persistence` ← `Screens`。配置怎么翻成屏的身份和比例只在 `ScreenPlan` 写一处。
 
@@ -190,9 +172,9 @@ RUSTDESK_SNUG_WRITE_TOKENS=1 swift test --filter DesignTokensTests
 
 | 参数 | 作用 |
 | :--- | :--- |
-| `--render-<界面> <目录>` | 将界面渲染为 PNG：`settings` / `welcome` / `about` / `legacy` / `menu` / `screens` / `library` / `update`（不启动监控，不改动屏幕）。`screens` 是触摸模式屏上的面板，覆盖手机竖横、平板竖横；`library` 是桌面模式的 App 资源库浮层和小竖条 |
+| `--render-<界面> <目录>` | 将界面渲染为 PNG：`settings` / `welcome` / `about` / `menu` / `screens` / `library` / `update`（不启动监控，不改动屏幕）。`screens` 是触摸模式屏上的面板，覆盖手机竖横、平板竖横；`library` 是桌面模式的 App 资源库浮层和小竖条 |
 | `--preview-screens` | 正常启动，但不等待连接即创建屏幕列表中开着的屏，无需控制端即可查看屏上的列表（**会真实创建屏幕**；设了主屏的同样会设） |
-| `--dump-remote <远控>` | 打印从这家远控读取到的原始信号与当前屏幕；UU远程（`uu`）是界面里的文字、表格与行、认出的控制端 |
+| `--dump-remote rustdesk` | 打印 RustDesk 的本机授权会话计数、捕获屏与在线显示器 |
 | `--check-remote <远控> [小时]` | 远控兼容自检（`rustdesk-snug dev remote-check` 调用）：输出报告，有问题时以非零状态退出；回看默认 4 小时，最多 72 |
 | `--probe-screens <规格…>` | 实测用（多屏的 V1～V12，结论见记忆 project-multi-screen）：每份规格建一块实验屏，打印各档模式与 2 倍是否可用，按 Ctrl-C 撤屏并还原排布。规格是逗号分隔的 `键=值`：`modes=宽x高+…`（必填）、`name`、`serial`（默认用 999000001 起的实验身份）、`cap=像素宽x像素高`、`pattern=on\|off`（校准图）、`main=on`（设为主屏，最多一块）。**会真实创建屏幕**，测试时随测随撤，免得指针跑到看不见的屏上 |
 | `--set-mode <屏幕编号> <宽> <高>` | 辅助进程模式：将一块 rustdesk-snug 的屏切换至该档的 2 倍模式后立即退出（供主程序内部调用；高由主程序按型号的比例算好传入） |

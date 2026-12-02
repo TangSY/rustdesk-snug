@@ -52,8 +52,6 @@ final class AppState {
     var loginItemIssue: LoginItemIssue?
     /// 上一次改设置没能写进 config.json
     var configSaveFailed = false
-    /// 旧版「UU远程伴侣」正在运行
-    var legacyAppRunning = false
     /// 正在退出收尾
     var quitting = false
     /// 应用内更新：查到了什么、进行到哪（Updater 写）
@@ -98,7 +96,7 @@ final class AppState {
         return clickSource
     }
 
-    /// 界面上提到远控时的名字：这次远程的那家；不在远程时是登记的全部（「UU远程、CrossDesk」），哪家都能用
+    /// 已建立会话时显示当前适配器名称。
     var remoteNames: String { remoteName ?? remotes.map(\.displayName).joined(separator: "、") }
 
     /// 连上时先推主屏的远控（界面上的名字）：设为主屏的那块，用它们时每次连接即进入
@@ -154,7 +152,6 @@ protocol AppIntents: AnyObject, Sendable {
     /// 开机启动待允许：直接打开系统设置的「登录项」
     func openLoginItemsSettings()
     func markWelcomed()
-    func quitLegacyApp()
     /// 不等重连窗口，立即结束本次远程（断开后的重连等待期里才有意义，issue #29）
     func endSessionNow()
     func quit()

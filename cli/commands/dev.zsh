@@ -9,7 +9,7 @@ rustdesk-snug dev：开发
   install                      打 App，装进「应用程序」并打开（先正常退出正在跑的 rustdesk-snug，窗口会先放回原处）
   remote-check <远控> [小时]   远控兼容自检（只读）：核对 rustdesk-snug 依赖这家远控的几处，回看最近几小时（默认 4）的日志；
                                名字写错时列出登记的几家
-  lab <命令>                   实验台：安卓模拟器当控制端、录被控 Mac 的信号、调远控的 MCP（rustdesk-snug dev lab 列出命令）
+  lab <命令>                   RustDesk 实验台：安卓模拟器当控制端，录制被控 Mac 的信号
 USAGE
 }
 

@@ -332,7 +332,7 @@
       <li>「这个窗口归谁」没有一处统一的说法：每块屏的放着、挪过去，现算的有主，见过、足迹、known、留下的账，各管一段（问题 2、4、5、6）。</li>
     </ol>
   </div>
-  <div class="fact"><b>讨论时用得上的事实</b>　Snug 已经知道远端此刻在看哪块屏：<code>RemoteObservation.streamedDisplay</code> → <code>AppState.watchedScreen</code>。UU、连连控报得出，CrossDesk 报不出（nil，当作「在看」）。UU 切屏、换手时推流有 0.5～0.7 秒空档。</div>
+  <div class="fact"><b>讨论时用得上的事实</b>　Snug 已经知道远端此刻在看哪块屏：<code>RemoteObservation.streamedDisplay</code> → <code>AppState.watchedScreen</code>。RustDesk 的捕获证据不足时，当前屏幕保持未知。</div>
 
   <h2>上次那两个提议放进来会怎样</h2>
   <div class="two">
@@ -348,7 +348,7 @@
     <div class="card">
       <h3>提议二：同一个 App 在两块屏上，给远端在看的那块</h3>
       <ul>
-        <li>CrossDesk 报不出在看哪块：得留一套退路（按屏序或不跟），同一个功能两种行为</li>
+        <li>RustDesk 捕获屏未知时，只能等待恢复屏幕证据</li>
         <li>切屏、换手的 0.5～0.7 秒空档里开出的窗口，归谁说不准</li>
         <li>远端看的那块没放这个 App（比如在看 Mac 原屏）：跟不跟、跟到哪，还要再定一条规矩</li>
         <li>能解决问题 1、3，但只在报得出在看哪块的远控上成立</li>
@@ -441,7 +441,7 @@
     <li><span class="n">2</span><div>F 换了，而且上一拍 F 还没露出来<em>新开的、收起来又拿出来的都算</em></div><div class="exit">本来就露着、只是被点了一下的：不动</div></li>
     <li><span class="n">3</span><div>F 和上一拍的焦点窗口 P 是同一个 App</div><div class="exit">不是：不动（跨 App 待拍板）</div></li>
     <li><span class="n">4</span><div>P 在某块 Snug 屏 S 上</div><div class="exit">P 在 Mac 原屏：不动，人在那边</div></li>
-    <li><span class="n">5</span><div>远端在看的就是 S</div><div class="exit">报得出的远控才核（UU、连连控）；CrossDesk 报不出，跳过这步</div></li>
+    <li><span class="n">5</span><div>远端在看的就是 S</div><div class="exit">通过 RustDesk 捕获信号核对，缺少证据时保持未知</div></li>
     <li><span class="n">6</span><div>S 闲着，没露着资源库</div><div class="exit">否则不动：用户在干别的</div></li>
     <li><span class="n">7</span><div>F 不在别的 Snug 屏上</div><div class="exit">在：不动，归那块屏</div></li>
     <li class="go"><span class="n">8</span><div>摆到 S 上，F 记下打开者 P（P 自己有打开者就接成一串）</div><div class="exit t">触屏：P 放回原位，F 铺满 · 电脑屏：F 挪过来，P 不动 · 辅助功能够不着（App 卡住）：记成待摆，几秒内再试</div></li>
@@ -467,7 +467,7 @@
 
   <h2>七个问题各怎么落</h2>
   <ol class="issues fix">
-    <li><span class="pill">1</span><div><b>不知道远端在看哪块屏</b>看打开者在哪：用户是在打开者里点的，人就在那块屏上；报得出在看哪块的远控再核一次。<div class="ev"><b>残留</b>：App 不经用户点击自己弹窗、远端又刚切走没点任何东西时，只能靠第 5 步核；CrossDesk 核不了。</div></div></li>
+    <li><span class="pill">1</span><div><b>不知道远端在看哪块屏</b>看打开者在哪：用户是在打开者里点的，人就在那块屏上；报得出在看哪块的远控再核一次。<div class="ev"><b>残留</b>：App 不经用户点击自己弹窗、远端又刚切走没点任何东西时，只能靠第 5 步核，需要捕获屏证据。</div></div></li>
     <li><span class="pill">2</span><div><b>「有主」只认 Snug 放的</b>不再靠「有主」挡：只有焦点从 S 上的窗口换走，才会往 S 搬；新窗口已经在别的 Snug 屏上就不动。<div class="ev"><b>残留</b>：无。</div></div></li>
     <li><span class="pill">3</span><div><b>两块触屏按屏序抢</b>打开者只在一块屏上，没有抢。<div class="ev"><b>残留</b>：无。</div></div></li>
     <li><span class="pill">4</span><div><b>别的桌面空间的窗口换回来被当成新开的</b>不再记「见过」；只认焦点换过去的那一个。<div class="ev"><b>残留</b>：系统切桌面空间时顺带把焦点给了那个窗口，仍会误跟。待验证。</div></div></li>

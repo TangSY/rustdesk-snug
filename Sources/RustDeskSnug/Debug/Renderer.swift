@@ -76,7 +76,6 @@ final class RenderStub: AppIntents, TouchIntents, Navigation {
     func setLaunchAtLogin(_ on: Bool) {}
     func openLoginItemsSettings() {}
     func markWelcomed() {}
-    func quitLegacyApp() {}
     func endSessionNow() {}
     func quit() {}
     func checkForUpdates() {}

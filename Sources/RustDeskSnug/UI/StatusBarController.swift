@@ -44,7 +44,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(status())
         // 断开了还在等重连的 15 秒里给个出口，不用干等（issue #29）
         if state.connection == .reconnecting { menu.addItem(action("立即结束本次远程", #selector(endSessionNow), symbol: "xmark.circle")) }
-        if state.legacyAppRunning { menu.addItem(action("退出旧版 UU远程伴侣", #selector(quitLegacy), symbol: "xmark.circle")) }
         // 主屏常驻、本机看不到时，菜单栏是回到 Mac 前最好找的出口
         if state.config.mainScreen != nil { menu.addItem(action("取消设为主屏", #selector(cancelMain), symbol: "menubar.rectangle")) }
         menu.addItem(.separator())
@@ -74,7 +73,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         return it
     }
 
-    @objc private func quitLegacy() { intents.quitLegacyApp() }
     @objc private func cancelMain() { intents.setMainScreen(nil) }
     @objc private func endSessionNow() { intents.endSessionNow() }
     @objc private func openSettings() { navigation.openSettings(on: clickedScreen?.displayID) }

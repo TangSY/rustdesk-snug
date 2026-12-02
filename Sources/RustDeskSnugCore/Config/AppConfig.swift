@@ -18,7 +18,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var zoomSteps = ZoomSteps()
     /// 是否已看过首次启动的欢迎页
     public var welcomed = false
-    /// 从哪检查和下载更新。UU远程 的用户基本在国内，默认腾讯云
+    /// 从哪检查和下载更新。远控客户端 的用户基本在国内，默认腾讯云
     public var updateSource = UpdateSource.tencent
     /// 上次运行的版本：和这次不一样说明刚换了版本，启动时弹「关于 rustdesk-snug」
     public var lastVersion: Version?
@@ -39,7 +39,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         case limitReached
     }
 
-    /// 转向时在 UU 中选另一块屏。已有同型号同方向的屏就复用，优先选开着的。
+    /// 转向时在 远控客户端中选另一块屏。已有同型号同方向的屏就复用，优先选开着的。
     public func otherOrientation(for screen: ScreenConfig) -> OtherOrientation? {
         guard screen.device.kind.isTouch else { return nil }
         let direction: Orientation = screen.orientation == .portrait ? .landscape : .portrait

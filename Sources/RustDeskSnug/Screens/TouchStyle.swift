@@ -17,7 +17,7 @@ extension EnvironmentValues {
 }
 
 extension DeviceKind {
-    /// 屏右上角要让开多少：iPad 上 UU远程 的圆形菜单按钮压着右上角约 45 点（V6）；手机、电脑上那里没有 UU 的东西
+    /// 平板上预留客户端悬浮工具栏的操作空间。
     var topTrailingClear: CGFloat {
         switch self {
         case .tablet: TouchTokens.Layout.tabletTopRightClear

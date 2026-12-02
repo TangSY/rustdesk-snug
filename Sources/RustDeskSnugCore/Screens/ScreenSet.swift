@@ -34,7 +34,7 @@ public final class ScreenSet {
         didSet { if states != oldValue { onChange?() } }
     }
     public var onChange: (() -> Void)?
-    /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定（屏幕一变，远控的信号会抖一下，UU 实测）
+    /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定
     public var onTopologyChange: (() -> Void)?
     /// 放在 rustdesk-snug 屏上的窗口：加屏、撤屏后放回别的窗口时跳过它们（由 DeskSet 给，ScreenSet 不认 Desk）
     var placedWindows: () -> Set<WindowKey> = { [] }
@@ -53,7 +53,7 @@ public final class ScreenSet {
     /// 设成主屏的那块屏，和设主屏后全局坐标整体平移了多少：主屏的原点总在 (0,0)，设主屏时别的屏连同窗口一起平移，
     /// 此刻的坐标加上它就是没设主屏时的坐标（见 homeFrame）。设回、或那块屏撤掉（系统随之摆回）时归零
     private var claimed: (display: DisplayID, shift: CGVector)?
-    /// 要的屏，按屏幕列表的顺序（建屏按这个顺序，UU 也按建屏顺序列出）
+    /// 要的屏，按屏幕列表的顺序
     private var wishes: [ScreenWish] = []
     private var live: [ScreenID: (display: DisplayID, bornAt: TimeInterval)] = [:]
     private var failures: [ScreenID: Int] = [:]
@@ -64,7 +64,7 @@ public final class ScreenSet {
     /// 远程在不在进行（会话层的结论，含断开后等重连的那段）：这期间别的屏可能处在远程用的临时模式
     private var remote = false
     /// 远程中撤过屏：那时别的屏可能正处在远程用的临时模式，系统套用时连永久配置一起写了。
-    /// 远程结束（UU 已经还原）、只剩常驻的屏（设为主屏的那块）、屏都醒着时，把别的屏此刻的模式写进永久配置：
+    /// 远程结束、只剩常驻的屏（设为主屏的那块）、屏都醒着时，把别的屏此刻的模式写进永久配置：
     /// 系统按「这组屏幕」记模式，被写坏的正是留下的这一组
     private var persistOwed = false
 
@@ -148,7 +148,7 @@ public final class ScreenSet {
             }
         }
 
-        // 远程结束后撤屏（UU 已经还原），撤屏前的样子就是用户自己的设置：系统套用旧模式时也写进了永久配置，
+        // 远程结束后撤屏，撤屏前的样子就是用户自己的设置：系统套用旧模式时也写进了永久配置，
         // 只设回本次登录，磁盘上那组屏幕记的还是旧模式（实测），所以连永久配置一起写回。
         // 加屏、远程中撤屏，之前可能是远程用的临时模式：只设回本次登录，远程结束后再写永久配置
         if !retire.isEmpty, remote { persistOwed = true }

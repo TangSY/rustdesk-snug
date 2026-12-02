@@ -1,4 +1,4 @@
-// rustdesk-snug：用手机通过 UU远程 用 Mac 时，窗口铺满手机、字够大、手势顺手。
+// rustdesk-snug：通过 RustDesk 远程操作 Mac 时，窗口铺满手机、字够大、手势顺手。
 // 这里只负责按启动模式组装；各模式见 LaunchMode（RustDeskSnugCore）
 import AppKit
 import RustDeskSnugCore

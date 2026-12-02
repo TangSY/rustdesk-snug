@@ -1,5 +1,5 @@
 // 桌面模式的屏上 rustdesk-snug 自己的东西：每块就绪的桌面模式的屏一份 App 资源库（左边缘的小竖条，点开贴在旁边的浮层，见 DesktopLibrary）。
-// 只在有人用 rustdesk-snug 的屏时有（远程中、等重连、预览自测）：没人远程时这些屏和原版 UU 一样，什么都不多。
+// 只在有人用 rustdesk-snug 的屏时有（远程中、等重连、预览自测）：闲置时不显示这些悬浮入口。
 // 和触摸模式的面板（ScreenPanels）平级、互不依赖；对外只经 DesktopIntents 动窗口，读 AppState 和 AppCatalog
 import AppKit
 import RustDeskSnugCore

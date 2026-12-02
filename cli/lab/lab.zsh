@@ -1,4 +1,4 @@
-# rustdesk-snug dev lab：适配远控用的实验台（雏形）。拿安卓模拟器当控制端、录被控 Mac 这边的信号、调远控的 MCP。
+# rustdesk-snug dev lab：使用安卓模拟器连接 RustDesk，记录被控 Mac 的显示器、窗口和输入事件。
 # 用法和探测到的结论见 cli/lab/README.md。产物在 .rustdesk-snug/lab，安卓 SDK 在 .rustdesk-snug/android-sdk（都不进 git）。
 # 小工具（tools/ 下）按需编译：源文件比可执行文件新才重编
 
@@ -12,7 +12,7 @@ typeset -gr CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlineto
 
 lab_usage() {
   cat <<'USAGE'
-rustdesk-snug dev lab：实验台（用法和各家远控探测到的结论见 cli/lab/README.md）
+rustdesk-snug dev lab：RustDesk 实验台（见 cli/lab/README.md）
 
   emu setup                    下载命令行工具、模拟器、Android 15 arm64 镜像，建 AVD rustdesk-snug-controller（一次性）
   emu boot [--window] [--software] | stop   开机（默认无窗口，切到 adb root）/ 关机
@@ -25,7 +25,6 @@ rustdesk-snug dev lab：实验台（用法和各家远控探测到的结论见 c
   rec mark <名> <文字>         打时间戳记号，事后对时间线
   rec stop <名>                停止录制，列出录到的文件
   events …、screens …          单独录注入的鼠标事件、列显示器和窗口
-  mcp <工具> ['{参数}'] …      在同一个桥进程里按顺序调远控的 MCP（默认连连控，LAB_MCP 换命令）
 USAGE
 }
 
@@ -116,13 +115,12 @@ lab_rec() {
   local dir=$LAB/rec/$name
   case $sub in
     start)
-      local exe=${3:?要给进程的可执行文件名，比如 AskLink}
-      # 只认不带参数启动的那个：同名的还有带参数的辅助进程（比如连连控的 MCP 桥 AskLink --mcp）
+      local exe=${3:?要给进程的可执行文件名，比如 rustdesk}
+      # 这里只录桌面应用进程，带参数启动的辅助进程可单独按 PID 录制。
       local pid=$(ps -axo pid=,args= | awk -v exe="/$exe" '{ if (NF == 2 && substr($2, length($2) - length(exe) + 1) == exe) { print $1; exit } }')
       [[ -n $pid ]] || die "$exe 没在运行"
       rm -rf $dir && mkdir -p $dir && print $pid > $dir/pid && touch $dir/run
       local key terms=()
-      # 前四类和正式解析的 CaptureLogParser.keywords（RustDeskSnugCore/Remote/CaptureLog.swift）一致，另多录建过滤器、建流两类
       for key in "SCDisplay initWithDict:" "CaptureWithCompletionHandler:]" "addStreamOutput:type:" "SCStream dealloc]" "SCContentFilter initWith" "SCStream initWithFilter"; do
         terms+=("eventMessage CONTAINS \"$key\"")
       done
@@ -149,7 +147,6 @@ lab_main() {
     rec) shift; lab_rec "$@" ;;
     events) shift; tool events "$@" ;;
     screens) shift; tool screens "$@" ;;
-    mcp) shift; python3 -I $LAB_TOOLS/mcp.py "$@" ;;
     help|-h|--help) lab_usage ;;
     *) lab_usage >&2; die "不认识的命令：rustdesk-snug dev lab $1" ;;
   esac

@@ -10,7 +10,7 @@
 
 Display and input enhancements for remote Macs<br>A dedicated screen for every device · Touch and desktop modes · App Library
 
-<p>Works with<br><a href="https://github.com/rustdesk/rustdesk"><b>RustDesk</b></a>&emsp;&emsp;<a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU Remote</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a></p>
+<p>Connect with stock RustDesk<br><a href="https://github.com/rustdesk/rustdesk"><b>RustDesk</b></a></p>
 
 [Project repository](https://github.com/TangSY/rustdesk-snug) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -25,7 +25,6 @@ Display and input enhancements for remote Macs<br>A dedicated screen for every d
 <br>
 
 <img src="https://dl.zephyrxiang.com/snug/media/hero-architecture.e4ceb0af.png" width="92%" alt="Diagram: rustdesk-snug creates a screen on the Mac for each phone, tablet, and computer, delivered through a remote desktop app to fill each device">
-<p><sub>▶ <a href="https://dl.zephyrxiang.com/snug/media/phone-demo.a97e46d1.mp4">Watch the HD demo video</a></sub></p>
 
 </div>
 
@@ -35,48 +34,20 @@ Display and input enhancements for remote Macs<br>A dedicated screen for every d
 | :--- | :--- |
 | **2026‑12‑02** | **New RustDesk support**. A connection from the original [RustDesk](https://github.com/rustdesk/rustdesk) client can create a virtual screen on the Mac. Switch to it to use the App Library, window switching, and screenshot cropping. See the [RustDesk guide](docs/remotes/rustdesk.md) for touch and scrolling controls. |
 | **2026‑12‑02** | ✨ **Touch and desktop modes**: each screen can use touch or desktop mode, independent of the device; desktop mode suits an iPad with a Magic Keyboard or a phone with a keyboard and mouse, filling the screen with no black bars and arranging multiple windows freely; see [Two Modes](#modes). |
-| **2026‑11‑30** | 🆕 **New: AskLink**: [AskLink](https://www.asklink.com) (连连控) is now supported, with the same screens and App Library as UU Remote. AskLink uses a one-finger drag to pan its view, so scrolling becomes hold, then drag; see [Native Gestures](#native-gestures). First-time setup: [Quick Start](#quick-start). |
-| **2026‑11‑23** | 🆕 **New: CrossDesk**: [CrossDesk](https://github.com/kunkundi/crossdesk), a free and open-source remote desktop app, is now supported, with the same screens, native gestures, and App Library as UU Remote. First-time setup: [Quick Start](#quick-start). |
-| **2026‑11‑18** | 💎 **For UU Remote VIP members**: from December 1, 2026, UU Remote moves multi-display and virtual display features to VIP. rustdesk-snug is built on virtual displays; if you happen to be a UU Remote VIP member, give it a try. |
-| **2026‑11‑18** | 🤝 **Our position**: rustdesk-snug is an independent community project with no commercial ties to UU Remote. Whether to subscribe is a decision about UU Remote itself; there is no need to subscribe just for rustdesk-snug. The remote desktop integration is a swappable adapter layer, so pull requests adding other apps are welcome, as are forks (see [Development](#development)). |
-
-> Continued from [aoyamashou/UUyc-companion](https://github.com/aoyamashou/UUyc-companion) (UU Remote Companion by AoyamaShou, MIT License), with the original copyright notices and commit history fully preserved. Redesigned around the phone screen in 2.0; extended to tablets and computers in 2.6; touch or desktop mode selectable per screen from 2.12.
 
 <h1 id="download">📥 Download</h1>
 
-When a release is available, download `rustdesk-snug-<version>.dmg` from the [project releases](https://github.com/TangSY/rustdesk-snug/releases). You can also [install from source](#development). Install rustdesk-snug on the Mac being controlled. The controlling device uses the corresponding remote desktop client.
-
-<details>
-<summary>Migrating from UU Remote Companion</summary>
-
-The two apps conflict when running together; rustdesk-snug prompts to quit the old app at launch. If its watchdog helper was enabled, also run:
-
-```bash
-launchctl bootout gui/$(id -u)/com.corndog.uudisplay.watchdog-agent
-rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
-```
-
-</details>
+Download the macOS DMG from the [project releases](https://github.com/TangSY/rustdesk-snug/releases) when available, or [install from source](#development). Install rustdesk-snug on the Mac being controlled and use stock RustDesk on the controlling device.
 
 <br>
 
 <h1 id="quick-start">🚀 Quick Start</h1>
 
-Follow the column for your remote desktop app; after the first setup, connect as usual.
-
-| Step | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU Remote | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink | RustDesk |
-| :--- | :--- | :--- | :--- | :--- |
-| 1. Remote app | Install [UU Remote](https://uuyc.163.com/) on the Mac and the phone | Install [CrossDesk](https://github.com/kunkundi/crossdesk) on the Mac and the phone | Install [AskLink](https://www.asklink.com) on the Mac and the phone | Install stock [RustDesk](https://github.com/rustdesk/rustdesk) on the Mac and the phone |
-| 2. rustdesk-snug | Install and open rustdesk-snug on the Mac; grant the Accessibility permission as the welcome window guides (renamed in macOS 27) | Same | Same | Same |
-| 3. Screens | Nothing to do; created on connection | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online; then quit and reopen CrossDesk on the Mac | Turn on 「提前准备虚拟屏」 (Prepare virtual screens in advance) on the Screens page of Settings, which brings the screens online | Enable the default phone screen. It appears after the connection is authorized |
-| 4. Phone | Nothing to do | Set the mouse mode to absolute (relative by default) | After each connection, set the input mode to touch (cursor by default) | Select Touch mode after connecting. See [touch and scrolling settings](docs/remotes/rustdesk.md#本机验证) |
-| 5. Connect | Connect to the Mac and choose "rustdesk-snug 手机屏" in the screen list | Connect to the Mac and choose "rustdesk-snug 手机屏" from the displays in the floating menu | Connect to the Mac, switch displays in the control panel, and choose the last one (the list shows no screen names) | Once connected and authorized, open the display picker in the bottom toolbar and choose the new phone screen |
-| 6. Use | The phone screen shows the App Library; tap an app or window to fill the screen | Same | Same; scroll by holding for about half a second, then dragging; see [Native Gestures](#native-gestures) | Tap a window in the App Library to fill the screen |
+Install stock RustDesk on the Mac and the controlling device. Install rustdesk-snug on the Mac, grant Accessibility permission, and enable the phone screen in Settings. After authorizing the connection, select the new display in the RustDesk toolbar and open a window from the App Library.
 
 - **Tablet, computer, or landscape phone**: add the screen on the Screens page of Settings first, then choose it after connecting
 - **Keyboard and mouse**: switch the screen to desktop mode; see [Two Modes](#modes)
 - **Picture quality**: set the remote app's picture quality to the highest; if a tablet still looks soft, set the resolution to 「最清晰」 (Sharpest); see [Resolution](#resolution)
-- **CrossDesk and AskLink**: when to restart or reconnect, see [Known Limitations](docs/limitations.en.md)
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/welcome.17a77714.png" width="30%" alt="Welcome window: how it works and the Accessibility permission"> <img src="https://dl.zephyrxiang.com/snug/media/settings-general.c04ca618.png" width="30%" alt="The General page of Settings: launch at login, permissions, and software update"><br><sub>Welcome window · Settings: General</sub></p>
 
@@ -85,8 +56,6 @@ Follow the column for your remote desktop app; after the first setup, connect as
 <h1 id="screens">📐 A Dedicated Screen for Every Device</h1>
 
 Remote desktop apps scale the entire desktop to fit the controlling device: mismatched proportions leave black bars and shrink text and controls. rustdesk-snug adds a screen with matching proportions for each controlling device, sized per model; how the screen is operated depends on its [mode](#modes), independent of the device.
-
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/compare-uu-original.cf4158d1.png" width="36%" alt="UU Remote alone: the whole desktop shrunk onto the phone"> <img src="https://dl.zephyrxiang.com/snug/media/phone-claude-code.93e21d9d.png" width="36%" alt="rustdesk-snug: the window fills the screen with larger text"><br><sub>Same content · Left: UU Remote alone · Right: rustdesk-snug</sub></p>
 
 | Screen | Proportions and size | Default mode |
 | :--- | :--- | :--- |
@@ -108,8 +77,6 @@ Up to 4 screens, each switched on or off independently; screens switched off are
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-add-screen.f8d1c63d.png" width="46%" alt="Add Screen: device, orientation, model, and name"> <img src="https://dl.zephyrxiang.com/snug/media/phone-models.5507b361.png" width="30%" alt="Model page: the current model, a custom aspect ratio, and models by brand"><br><sub>Left: Add Screen · Right: models listed by brand, with custom aspect ratios</sub></p>
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-screens-remote.2478d370.png" width="43%" alt="The Screens page of rustdesk-snug's settings during a session: the screen list and Set as main display"> <img src="https://dl.zephyrxiang.com/snug/media/uu-screen-list.a161e201.png" width="46%" alt="UU Remote's screen menu listing four rustdesk-snug screens"><br><sub>Left: the screen list in rustdesk-snug's settings · Right: the screen list in UU Remote during a session</sub></p>
-
 > Mac mini and Mac Studio without a display: rustdesk-snug's screen replaces the system's default screen, providing a full desktop at the controlling device's resolution.
 
 ### Resolution
@@ -124,7 +91,7 @@ Phone and tablet screens default to a width sized for mobile text; to fit more o
 
 ### Set as Main Display
 
-Optional, off by default; at the bottom of the Screens page in Settings. The chosen screen stays in place as the Mac's main display, and UU Remote and AskLink land on it with every connection, along with the menu bar, the Dock, and the windows from the original main display.
+Optional and off by default. The selected screen stays online as the Mac's main display and receives the menu bar, Dock, and windows from the original display. If RustDesk restores a previous display selection, switch displays in its toolbar.
 
 - **Trade-offs**: the Dock, new windows, system alerts, and the lock-screen login prompt all appear on this screen, invisible at the Mac itself; when the Mac locks during a session, it can be unlocked from the controlling device. Intended for Macs without a display or used mainly remotely
 - **Turning it off**: 「不改」 (No change) in Settings, 「取消设为主屏」 (Cancel Main Display) in the menu bar, or 「取消主屏」 (Cancel Main) in this screen's Screen Settings; turn it off before working at the Mac again
@@ -194,19 +161,9 @@ The selected window fills the entire screen; choosing another returns the previo
 
 ### Native Gestures
 
-Remote desktop mobile clients mostly follow trackpad gesture conventions; on touch-mode screens, rustdesk-snug remaps them to touchscreen conventions, leaving the Mac's own trackpad and mouse unaffected.
+Enable Gestures in rustdesk-snug and select Touch mode in RustDesk. Swipe with one finger to scroll the App Library and device list with momentum. Mac apps use RustDesk mouse dragging and long-press right-click.
 
-| Touch | UU Remote alone | rustdesk-snug · UU Remote, CrossDesk | rustdesk-snug · AskLink | rustdesk-snug · RustDesk |
-| :--- | :--- | :--- | :--- | :--- |
-| One-finger swipe | Mouse drag, prone to accidental text selection | Scrolling, with momentum | Unavailable: AskLink uses it to pan its view | Momentum scrolling in rustdesk-snug lists. Mouse drag in Mac apps |
-| Long-press, then drag | Mouse drag | Text selection | Scrolling, with momentum | The client omits drag movements after a long press when connected to a Mac |
-| Long-press, then release | Regular click | Context menu | Context menu (hold for about 1 second) | Right-click as soon as the long-press threshold is reached |
-
-- **RustDesk** supports one-finger scrolling in rustdesk-snug lists with Touch mode and rustdesk-snug gestures enabled. If the phone intercepts three-finger gestures, switch to Mouse mode, enable the virtual mouse, and use its up and down scroll arrows inside Mac apps.
-
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-demo.2cee4e81.webp" width="30%" alt="Live demo: opening a window, typing commands on the pop-up keyboard, resuming a session, one-finger scrolling, returning to the list"> <img src="https://dl.zephyrxiang.com/snug/media/phone-context-menu.997dd70f.png" width="30%" alt="Long-press context menu"><br><sub>One-finger scrolling · Long-press context menu</sub></p>
-
-Required phone settings: absolute mouse mode in CrossDesk, touch input mode in AskLink; see [Quick Start](#quick-start).
+If the phone intercepts three-finger gestures, switch to Mouse mode, enable the virtual mouse, and use its up and down scroll arrows in Mac apps.
 
 ### Text Enlargement
 
@@ -234,10 +191,6 @@ Fills the controlling device's screen, removing the black bars above, below, or 
 
 Remote desktop apps shrink the whole desktop onto the controlling device, leaving black bars and shrinking text along with it. rustdesk-snug sizes the screen to the controlling device and renders it at 2x HiDPI: the picture fills the screen with no black bars, and text is enlarged without losing sharpness. For computers, the screen matches the controlling device's resolution; the notch area on MacBooks is left clear, pixel for pixel, with text at native size.
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/macbook-uu-original.4c593493.png" width="46%" alt="UU Remote alone on a MacBook Air: the 4K display with black bars above and below, and smaller text"> <img src="https://dl.zephyrxiang.com/snug/media/macbook-snug.32bf15ab.png" width="46%" alt="rustdesk-snug in desktop mode on a MacBook Air: the same window fills the screen, with text at native size"><br><sub>Same window · Left: UU Remote alone · Right: rustdesk-snug in desktop mode</sub></p>
-
-> Black-bar removal for computers originates from Snug's predecessor, [UUyc-companion](https://github.com/aoyamashou/UUyc-companion) (UU Remote Companion by AoyamaShou). Snug carries it forward as an added screen: existing displays remain as they are, and the main display is unchanged by default.
-
 ### App Library
 
 A slim tab on the screen's left edge, opened with a tap; for switching and moving windows in when the remote side cannot see other screens or drag windows across.
@@ -255,7 +208,6 @@ A slim tab on the screen's left edge, opened with a tap; for switching and movin
 | Approach | Limitation | rustdesk-snug |
 | :--- | :--- | :--- |
 | **Remote control in AI assistants** | E.g. Claude Remote Control and Codex in ChatGPT; limited to the vendor's own AI sessions | Any terminal or app; see [Full-Screen Windows](#full-screen-windows) |
-| **UU Remote's built-in terminal** | Runs in UU Remote's own tmux, separate from local terminals, unable to resume work in progress on the Mac | The Mac's existing terminal windows |
 | **Display emulators and virtual display tools** | One set of proportions, so black bars return with each device switch; no touch gestures or window management | A dedicated screen for every device; native gestures in touch mode, the App Library in both modes |
 
 <br>
@@ -273,7 +225,7 @@ A slim tab on the screen's left edge, opened with a tap; for switching and movin
 
 <h1 id="limits">🚧 Known Limitations</h1>
 
-Relies on undocumented macOS APIs and may break after a major macOS update. rustdesk-snug is an independent project. Updates to RustDesk, UU Remote, CrossDesk, or AskLink may affect some features. See [Known Limitations](docs/limitations.en.md) for display detection, gestures, and workarounds.
+rustdesk-snug uses undocumented macOS APIs and local RustDesk session and capture signals. Compatibility can change after system or client updates. See [Known Limitations](docs/limitations.en.md).
 
 <br>
 
@@ -300,11 +252,11 @@ rustdesk-snug
 ./rustdesk-snug self link           # add the rustdesk-snug command, usable from any directory (installs nothing, leaves shell config untouched)
 rustdesk-snug dev check             # gate: adapter boundaries and a CLI self-check, then build and run all tests
 rustdesk-snug dev install           # build, install, and launch
-rustdesk-snug dev remote-check uu   # compatibility check after a remote app updates
+rustdesk-snug dev remote-check rustdesk   # compatibility check after a remote app updates
 rustdesk-snug release ship          # release: gate → notarize → GitHub Release and China mirror → verify both
 ```
 
-- Three layers: `RustDeskSnugCore` (pure logic) → `RustDeskSnugSystem` (system interfaces) → `rustdesk-snug` (UI). The adapters for RustDesk, UU Remote, CrossDesk, and AskLink live in `Sources/Remotes`
+- The RustDesk session, capture, and input adapter lives in `Sources/Remotes/RustDesk`.
 - GitHub Actions can sign, notarize, and publish a release. See the [development guide](docs/development.md#自动构建与发布) (in Chinese) for the trigger requirements
 - All commands, the release process, launch arguments, and data locations: [Development guide](docs/development.md) (in Chinese)
 - Connection detection, window placement, and gesture translation: [How It Works](docs/how-it-works.md) (in Chinese)

@@ -5,7 +5,7 @@
 //   - 运行中：在跑的 App，窗口挂在各自的 App 下（见 TouchAppCard）。放着窗口时它的 App 单列在最上面「当前 App」，其余在「其他 App」
 //   - 全部：本机所有 App 的图标网格，按字典序，正在运行的下方有圆点
 // 横屏（手机横拿、平板横屏）两栏：高度只有五六百点，左边 App 列表（小标题、搜索、分段控件），右边选中 App 的窗口，不用上下来回翻。
-// 平板屏右上角约 45 点压着 UU 的圆形菜单按钮（V6），右上角的按钮往左让开（读环境值 topTrailingClear，盖在上面的各页同样）。
+// 右上角为客户端悬浮工具栏保留操作空间。
 // - 搜索：见 TouchSearchPage
 // - 屏幕设置：模式、型号、分辨率、取消主屏、退出此屏幕，见 TouchScreenPage；两种模式的对照、型号、分辨率从它进，
 //   见 TouchModesPage、TouchModelPage、TouchResolutionPage

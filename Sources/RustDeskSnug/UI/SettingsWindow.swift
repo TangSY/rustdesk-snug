@@ -253,10 +253,6 @@ private struct Issue: Identifiable {
     @MainActor
     static func all(_ state: AppState, _ intents: any AppIntents) -> [Issue] {
         var list: [Issue] = []
-        if state.legacyAppRunning {
-            list.append(Issue(id: "legacy", text: StatusText(headline: "旧版「UU远程伴侣」运行中", detail: "与 rustdesk-snug 同时运行将相互干扰"),
-                              action: .run("退出旧版", intents.quitLegacyApp)))
-        }
         if let issue = state.loginItemIssue {
             list.append(Issue(id: "login", text: issue.text,
                               action: issue == .needsApproval ? .run("前往允许", intents.openLoginItemsSettings) : nil))

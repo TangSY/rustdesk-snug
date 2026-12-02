@@ -1,5 +1,5 @@
 // rustdesk-snug 自己的日志（rustdesk-snug.log）里和远程有关的几样：远程开始与结束、连入时的信号快照、认出的控制端、rustdesk-snug 的屏的编号。
-// 远控的兼容自检（UU 见 UUCheck）拿它和远控自己的日志对照：rustdesk-snug 记到了远程、远控日志里却没有对应的痕迹，才说得上是远控变了。
+// 远控的兼容自检拿它和远控自己的日志对照：rustdesk-snug 记到了远程、远控日志里却没有对应的痕迹，才说得上是远控变了。
 // 只认这几句的固定写法：会话和连入的写法由 RemoteSession、ConnectionTracker 的 logLine 产出，往返测试钉住两边；
 // 屏的写法是 ScreenSet、Desk 打的，那边改措辞时这里和测试一起改。
 // 只摘一家远控的：会话行不带远控名（日志措辞不变），归到它前面最近一行「检测到 <远控> 连入」的那家。
@@ -8,7 +8,7 @@
 import Foundation
 
 public struct RustDeskSnugLogDigest: Equatable, Sendable {
-    /// 「检测到 <远控> 连入」那一刻的信号快照（写法由适配器定，UU 见 UUSignals.description；推流类远控的两项按 CaptureCheck.signals 读回）
+    /// 「检测到 <远控> 连入」那一刻的信号快照
     public struct Detection: Equatable, Sendable {
         public var date: Date
         public var evidence: String

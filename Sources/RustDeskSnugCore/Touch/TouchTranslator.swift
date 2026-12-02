@@ -5,7 +5,7 @@
 //   按住 0.5 秒松手 → 右键菜单（选区不丢，菜单里有拷贝、粘贴）
 //   点窗口自己的关闭按钮 → 不补发点击，交给 rustdesk-snug 先把窗口放回原位再关（直接关，App 会存下屏上的大小和字号）
 // 远控那头已经认出长按、滑动时（各家的整理交来 recognized），按它认的来，不再看按了多久、移了多远。
-// 远控把单指拖动当成鼠标拖动发过来（会选中文字；UU 实测，RustDesk 源码同样），滚动要两根手指，这里在 Mac 这一侧翻译回来。
+// 远控把单指拖动当成鼠标拖动发过来，滚动要两根手指，这里在 Mac 这一侧翻译回来。
 // 纯状态机：吃进标准手指输入（各家整理过的按下 / 拖动 / 抬起），吐出「原事件放不放行」和要补发的事件，时间由调用方给。
 // 只有范围（TouchRegion）里按下的那一下会被接管；之后的拖动、抬起跟着这一下走，手指滑出范围也一样。
 // 阈值按基准宽度标定，乘上范围带来的缩放倍数：屏换到更宽的一档时跟着放大，在手机上手感不变。
@@ -44,7 +44,7 @@ public struct CloseButton: Equatable, Sendable {
     }
 
     /// 这一点上最上面的窗口还是它、而且还在读按钮时的位置。onScreen：窗口服务器给的屏上窗口（编号、位置、是不是指针），从前到后。
-    /// 指针自己不算：它在窗口服务器里也是个窗口，总在最前但不接点击；远控点下去之前往往先把指针挪到了这一点（CrossDesk 点按前先发移动）
+    /// 指针自己不算：它在窗口服务器里也是个窗口，总在最前但不接点击；远控点下去之前往往先把指针挪到了这一点
     public func isFrontmost(at point: CGPoint, onScreen: [(id: UInt32, frame: CGRect, isPointer: Bool)]) -> Bool {
         guard frame.contains(point), let top = onScreen.first(where: { !$0.isPointer && $0.frame.contains(point) }) else { return false }
         return top.id == window && top.frame.matches(windowFrame)

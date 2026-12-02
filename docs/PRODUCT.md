@@ -6,7 +6,7 @@ product
 
 ## Users
 
-用 RustDesk、UU远程、CrossDesk 或连连控从手机、平板或另一台电脑远程自己 Mac 的人。多半人不在 Mac 跟前：在路上、在床上、在另一个房间，手里只有手机或平板，或者坐在另一台电脑前。他们要在远端把 Mac 上的事做完：看终端、改文档、回消息、开个 App。Mac 这一侧装好、授一次权限就不再管，日常只在菜单栏看一眼状态，偶尔打开设置改型号、分辨率，开关某块屏。
+用 RustDesk从手机、平板或另一台电脑远程自己 Mac 的人。多半人不在 Mac 跟前：在路上、在床上、在另一个房间，手里只有手机或平板，或者坐在另一台电脑前。他们要在远端把 Mac 上的事做完：看终端、改文档、回消息、开个 App。Mac 这一侧装好、授一次权限就不再管，日常只在菜单栏看一眼状态，偶尔打开设置改型号、分辨率，开关某块屏。
 
 ## Product Purpose
 
@@ -14,7 +14,7 @@ rustdesk-snug 给远控加上合身的虚拟屏：手机竖拿、横拿，平板
 
 ## 远控适配
 
-原版 RustDesk 的授权桌面会话可触发虚拟屏调度。识别出当前捕获屏后，手机屏可提供 App 资源库、窗口铺满和截图。输入行为与兼容版本见 [RustDesk 使用说明](remotes/rustdesk.md)。其他远控的适配见 [UU远程](remotes/uu.md)、[CrossDesk](remotes/crossdesk.md) 和 [连连控](remotes/asklink.md)。
+原版 RustDesk 的授权桌面会话可触发虚拟屏调度。识别出当前捕获屏后，手机屏可提供 App 资源库、窗口铺满和截图。输入行为与兼容版本见 [RustDesk 使用说明](remotes/rustdesk.md)。
 
 ## Brand Personality
 

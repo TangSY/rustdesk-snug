@@ -6,7 +6,7 @@ import Foundation
 public enum RenderTarget: String, CaseIterable, Equatable, Sendable {
     /// 设置窗口三页，加添加屏幕、屏幕详情
     case settings
-    case welcome, about, legacy
+    case welcome, about
     /// 查到新版本时的更新窗口（几种状态）
     case update
     /// 菜单栏菜单

@@ -12,4 +12,4 @@ metadata:
 
 **Why:** 11-24 主人纠正小红书文案：Nexmoe 的 PR #58 只是一个很浅的适配器，大头是我们通读 CrossDesk 源码、重写手势层、全面审查和真机实测后才合并的；写「感谢 Nexmoe 的 PR」配上功能介绍，读起来像功能全是他做的。
 
-**How to apply:** 先讲清我们自己做了什么（源码核对、重写、实测），再谢贡献者具体做的那一块，如「初版 PR」「初版适配」。README 致谢已改为「Nexmoe（#58，CrossDesk 初版适配）」。相关：[[project-crossdesk]]、[[feedback-doc-writing]]
+**How to apply:** 说明贡献者实际完成的工作，按贡献范围致谢。相关：[[feedback-doc-writing]]

@@ -53,7 +53,7 @@ public final class DeskSet {
     /// 确认 App 退完、窗口关上的那一刻，在撤掉「正在退出 / 正在关闭」之前：数据源据此马上去掉它，
     /// 不然要等下一轮刷新，卡片会以原样闪回一下
     public var onGone: ((Gone) -> Void)?
-    /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定（屏幕一变，远控的信号会抖一下，UU 实测）
+    /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定
     public var onTopologyChange: (() -> Void)? {
         get { screens.onTopologyChange }
         set { screens.onTopologyChange = newValue }

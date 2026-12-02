@@ -10,7 +10,7 @@
 
 リモート Mac の表示と操作を強化<br>デバイスごとに専用の画面 · タッチとデスクトップの 2 つのモード · App ライブラリ
 
-<p>対応リモートアプリ<br><a href="https://github.com/rustdesk/rustdesk"><b>RustDesk</b></a>&emsp;&emsp;<a href="https://uuyc.163.com/"><img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="40" align="absmiddle" alt=""> <b>UU远程</b></a>&emsp;&emsp;<a href="https://github.com/kunkundi/crossdesk"><img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="40" align="absmiddle" alt=""> <b>CrossDesk</b></a>&emsp;&emsp;<a href="https://www.asklink.com"><img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="40" align="absmiddle" alt=""> <b>AskLink</b></a></p>
+<p>公式版 RustDesk で接続<br><a href="https://github.com/rustdesk/rustdesk"><b>RustDesk</b></a></p>
 
 [プロジェクトリポジトリ](https://github.com/TangSY/rustdesk-snug) ![Apple Silicon · Intel](https://img.shields.io/badge/Apple%20Silicon%20%C2%B7%20Intel-Universal-success) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue) [![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -25,7 +25,6 @@
 <br>
 
 <img src="https://dl.zephyrxiang.com/snug/media/hero-architecture.e4ceb0af.png" width="92%" alt="図：rustdesk-snug はスマートフォン・タブレット・コンピュータそれぞれのために Mac 上に画面を作成し、リモートデスクトップアプリを通じて各デバイスいっぱいに表示します">
-<p><sub>▶ <a href="https://dl.zephyrxiang.com/snug/media/phone-demo.a97e46d1.mp4">HD デモ動画を見る</a></sub></p>
 
 </div>
 
@@ -35,48 +34,20 @@
 | :--- | :--- |
 | **2026‑12‑02** | **RustDesk に対応**。公式 [RustDesk](https://github.com/rustdesk/rustdesk) から Mac に接続すると、仮想画面を自動で作成できます。画面を切り替えると、App ライブラリ、ウィンドウの切り替え、スクリーンショットの切り抜きが使えます。タッチとスクロールの操作は [RustDesk ガイド](docs/remotes/rustdesk.md) を参照してください。 |
 | **2026‑12‑02** | ✨ **タッチ・デスクトップの 2 つのモード**：画面ごとにタッチモードまたはデスクトップモードを選べるようになりました。デバイスには依存しません。Magic Keyboard を接続した iPad や、キーボード・マウスを接続したスマートフォンではデスクトップモードを選ぶと、黒帯なしで画面いっぱいに表示し、複数のウィンドウを自由に配置できます。[2 つのモード](#modes)を参照してください。 |
-| **2026‑11‑30** | 🆕 **AskLink に対応**：[AskLink](https://www.asklink.com)（连连控）に対応しました。画面と App ライブラリは UU远程 と同じです。AskLink は 1 本指のスワイプを表示の移動に使うため、スクロールは長押ししてからドラッグに変わります。[ネイティブなジェスチャー](#ネイティブなジェスチャー)を参照してください。初回の設定は[クイックスタート](#quick-start)を参照してください。 |
-| **2026‑11‑23** | 🆕 **CrossDesk に対応**：無料・オープンソースのリモートデスクトップアプリ [CrossDesk](https://github.com/kunkundi/crossdesk) に対応しました。画面、ネイティブなジェスチャー、App ライブラリは UU远程 と同じです。初回の設定は[クイックスタート](#quick-start)を参照してください。 |
-| **2026‑11‑18** | 💎 **UU远程 の VIP 会員の方へ**：2026 年 12 月 1 日より、UU远程 はマルチディスプレイおよび仮想ディスプレイ機能を VIP に移行します。rustdesk-snug は仮想ディスプレイ上に構築されています。もし UU远程 の VIP 会員であれば、ぜひお試しください。 |
-| **2026‑11‑18** | 🤝 **私たちの立場**：rustdesk-snug は独立したコミュニティプロジェクトであり、UU远程 とは商業的なつながりはありません。購読するかどうかは UU远程 そのものについての判断であり、rustdesk-snug のためだけに購読する必要はありません。連携部分は差し替え可能なアダプター層に切り出してあるため、他のアプリへの対応を追加する PR やフォークでの独自対応を歓迎します（[開発](#development)を参照）。 |
-
-> [aoyamashou/UUyc-companion](https://github.com/aoyamashou/UUyc-companion)（AoyamaShou 作の UU Remote Companion、MIT ライセンス）を引き継いだもので、元の著作権表示とコミット履歴を完全に保持しています。2.0 でスマートフォン画面を中心に再設計し、2.6 でタブレットとコンピュータに拡張し、2.12 から画面ごとにタッチモードとデスクトップモードを選べるようになりました。
 
 <h1 id="download">📥 ダウンロード</h1>
 
-正式版が公開されたら、[このプロジェクトのリリースページ](https://github.com/TangSY/rustdesk-snug/releases)から `rustdesk-snug-<バージョン>.dmg` をダウンロードできます。[ソースからのインストール](#development)も可能です。rustdesk-snug をインストールするのは操作対象の Mac のみです。操作する側のデバイスでは、対応するリモートアプリを使います。
-
-<details>
-<summary>UU Remote Companion からの移行</summary>
-
-2 つのアプリは同時に実行すると競合し、rustdesk-snug は起動時に古いアプリの終了を促します。その watchdog ヘルパーが有効になっていた場合は、次のコマンドも実行してください：
-
-```bash
-launchctl bootout gui/$(id -u)/com.corndog.uudisplay.watchdog-agent
-rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
-```
-
-</details>
+macOS 版の DMG は公開後に[リリースページ](https://github.com/TangSY/rustdesk-snug/releases)からダウンロードできます。[ソースからのインストール](#development)も可能です。操作される Mac に rustdesk-snug をインストールし、操作端末には公式版 RustDesk を使用します。
 
 <br>
 
 <h1 id="quick-start">🚀 クイックスタート</h1>
 
-お使いのリモートアプリの列に沿って設定します。初回の設定後は、普段どおり接続するだけです。
-
-| 手順 | <img src="https://dl.zephyrxiang.com/snug/media/remote-uu.7b92201d.png" width="20" align="absmiddle" alt=""> UU远程 | <img src="https://dl.zephyrxiang.com/snug/media/remote-crossdesk.0ffdb226.png" width="20" align="absmiddle" alt=""> CrossDesk | <img src="https://dl.zephyrxiang.com/snug/media/remote-asklink.3cf3e6ce.png" width="20" align="absmiddle" alt=""> AskLink | RustDesk |
-| :--- | :--- | :--- | :--- | :--- |
-| 1. アプリ | Mac とスマートフォンに [UU远程](https://uuyc.163.com/) をインストール | Mac とスマートフォンに [CrossDesk](https://github.com/kunkundi/crossdesk) をインストール | Mac とスマートフォンに [AskLink](https://www.asklink.com) をインストール | Mac とスマートフォンに公式版の [RustDesk](https://github.com/rustdesk/rustdesk) をインストール |
-| 2. rustdesk-snug | Mac に rustdesk-snug をインストールして開き、ウェルカム画面の案内に従ってアクセシビリティ権限を許可（macOS 27 で名称変更） | 同左 | 同左 | 同左 |
-| 3. 画面 | 操作不要。接続時に自動で作成 | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります。続いて Mac の CrossDesk を終了して再度開く | 設定の「画面」ページで「提前准备虚拟屏」（仮想画面を事前に準備）をオンにすると画面がオンラインになります | 既定のスマートフォン画面を有効にする。接続が許可されると自動で作成されます |
-| 4. スマートフォン | 操作不要 | マウスモードを絶対マウスに設定（既定は相対マウス） | 接続のたびに入力モードをタッチに設定（既定はカーソル） | 接続後にタッチモードを選択。[タッチとスクロールの設定](docs/remotes/rustdesk.md#本机验证)（中国語）を参照 |
-| 5. 接続 | Mac に接続し、画面リストで「rustdesk-snug 手机屏」を選択 | Mac に接続し、フローティングメニューのディスプレイ一覧で「rustdesk-snug 手机屏」を選択 | Mac に接続し、コントロールパネルでディスプレイを切り替えて最後の項目を選択（一覧に画面名は表示されません） | 接続が許可されたら、下部ツールバーのディスプレイ一覧で新しいスマートフォン画面を選択 |
-| 6. 使用 | スマートフォン画面に App ライブラリが表示され、アプリやウィンドウをタップすると画面いっぱいに表示 | 同左 | 同左。スクロールは約 0.5 秒長押ししてからドラッグ（[ネイティブなジェスチャー](#ネイティブなジェスチャー)を参照） | App ライブラリでウィンドウをタップすると画面いっぱいに表示 |
+Mac と操作端末に公式版 RustDesk をインストールします。Mac に rustdesk-snug をインストールし、アクセシビリティを許可して、設定でスマートフォン画面を有効にします。接続を許可したら、RustDesk ツールバーで新しい画面を選び、App ライブラリからウィンドウを開きます。
 
 - **タブレット、コンピュータ、横向きのスマートフォン**：先に設定の「画面」ページで画面を追加し、接続後にその画面を選択
 - **キーボード・マウスで操作**：その画面をデスクトップモードに切り替え。[2 つのモード](#modes)を参照
 - **画質**：リモートアプリの画質を最高に設定。それでもタブレットで柔らかく見える場合は、解像度を「最清晰」（最も鮮明）に合わせます。[解像度](#解像度)を参照
-- **CrossDesk・AskLink**：再起動・再接続のタイミングは[既知の制限](docs/limitations.ja.md)を参照
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/welcome.17a77714.png" width="30%" alt="ウェルカムウィンドウ：仕組みとアクセシビリティ権限"> <img src="https://dl.zephyrxiang.com/snug/media/settings-general.c04ca618.png" width="30%" alt="設定の「一般」ページ：ログイン時に起動、権限、ソフトウェアアップデート"><br><sub>ウェルカムウィンドウ · 設定：一般</sub></p>
 
@@ -85,8 +56,6 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 <h1 id="screens">📐 デバイスごとに専用の画面</h1>
 
 リモートデスクトップアプリはデスクトップ全体を操作側デバイスに合わせて縮小します。縦横比が合わないと黒帯が残り、文字やコントロールも小さくなります。rustdesk-snug は操作側デバイスごとに縦横比の合った画面を追加し、機種に応じて比率とサイズを決めます。画面上の操作方法は[モード](#modes)で決まり、デバイスには依存しません。
-
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/compare-uu-original.cf4158d1.png" width="36%" alt="UU远程 単体：デスクトップ全体がスマートフォンに縮小されている"> <img src="https://dl.zephyrxiang.com/snug/media/phone-claude-code.93e21d9d.png" width="36%" alt="rustdesk-snug：ウィンドウが画面いっぱいに表示され、文字が大きい"><br><sub>同じ内容 · 左：UU远程 単体 · 右：rustdesk-snug</sub></p>
 
 | 画面 | 比率とサイズ | 既定のモード |
 | :--- | :--- | :--- |
@@ -108,8 +77,6 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 <p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-add-screen.f8d1c63d.png" width="46%" alt="画面を追加：デバイス、向き、機種、名前"> <img src="https://dl.zephyrxiang.com/snug/media/phone-models.5507b361.png" width="30%" alt="機種ページ：現在の機種、カスタム縦横比、ブランド別の機種"><br><sub>左：画面を追加 · 右：機種はブランド別、カスタム縦横比にも対応</sub></p>
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/settings-screens-remote.2478d370.png" width="43%" alt="セッション中の rustdesk-snug 設定の「画面」ページ：画面リストとメインディスプレイに設定"> <img src="https://dl.zephyrxiang.com/snug/media/uu-screen-list.a161e201.png" width="46%" alt="4 つの rustdesk-snug 画面を表示する UU远程 の画面メニュー"><br><sub>左：rustdesk-snug 設定の画面リスト · 右：セッション中の UU远程 の画面リスト</sub></p>
-
 > ディスプレイのない Mac mini・Mac Studio：rustdesk-snug の画面がシステムの既定画面を置き換え、操作側デバイスの解像度で完全なデスクトップを提供します。
 
 ### 解像度
@@ -124,7 +91,7 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 ### メインディスプレイに設定
 
-任意、既定ではオフ。設定の「画面」ページの下部にあります。選択した画面は Mac のメインディスプレイとしてその場に留まり、UU远程 と AskLink は接続のたびにその画面に到達し、メニューバー、Dock、元のメインディスプレイにあったウィンドウも一緒に表示されます。
+既定ではオフです。選んだ画面は Mac のメインディスプレイになり、メニューバー、Dock、元の画面のウィンドウが移動します。RustDesk が前回の画面を復元した場合は、RustDesk のツールバーで切り替えてください。
 
 - **トレードオフ**：Dock、新しいウィンドウ、システム警告、ロック画面のログインプロンプトはすべてこの画面に表示され、Mac 本体では見えません。セッション中に Mac がロックされた場合は、操作側デバイスから解除できます。ディスプレイのない Mac や主にリモートで使う Mac 向け
 - **オフにする方法**：設定で「不改」（変更しない）に戻す、メニューバーの「取消设为主屏」（メインディスプレイ設定を取消）、またはこの画面の画面設定にある「取消主屏」（メインを取消）。Mac で再び作業する前にオフにしてください
@@ -194,19 +161,9 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 ### ネイティブなジェスチャー
 
-リモートデスクトップのモバイルクライアントの多くはトラックパッドのジェスチャー規則に従います。タッチモードの画面では、rustdesk-snug がそれらをタッチスクリーンの規則に再マッピングします。Mac 本体のトラックパッドとマウスには影響しません。
+rustdesk-snug のジェスチャーを有効にし、RustDesk でタッチモードを選びます。App ライブラリと機種の一覧は 1 本指でスクロールできます。Mac アプリ内では RustDesk のマウスドラッグと長押しによる右クリックを使用します。
 
-| タッチ | UU远程 単体 | rustdesk-snug · UU远程、CrossDesk | rustdesk-snug · AskLink | rustdesk-snug · RustDesk |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 本指のスワイプ | マウスドラッグ。誤ってテキストが選択されやすい | 慣性付きのスクロール | 使用不可：AskLink が表示の移動に使用 | rustdesk-snug の一覧では慣性付きスクロール。Mac アプリではマウスドラッグ |
-| 長押ししてからドラッグ | マウスドラッグ | テキスト選択 | 慣性付きのスクロール | Mac 接続時は長押し後のドラッグ入力が送信されない |
-| 長押ししてから離す | 通常のクリック | コンテキストメニュー | コンテキストメニュー（約 1 秒長押し） | 長押しのしきい値に達した時点で右クリック |
-
-- **RustDesk** のタッチモードを選び、rustdesk-snug のジェスチャーを有効にすると、rustdesk-snug の一覧を 1 本指でスクロールできます。スマートフォンのシステムが 3 本指のスワイプを先に処理する場合は、マウスモードで仮想マウスを表示し、上下のスクロール矢印で Mac アプリをスクロールしてください。
-
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/phone-demo.2cee4e81.webp" width="30%" alt="ライブデモ：ウィンドウを開き、ポップアップキーボードでコマンドを入力し、セッションを再開し、1 本指でスクロールし、一覧に戻る"> <img src="https://dl.zephyrxiang.com/snug/media/phone-context-menu.997dd70f.png" width="30%" alt="長押しのコンテキストメニュー"><br><sub>1 本指スクロール · 長押しのコンテキストメニュー</sub></p>
-
-スマートフォン側の設定：CrossDesk は絶対マウス、AskLink はタッチ。[クイックスタート](#quick-start)を参照。
+スマートフォンが 3 本指のスワイプを処理する場合は、マウスモードで仮想マウスを表示し、上下のスクロール矢印で Mac アプリをスクロールしてください。
 
 ### 文字の拡大
 
@@ -234,10 +191,6 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 リモートデスクトップアプリはデスクトップ全体を操作側デバイスに縮小して表示するため、黒帯が残り、文字も小さくなります。rustdesk-snug は操作側デバイスに合わせて画面の比率とサイズを決め、2x HiDPI で描画します。黒帯なしで画面いっぱいに表示し、文字は鮮明さを保ったまま大きくなります。コンピュータでは操作側デバイスの解像度と同じで、MacBook のノッチ領域は空けたまま、ピクセル等倍で、文字は本体と同じサイズです。
 
-<p align="center"><img src="https://dl.zephyrxiang.com/snug/media/macbook-uu-original.4c593493.png" width="46%" alt="MacBook Air 上の UU远程 単体：4K ディスプレイの上下に黒帯があり、文字が小さい"> <img src="https://dl.zephyrxiang.com/snug/media/macbook-snug.32bf15ab.png" width="46%" alt="MacBook Air 上の rustdesk-snug デスクトップモード：同じウィンドウが画面いっぱいに表示され、文字がネイティブサイズ"><br><sub>同じウィンドウ · 左：UU远程 単体 · 右：rustdesk-snug デスクトップモード</sub></p>
-
-> コンピュータの黒帯除去は、Snug の前身である [UUyc-companion](https://github.com/aoyamashou/UUyc-companion)（AoyamaShou 作の UU Remote Companion）に由来します。Snug はこれを追加の画面として引き継いでいます。既存のディスプレイはそのまま残り、メインディスプレイは既定では変更されません。
-
 ### App ライブラリ
 
 画面左端の細いタブをタップして開きます。リモート側が他の画面を見られない、またはウィンドウをドラッグできない場合に、ウィンドウの切り替えと移動に使います。
@@ -255,7 +208,6 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 | 方法 | 制限 | rustdesk-snug |
 | :--- | :--- | :--- |
 | **AI アシスタント内のリモート操作** | 例：Claude Remote Control や ChatGPT の Codex。ベンダー自身の AI セッションに限定 | 任意のターミナルやアプリ。[全画面ウィンドウ](#全画面ウィンドウ)を参照 |
-| **UU远程 の組み込みターミナル** | UU远程 独自の tmux で動作し、ローカルのターミナルとは別物。Mac 上で進行中の作業を再開できない | Mac の既存のターミナルウィンドウ |
 | **ディスプレイエミュレータや仮想ディスプレイツール** | 比率が 1 種類のみで、デバイスを切り替えるたびに黒帯が戻る。タッチジェスチャーもウィンドウ管理もない | デバイスごとに専用の画面。タッチモードではネイティブなジェスチャー、両モードで App ライブラリ |
 
 <br>
@@ -273,7 +225,7 @@ rm ~/Library/LaunchAgents/com.corndog.uudisplay.watchdog-agent.plist
 
 <h1 id="limits">🚧 既知の制限</h1>
 
-文書化されていない macOS API に依存しており、macOS のメジャーアップデート後に動作しなくなる可能性があります。rustdesk-snug は独立したプロジェクトです。RustDesk、UU远程、CrossDesk、AskLink のアップデートが一部の機能に影響する場合があります。各リモートアプリの画面認識やジェスチャーの違いと対処法は[既知の制限](docs/limitations.ja.md)を参照してください。
+文書化されていない macOS API と RustDesk のセッション・キャプチャ情報を利用します。システムやクライアントのアップデートで動作が変わることがあります。[既知の制限](docs/limitations.ja.md)
 
 <br>
 
@@ -300,16 +252,14 @@ rustdesk-snug
 ./rustdesk-snug self link           # rustdesk-snug コマンドを追加。以後どのディレクトリでも使用可（依存のインストールなし、シェル設定は変更しない）
 rustdesk-snug dev check             # ゲート：アダプター境界と CLI 自己チェックの後、ビルドして全テストを実行
 rustdesk-snug dev install           # ビルド、インストールして起動
-rustdesk-snug dev remote-check uu   # リモートアプリ更新後の互換チェック
+rustdesk-snug dev remote-check rustdesk   # リモートアプリ更新後の互換チェック
 rustdesk-snug release ship          # リリース：ゲート → 公証 → GitHub Release と中国ミラー → 両方を照合
 ```
 
-- 3 層構造：`RustDeskSnugCore`（純粋なロジック）→ `RustDeskSnugSystem`（システムインターフェース）→ `rustdesk-snug`（UI）。RustDesk、UU远程、CrossDesk、AskLink のアダプターは `Sources/Remotes` にあります
+- RustDesk のセッション、画面キャプチャ、入力の連携は `Sources/Remotes/RustDesk` にあります。
 - GitHub Actions で正式版の署名、公証、公開が可能です。実行条件は [開発ガイド](docs/development.md#自动构建与发布)（中国語）を参照してください
 - 全コマンド、リリース手順、起動引数、データの場所：[開発ガイド](docs/development.md)（中国語）
 - 接続検知、ウィンドウ配置、ジェスチャー変換：[仕組み](docs/how-it-works.md)（中国語）
-
-**他のリモートアプリへの対応**：アーキテクチャは整備済みです。コアは特定のリモートアプリに依存せず、新たに対応するにはそのアプリ用のアダプターを追加するだけです。対応を追加する PR を歓迎します。フォークして独自に対応することもできます：[リモートアプリの追加](docs/remotes/README.md)
 
 <br>
 

@@ -91,7 +91,7 @@ extension DeskNotice {
         case .noNewWindow(let app): StatusText(headline: "\(app) 无法新建窗口", detail: "可点 App 打开已有窗口")
         case .noWindow(let app): StatusText(headline: "未找到 \(app) 的窗口", detail: "App 已打开，但没有可显示的窗口")
         case .quitStalled(let app, _): StatusText(headline: "\(app) 未退出", detail: "强制退出将丢失未存储的内容")
-        // 实测依据只有 UU（换档后要切走再切回才按新比例对齐点按）；CrossDesk 换档后的表现待实测，说法先不点名
+        // 比例变化后提示用户检查显示器选中状态。
         case .reshaped: StatusText(headline: "屏幕比例已调整", detail: "在远控中切到其他屏幕再切回，点按位置才准确")
         case .reshapeFailed: StatusText(headline: "屏幕未能调整", detail: "下次连接时生效")
         case .keptOnDismiss: StatusText(headline: "窗口已还原", detail: "屏幕保留，可在远控中切换屏幕")

@@ -4,9 +4,9 @@ import Foundation
 
 /// 一家远控的身份
 public struct RemoteIdentity: Equatable, Sendable {
-    /// 写进日志和命令行参数的名字（「检测到 UU 连入」）。日志措辞靠它保持不变，自检也按它认
+    /// 写进日志和命令行参数的名字。日志措辞靠它保持不变，自检也按它认
     public let logName: String
-    /// 界面上的名字（「在 UU远程 中选择 rustdesk-snug 的屏」）
+    /// 界面上的名字
     public let displayName: String
     /// 这家远控自己的 App：不出现在 App 资源库里（把遥控器放到 rustdesk-snug 的屏上没有意义，退了它远程就断了）
     public let bundleIDs: Set<String>
