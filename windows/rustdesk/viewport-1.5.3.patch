@@ -418,14 +418,13 @@ diff --git a/src/ipc.rs b/src/ipc.rs
 diff --git a/src/ipc/windows.rs b/src/ipc/windows.rs
 --- a/src/ipc/windows.rs
 +++ b/src/ipc/windows.rs
-@@ -1,6 +1,13 @@
+@@ -1,6 +1,12 @@
  use crate::platform::windows as platform;
 -use hbb_common::{anyhow::Context, bail, config, tokio::time::sleep, ResultType};
 -use parity_tokio_ipc::{ConnectionClient, SecurityAttributes};
 +use hbb_common::{
 +    anyhow::Context,
 +    bail, config,
-+    futures::StreamExt as _,
 +    log,
 +    tokio::{self, time::sleep},
 +    ResultType,
@@ -434,7 +433,7 @@ diff --git a/src/ipc/windows.rs b/src/ipc/windows.rs
  use std::{
      ffi::c_void,
      fs::OpenOptions,
-@@ -23,7 +30,9 @@
+@@ -23,7 +29,9 @@
          Storage::FileSystem::{
              FILE_FLAG_OVERLAPPED, FILE_GENERIC_READ, FILE_WRITE_DATA, SECURITY_IDENTIFICATION,
          },
@@ -445,7 +444,7 @@ diff --git a/src/ipc/windows.rs b/src/ipc/windows.rs
      },
  };
  
-@@ -34,6 +43,45 @@
+@@ -34,6 +42,45 @@
  const AUTH_LOG_INTERVAL: Duration = Duration::from_secs(5);
  const SYSTEM_SID: &str = "S-1-5-18";
  const ACCESS_ALLOWED_ACE_TYPE_U8: u8 = 0;
