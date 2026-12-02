@@ -18,7 +18,7 @@ final class ScreenPanel: NSPanel {
         contentView = content
     }
 
-    /// 平时点面板不让它变成键盘焦点：手机上的键盘输入要留给放上来的窗口；搜索、选型号时才打开
+    /// 平时点面板不让它变成键盘焦点，手机上的键盘输入留给放上来的窗口。输入框和裁剪需要时再打开。
     var acceptsKeys = false {
         didSet {
             // 交还键盘：收起再摆回去才会让出焦点（resignKey 只是通知，调了也还是焦点）

@@ -18,6 +18,40 @@ struct RustDeskCaptureTests {
         #expect(changes == [nil, 1, nil, 1, nil, 1, nil, 9, nil, 1, nil, 9])
     }
 
+    @Test("原版 1.5.3 回放：同一路重建能恢复，切回同一屏等待新订阅")
+    func monitorResubscribe() throws {
+        let url = try #require(Bundle.module.url(forResource: "monitor-resubscribe-1.5.3", withExtension: "log", subdirectory: "Fixtures"))
+        let parser = RustDeskCaptureParser()
+        let records = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").compactMap { parser.parse($0) }
+        var capture = RustDeskCapture()
+        var initializedDisplays: [UInt32?] = []
+        for record in records {
+            capture.take(record.event)
+            if record.event == .initialized { initializedDisplays.append(capture.display) }
+        }
+        #expect(initializedDisplays == [nil, 16, nil, nil])
+        #expect(capture.display == 16)
+    }
+
+    @Test("捕获服务线程退出后，丢弃其旧订阅")
+    func serviceThreadExit() throws {
+        let parser = RustDeskCaptureParser()
+        let prefix = "[2000-01-01 00:00:00.000001 +08:00]"
+        #expect(parser.parse("\(prefix) INFO [src/server/service.rs:326] Service clipboard exit") == nil)
+        let exit = try #require(parser.parse("\(prefix) INFO [src/server/service.rs:326] Service monitor1 exit"))
+        var capture = RustDeskCapture()
+        capture.take(.opened(1))
+        capture.take(.target(slot: 1, display: 9))
+        capture.take(.subscribed(1))
+        #expect(capture.display == 9)
+        capture.take(exit.event)
+        #expect(capture.display == nil)
+        capture.take(.opened(1))
+        capture.take(.target(slot: 1, display: 9))
+        capture.take(.initialized)
+        #expect(capture.display == nil)
+    }
+
     @Test("只有目标日志时保持未知，两个候选重叠时也保持未知")
     func requiresSubscribedCapture() {
         var capture = RustDeskCapture()

@@ -16,7 +16,7 @@ package enum RustDeskDump {
         if let failure = signals.failure { print(failure.detail) }
         let display = signals.captureDisplay.map { "#\($0)" } ?? "未知"
         print("当前捕获屏：\(display)")
-        print("输入沿用原版手势，已确认的触屏可补偿左键坐标")
+        print("确认推流的手机或平板屏可补偿左键坐标。App 资源库支持单指滚动")
         print(RustDeskCheck.display(signals, projectDisplays: RemoteCheckTools.onlineProjectDisplays()).detail)
         return signals.status == .unavailable ? 1 : 0
     }

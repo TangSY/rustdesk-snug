@@ -10,10 +10,12 @@ import RustDeskSnugCore
 package struct TouchClickTarget: Sendable {
     package let source: PointerClickSource
     package let screen: CGRect
+    package let closeButton: CloseButton?
 
-    package init(source: PointerClickSource, screen: CGRect) {
+    package init(source: PointerClickSource, screen: CGRect, closeButton: CloseButton?) {
         self.source = source
         self.screen = screen
+        self.closeButton = closeButton
     }
 }
 
@@ -97,6 +99,7 @@ private final class TapSession: @unchecked Sendable {
     private var injected: InjectedEvents
     private var aligningTarget: TouchClickTarget?
     private var clickAlignment = PointerClickAlignment()
+    private var pendingClose: (press: CGEvent, button: CloseButton, source: PointerClickSource)?
 
     init(coverage: OSAllocatedUnfairLock<TouchCoverage>, remotes: [RemoteIdentity], closeWindow: @escaping @Sendable (UInt32) -> Void) {
         self.coverage = coverage
@@ -135,6 +138,7 @@ private final class TapSession: @unchecked Sendable {
             if let deadlineTimer { CFRunLoopTimerInvalidate(deadlineTimer) }
             deadlineTimer = nil
             heldPress = nil
+            pendingClose = nil
             CFRunLoopStop(CFRunLoopGetCurrent())
         }
         CFRunLoopWakeUp(runLoop)
@@ -148,6 +152,7 @@ private final class TapSession: @unchecked Sendable {
             injected.reset()
             clickAlignment = PointerClickAlignment()
             heldPress = nil
+            pendingClose = nil
             stopCoasting()
             settle()
         }
@@ -164,16 +169,17 @@ private final class TapSession: @unchecked Sendable {
         return true
     }
 
-    private static let callback: CGEventTapCallBack = { _, type, event, info in
+    private static let callback: CGEventTapCallBack = { proxy, type, event, info in
         guard let info else { return Unmanaged.passUnretained(event) }
-        return Unmanaged<TapSession>.fromOpaque(info).takeUnretainedValue().handle(type, event)
+        return Unmanaged<TapSession>.fromOpaque(info).takeUnretainedValue().handle(type, event, proxy: proxy)
     }
 
-    private func handle(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
+    private func handle(_ type: CGEventType, _ event: CGEvent, proxy: CGEventTapProxy?) -> Unmanaged<CGEvent>? {
         let pass = Unmanaged.passUnretained(event)
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             injected.reset()
             clickAlignment = PointerClickAlignment()
+            pendingClose = nil
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             Log.warn("手势翻译的事件监听被系统停用（\(type == .tapDisabledByTimeout ? "回调超时" : "用户输入")），已重新开启")
             return pass
@@ -182,6 +188,7 @@ private final class TapSession: @unchecked Sendable {
         let snapshot = coverage.withLock { $0 }
         let now = ProcessInfo.processInfo.systemUptime
         alignClick(kind, event: event, target: snapshot.clickTarget, now: now)
+        if handleCloseClick(kind, event: event, target: snapshot.clickTarget, now: now, proxy: proxy) { return nil }
         guard !TouchEvents.isReplay(event), let source = injected.source(of: event) else { return pass }
 
         let raw = PointerEvent(kind, at: event.location, time: now)
@@ -198,13 +205,10 @@ private final class TapSession: @unchecked Sendable {
         }
         aligningTarget = target
         guard let target else { return }
-        let modifiers: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskCommand]
         let relativeMove = kind == .move &&
             (event.getIntegerValueField(.mouseEventDeltaX) != 0 || event.getIntegerValueField(.mouseEventDeltaY) != 0)
-        guard now < target.source.validUntil,
-              event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(target.source.pid),
-              event.getIntegerValueField(.eventSourceUserData) == target.source.userData,
-              event.flags.intersection(modifiers).isEmpty, !relativeMove else {
+        guard now < target.source.validUntil, Self.matches(event, source: target.source),
+              Self.unmodified(event), !relativeMove else {
             clickAlignment = PointerClickAlignment()
             return
         }
@@ -212,6 +216,60 @@ private final class TapSession: @unchecked Sendable {
         if let location = clickAlignment.correctedLocation(for: raw, in: target.screen) {
             event.location = location
         }
+    }
+
+    /// 关闭按钮即使来自实体鼠标也表示同一个动作。只暂扣命中已核对按钮的左键，
+    /// 拖走或按钮换了位置便按顺序补回原操作，不接管应用里的其他拖动。
+    private func handleCloseClick(_ kind: PointerEvent.Kind, event: CGEvent, target: TouchClickTarget?,
+                                  now: TimeInterval, proxy: CGEventTapProxy?) -> Bool {
+        guard kind != .move, !TouchEvents.isReplay(event) else { return false }
+        let pending = pendingClose
+        pendingClose = nil
+        if kind != .leftDown, let pending, Self.matches(event, source: pending.source) {
+            let first = pending.press.getIntegerValueField(.mouseEventNumber)
+            let last = event.getIntegerValueField(.mouseEventNumber)
+            let paired = first == 0 || last == 0 || first == last
+            guard kind != .leftUp || paired else { return false }
+            if paired, let target, now < target.source.validUntil, target.closeButton == pending.button,
+               Self.matches(event, source: target.source), Self.unmodified(event),
+               event.timestamp >= pending.press.timestamp, event.timestamp - pending.press.timestamp <= 1_000_000_000,
+               pending.button.frame.contains(event.location) {
+                if kind == .leftDrag {
+                    let scale = ScreenFit.scale(screen: target.screen.size)
+                    if !TouchTranslator.movedPastSlop(from: pending.press.location, to: event.location, scale: scale) {
+                        // 按下和轻微抖动先扣在一起，松手时才决定是否走先归位再关。
+                        pendingClose = pending
+                        return true
+                    }
+                } else if acceptClose(pending.button, at: pending.press.location) {
+                    return true
+                }
+            }
+            // 通过当前监听位置补发按下，系统会先处理它，再处理回调放行的拖动或抬起。
+            pending.press.tapPostEvent(proxy)
+            return false
+        }
+        guard kind == .leftDown, let target, now < target.source.validUntil,
+              Self.matches(event, source: target.source), Self.unmodified(event),
+              let button = target.closeButton, button.frame.contains(event.location),
+              button.isFrontmost(at: event.location, onScreen: Self.onScreen()), let press = event.copy() else { return false }
+        pendingClose = (press, button, target.source)
+        return true
+    }
+
+    private static func matches(_ event: CGEvent, source: PointerClickSource) -> Bool {
+        event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(source.pid)
+            && event.getIntegerValueField(.eventSourceUserData) == source.userData
+    }
+
+    private static func unmodified(_ event: CGEvent) -> Bool {
+        event.flags.intersection([.maskShift, .maskControl, .maskAlternate, .maskCommand]).isEmpty
+    }
+
+    private func acceptClose(_ button: CloseButton, at point: CGPoint) -> Bool {
+        guard button.isFrontmost(at: point, onScreen: Self.onScreen()) else { return false }
+        closeWindow(button.window)
+        return true
     }
 
     /// 照管线交出的一步做。original：这一步对应的原事件；超时拍没有
@@ -249,8 +307,8 @@ private final class TapSession: @unchecked Sendable {
             TouchEvents.post(TouchEvents.scroll(step))
         case .closeWindow(let point):
             // 按钮位置是铺好时读的：点下去这一刻再问一次窗口服务器（不经过 App，很快），对不上就照常点
-            if let button = region?.closeButton, button.isFrontmost(at: point, onScreen: Self.onScreen()) {
-                closeWindow(button.window)
+            if let button = region?.closeButton, acceptClose(button, at: point) {
+                heldPress = nil
             } else {
                 Log.info("点在屏上那个窗口原来的关闭按钮处，但那里已经不是它的关闭按钮（挪走、被盖住或全屏了），照常点击")
                 perform(.replayPress, current: current, region: region)

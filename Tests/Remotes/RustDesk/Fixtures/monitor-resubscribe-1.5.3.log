@@ -1,0 +1,22 @@
+[2000-01-01 00:15:57.228245 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor1
+[2000-01-01 00:15:57.228369 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=1, origin: (-540, 0), width=1080, height=1900, cpus=8/8, name:16
+[2000-01-01 00:15:57.287271 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:15:57.297631 +08:00] DEBUG [src/server/service.rs:321] Exit monitor0 service inner loop
+[2000-01-01 00:15:57.314562 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.29074267
+[2000-01-01 00:15:57.327947 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor1 service
+[2000-01-01 00:18:54.563107 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor1
+[2000-01-01 00:18:54.766198 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor1
+[2000-01-01 00:18:54.766358 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=1, origin: (-540, 0), width=1080, height=1900, cpus=8/8, name:16
+[2000-01-01 00:18:54.983956 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.38525
+[2000-01-01 00:22:51.563276 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+[2000-01-01 00:22:51.563424 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=0, origin: (0, 0), width=2880, height=1800, cpus=8/8, name:1
+[2000-01-01 00:22:51.629687 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor1
+[2000-01-01 00:22:51.630289 +08:00] DEBUG [src/server/service.rs:321] Exit monitor1 service inner loop
+[2000-01-01 00:22:51.820648 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.38525
+[2000-01-01 00:22:51.918121 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor0 service
+[2000-01-01 00:22:57.699944 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor1
+[2000-01-01 00:22:57.700525 +08:00] DEBUG [src/server/video_service.rs:487] #displays=2, current=1, origin: (-540, 0), width=1080, height=1900, cpus=8/8, name:16
+[2000-01-01 00:22:57.704012 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0
+[2000-01-01 00:22:57.704132 +08:00] DEBUG [src/server/service.rs:321] Exit monitor0 service inner loop
+[2000-01-01 00:22:57.750293 +08:00] INFO [src/server/video_service.rs:707] initial quality: 0.46518937
+[2000-01-01 00:22:57.776901 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor1 service

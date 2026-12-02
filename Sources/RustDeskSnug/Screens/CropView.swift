@@ -96,8 +96,10 @@ struct CropView: View {
         let side = TouchTokens.Size.touchTarget * metrics.scale
         return HStack {
             Button(action: onCancel) { Text("取消").frame(minWidth: side, minHeight: side) }
+                .keyboardShortcut(.cancelAction)
             Spacer()
             Button(action: done) { Text("完成").frame(minWidth: side, minHeight: side) }
+                .keyboardShortcut(.defaultAction)
         }
         .font(.system(size: TouchTokens.Font.body.size * metrics.scale, weight: .semibold))
         .foregroundStyle(.white)

@@ -53,7 +53,7 @@ package struct RustDeskCaptureLog {
     private let files: [URL]
     private let parser = RustDeskCaptureParser()
     private var capture = RustDeskCapture()
-    private var current: LogFile?
+    private var current: (file: LogFile, writerFD: Int32)?
     private var offset: UInt64 = 0
     private var partial = Data()
     private var earliest = Date.distantPast
@@ -82,9 +82,13 @@ package struct RustDeskCaptureLog {
     package mutating func poll(pid: pid_t, now: Date) throws {
         do {
             for url in files {
-                guard let file = try LogFile.open(url),
-                      file.id == current?.id || Self.hasOpenLog(pid: pid, id: file.id) else { continue }
-                if file.id != current?.id {
+                guard let file = try LogFile.open(url) else { continue }
+                guard let writerFD = verifiedWriter(pid: pid, id: file.id) else {
+                    // 文件仍原名留在原处但原进程已停止写入。重新打开也不能回放失去关联前的旧屏。
+                    if file.id == current?.file.id { reset(since: max(earliest, now)) }
+                    continue
+                }
+                if file.id != current?.file.id {
                     try followRotation(to: file, now: now)
                 }
                 if file.size < offset || file.size - offset > Self.readLimit {
@@ -97,7 +101,7 @@ package struct RustDeskCaptureLog {
                     }
                 }
                 try read(file.handle, through: file.size, now: now)
-                current = file
+                current = (file, writerFD)
                 return
             }
         } catch {
@@ -109,7 +113,7 @@ package struct RustDeskCaptureLog {
     }
 
     private mutating func followRotation(to next: LogFile, now: Date) throws {
-        guard let previous = current, previous.url == next.url, try Self.isPredecessor(previous, of: next) else {
+        guard let previous = current?.file, previous.url == next.url, try Self.isPredecessor(previous, of: next) else {
             clearCapture()
             return
         }
@@ -165,19 +169,26 @@ package struct RustDeskCaptureLog {
         if partial.count > 64 * 1024 { throw POSIXError(.EBADMSG) }
     }
 
-    private static func hasOpenLog(pid: pid_t, id: FileID) -> Bool {
+    private func verifiedWriter(pid: pid_t, id: FileID) -> Int32? {
+        if let current, current.file.id == id, Self.isWriter(pid: pid, fd: current.writerFD, id: id) {
+            return current.writerFD
+        }
         var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: 1024)
         let stride = MemoryLayout<proc_fdinfo>.stride
         let used = descriptors.withUnsafeMutableBytes { buffer in
             proc_pidinfo(pid, PROC_PIDLISTFDS, 0, buffer.baseAddress, Int32(buffer.count))
         }
-        guard used > 0 else { return false }
-        let infoSize = Int32(MemoryLayout<vnode_fdinfo>.size)
-        return descriptors.prefix(Int(used) / stride).contains { entry in
-            guard entry.proc_fdtype == PROX_FDTYPE_VNODE else { return false }
-            var info = vnode_fdinfo()
-            guard proc_pidfdinfo(pid, entry.proc_fd, PROC_PIDFDVNODEINFO, &info, infoSize) == infoSize else { return false }
-            return info.pvi.vi_stat.vst_dev == id.device && info.pvi.vi_stat.vst_ino == id.inode
-        }
+        guard used > 0 else { return nil }
+        return descriptors.prefix(Int(used) / stride).first { entry in
+            entry.proc_fdtype == PROX_FDTYPE_VNODE && Self.isWriter(pid: pid, fd: entry.proc_fd, id: id)
+        }?.proc_fd
+    }
+
+    private static func isWriter(pid: pid_t, fd: Int32, id: FileID) -> Bool {
+        var info = vnode_fdinfo()
+        let size = Int32(MemoryLayout<vnode_fdinfo>.size)
+        guard proc_pidfdinfo(pid, fd, PROC_PIDFDVNODEINFO, &info, size) == size,
+              info.pfi.fi_openflags & UInt32(FWRITE) != 0 else { return false }
+        return info.pvi.vi_stat.vst_dev == id.device && info.pvi.vi_stat.vst_ino == id.inode
     }
 }

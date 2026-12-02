@@ -23,7 +23,7 @@ package enum RustDeskCheck {
             session = .init(status: .fail, title: "授权桌面会话", detail: signals.failure?.detail ?? "当前用户的主 IPC 不可读或无法验证来源")
         }
         return [versionItem, session, display(signals, projectDisplays: projectDisplays),
-                .init(status: .info, title: "指针事件", detail: "上游注入标记为 \(RustDeskRemote.inputMarker)，原版手势沿用，已确认的触屏可补偿左键坐标。本次自检只读会话和日志"),
+                .init(status: .info, title: "指针事件", detail: "上游注入标记为 \(RustDeskRemote.inputMarker)，确认推流的手机或平板屏可补偿左键坐标。App 资源库支持单指滚动。本次自检只读会话和日志"),
                 .init(status: history.detections.isEmpty ? .warn : .info, title: "rustdesk-snug 会话记录",
                       detail: history.detections.isEmpty ? "范围内未记录连入，需要接入桌面验证" : "检测到 \(history.detections.count) 次连入，\(history.sessionEnds.count) 次会话结束")]
     }

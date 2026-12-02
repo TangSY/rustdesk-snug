@@ -3,7 +3,7 @@
 // 以及裁剪时盖满整块屏的裁剪界面。
 // 跟着这块屏的 Desk 状态走：屏在才建，列表该露就露、该收就收，屏幕一变（含换档）就重新摆位置。
 // 面板不抢焦点（点它不会激活 rustdesk-snug），所有桌面都在，盖在这块屏的菜单栏之上；
-// 只在搜索、选型号时临时接收键盘（TouchPages.needsKeys），用完就还回去，手机上的键盘输入平时留给放上来的窗口
+// 只在搜索、选型号和裁剪时临时接收键盘，用完就还回去，手机上的键盘输入平时留给放上来的窗口
 import AppKit
 import RustDeskSnugCore
 import RustDeskSnugSystem
@@ -182,6 +182,7 @@ final class ScreenWindows {
             cropPanel = nil
             return
         }
+        let entering = cropPanel == nil
         let panel = cropPanel ?? ScreenPanel(content: FirstMouseHostingView(rootView: CropView(
             image: NSImage(data: image.png) ?? NSImage(), pixelSize: image.size,
             onCancel: { [weak self] in self?.intents.cancelCrop() },
@@ -189,6 +190,10 @@ final class ScreenWindows {
         cropPanel = panel
         panel.setFrame(screen.frame, display: true)
         panel.orderFrontRegardless()
+        if entering {
+            panel.acceptsKeys = true
+            panel.makeKey()
+        }
     }
 
     private func build(on id: DisplayID) {
@@ -199,6 +204,10 @@ final class ScreenWindows {
         let bar = HomeBarView()
         bar.onActivate = { [weak self] in self?.intents.showList() }
         bar.onCapture = { [weak self] in self?.intents.takeScreenshot() }
+        bar.touchSource = { [weak self] in
+            guard let self else { return nil }
+            return state.touchSource(on: self.id)
+        }
         homeBar = ScreenPanel(content: bar)
         homeBarView = bar
     }
@@ -243,6 +252,7 @@ final class HomeBarView: NSView {
 
     var onActivate: (() -> Void)?
     var onCapture: (() -> Void)?
+    var touchSource: (() -> PointerClickSource?)?
     /// 这一档比基准宽度宽几倍（ScreenFit.scale）
     var scale: CGFloat = 1 {
         didSet { if scale != oldValue { updateIcons() } }
@@ -254,6 +264,8 @@ final class HomeBarView: NSView {
     private let grabber = NSImageView()
     private let camera = NSImageView()
     private var swipe: CGFloat = 0
+    private var dragStart: (point: CGPoint, source: PointerClickSource)?
+    private var clickPending = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -304,9 +316,37 @@ final class HomeBarView: NSView {
     }
 
     /// 接住按下，抬起才会送到这里
-    override func mouseDown(with event: NSEvent) {}
+    override func mouseDown(with event: NSEvent) {
+        dragStart = nil
+        clickPending = true
+        if let source = touchSource?(), event.matchesTouchSource(source) {
+            dragStart = (event.locationInWindow, source)
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let dragStart else { return }
+        guard let current = touchSource?(), event.matchesTouchSource(dragStart.source), event.matchesTouchSource(current) else {
+            self.dragStart = nil
+            clickPending = false
+            return
+        }
+        let point = event.locationInWindow
+        // 横划或下滑也是拖动，松手不能触发相机或打开资源库。
+        if TouchTranslator.movedPastSlop(from: dragStart.point, to: point, scale: scale) { clickPending = false }
+        guard point.y - dragStart.point.y >= Self.swipeDistance * scale else { return }
+        self.dragStart = nil
+        onActivate?()
+    }
 
     override func mouseUp(with event: NSEvent) {
+        let start = dragStart
+        dragStart = nil
+        guard clickPending else { return }
+        clickPending = false
+        if let start {
+            guard let current = touchSource?(), event.matchesTouchSource(start.source), event.matchesTouchSource(current) else { return }
+        }
         let point = convert(event.locationInWindow, from: nil)
         guard bounds.contains(point) else { return }
         if showsCamera, cameraArea.contains(point) { onCapture?() } else { onActivate?() }

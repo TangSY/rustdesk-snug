@@ -200,6 +200,30 @@ struct ScreenshotsTests {
         #expect(shooter.clipboard == FakeShooter.shot)
     }
 
+    @Test("开始裁剪会作废在途截图，完成或取消后也不会覆盖用户选择", arguments: [true, false])
+    func captureInvalidatedByOpeningCrop(finish: Bool) async {
+        await shots.take(ghostty, on: .phone)
+        let later = CapturedImage(png: Data([8]), pixelWidth: 10, pixelHeight: 20)
+        shooter.results = [.success(later)]
+        shooter.holding = true
+        let taking = Task { await shots.take(ghostty, on: .phone) }
+        await settle()
+        #expect(shooter.captured.count == 2)
+        shots.openCrop()
+        if finish {
+            shots.finishCrop(CGRect(x: 0, y: 0, width: 0.5, height: 0.5))
+        } else {
+            shots.cancelCrop()
+        }
+        let overlay = shots.overlay
+        let clipboard = shooter.clipboard
+        #expect(overlay == (finish ? .notice(.cropped) : .preview(FakeShooter.shot)))
+        shooter.release()
+        await taking.value
+        #expect(shots.overlay == overlay)
+        #expect(shooter.clipboard == clipboard)
+    }
+
     @Test("截图浮在点相机键的那块屏上；旧缩略图到点收起时正在截的新图，截完照样浮在它那块屏上")
     func screenFollowsCapture() async {
         let tablet = ScreenID("tablet")

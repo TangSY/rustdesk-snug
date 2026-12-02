@@ -9,6 +9,7 @@ struct SearchPage: View {
     @Bindable var search: TouchPages
     let panel: PanelState
     let intents: any TouchIntents
+    let dragSource: () -> PointerClickSource?
     @FocusState private var focused: Bool
     @Environment(\.topTrailingClear) private var topTrailingClear
 
@@ -29,10 +30,9 @@ struct SearchPage: View {
             .padding(.trailing, topTrailingClear)
             .padding(.top, TouchTokens.Space.m)
             .padding(.bottom, TouchTokens.Space.l)
-            ScrollView {
+            LibraryScrollView(source: dragSource) {
                 results.padding(.horizontal, TouchTokens.Space.margin).padding(.bottom, TouchTokens.Space.xxl)
             }
-            .scrollIndicators(.never)
         }
         // 面板在进入搜索时才成为键盘焦点，等它一拍再聚焦输入框
         .task {

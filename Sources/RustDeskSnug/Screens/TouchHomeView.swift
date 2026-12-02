@@ -101,9 +101,9 @@ struct TouchHomeView: View {
         GeometryReader { geo in
             ZStack {
                 switch pages.page {
-                case .search: SearchPage(catalog: catalog, search: pages, panel: panel, intents: intents)
-                case .model: TouchModelPage(screen: screen, state: state, pages: pages, intents: intents)
-                case .resolution: TouchResolutionPage(screen: screen, state: state, pages: pages, intents: intents)
+                case .search: SearchPage(catalog: catalog, search: pages, panel: panel, intents: intents, dragSource: dragSource)
+                case .model: TouchModelPage(screen: screen, state: state, pages: pages, intents: intents, dragSource: dragSource)
+                case .resolution: TouchResolutionPage(screen: screen, state: state, pages: pages, intents: intents, dragSource: dragSource)
                 case nil:
                     if geo.size.width > geo.size.height { split(width: geo.size.width) } else { home }
                 }
@@ -124,7 +124,7 @@ struct TouchHomeView: View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 backRow(proxy)
-                ScrollView {
+                LibraryScrollView(source: dragSource) {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         header.id(Self.top)
                         SwiftUI.Section {
@@ -140,7 +140,6 @@ struct TouchHomeView: View {
                         }
                     }
                 }
-                .scrollIndicators(.never)
                 .onChange(of: panel.listVisible) { _, visible in
                     if visible { proxy.scrollTo(Self.top, anchor: .top) }
                 }
@@ -277,7 +276,7 @@ struct TouchHomeView: View {
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 backRow(nil)
-                ScrollView {
+                LibraryScrollView(source: dragSource) {
                     VStack(alignment: .leading, spacing: TouchTokens.Space.m) {
                         banners
                         detail
@@ -285,7 +284,6 @@ struct TouchHomeView: View {
                     .padding(.horizontal, TouchTokens.Space.margin)
                     .padding(.vertical, TouchTokens.Space.m)
                 }
-                .scrollIndicators(.never)
             }
         }
         .disabled(panel.work != nil)
@@ -302,7 +300,7 @@ struct TouchHomeView: View {
             .disabled(!catalogAvailable)
             TabPicker(selection: $tab)
             if catalogAvailable {
-                ScrollView {
+                LibraryScrollView(source: dragSource) {
                     LazyVStack(spacing: TouchTokens.Space.xs) {
                         switch tab {
                         case .running: ForEach(catalog.running) { sideRow(running: $0) }
@@ -310,7 +308,6 @@ struct TouchHomeView: View {
                         }
                     }
                 }
-                .scrollIndicators(.never)
                 .overlay {
                     if !catalog.loaded || (tab == .all && catalog.installed.isEmpty) {
                         EmptyState(symbol: nil, text: "正在读取")
@@ -324,6 +321,10 @@ struct TouchHomeView: View {
         }
         .padding(.horizontal, TouchTokens.Space.margin)
         .padding(.top, TouchTokens.Space.margin)
+    }
+
+    private func dragSource() -> PointerClickSource? {
+        panel.work == nil ? state.touchSource(on: screen) : nil
     }
 
     /// 选中的 App：没选过就是放着的窗口的 App，再不然第一个

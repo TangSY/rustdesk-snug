@@ -114,7 +114,6 @@ public final class Screenshots {
         // 用户可能已经切走，或开始处理另一张图。丢弃失效请求，保留原剪贴板。
         guard mine == serial else { return Log.info("截图：\(window.label) 截完时已不需要，丢弃") }
         capturing = nil
-        guard overlay?.isCropping != true else { return Log.info("截图：\(window.label) 截完时正在裁剪，丢弃") }
         switch result {
         case .success(let image):
             guard system.trusted else {
@@ -137,6 +136,7 @@ public final class Screenshots {
     /// 点缩略图：进裁剪，不再到点收起
     public func openCrop() {
         guard case .preview(let image) = overlay else { return }
+        invalidateCapture()
         set(.cropping(image), on: screen)
     }
 

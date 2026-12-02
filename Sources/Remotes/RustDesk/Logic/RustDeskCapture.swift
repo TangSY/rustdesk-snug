@@ -6,6 +6,7 @@ package enum RustDeskCaptureEvent: Equatable {
     case target(slot: Int, display: DisplayID)
     case subscribed(Int)
     case closed(Int)
+    case serviceEnded(Int)
     case auxiliaryOpened(Int)
     case auxiliaryClosed(Int)
     case initialized
@@ -44,6 +45,10 @@ package struct RustDeskCapture {
             confirmed[slot] = target
         case .closed(let slot):
             slots.removeValue(forKey: slot)
+        case .serviceEnded(let slot):
+            // 捕获失败可以重建并保留订阅。正常退出循环时，旧订阅已不适用于下一次捕获。
+            slots.removeValue(forKey: slot)
+            confirmed.removeValue(forKey: slot)
         case .auxiliaryOpened(let slot):
             auxiliary.insert(slot)
         case .auxiliaryClosed(let slot):
@@ -92,8 +97,11 @@ package struct RustDeskCaptureParser {
             return slot(after: "stop video service: monitor", in: message).map(RustDeskCaptureEvent.closed)
                 ?? slot(after: "stop video service: camera", in: message).map(RustDeskCaptureEvent.auxiliaryClosed)
         case "src/server/service.rs:196":
-            guard message.hasSuffix(" service") else { return nil }
-            return slot(after: "Call snapshot of monitor", in: message.dropLast(" service".count)).map(RustDeskCaptureEvent.subscribed)
+            return slot(after: "Call snapshot of monitor", before: " service", in: message).map(RustDeskCaptureEvent.subscribed)
+        case "src/server/service.rs:321":
+            return slot(after: "Exit monitor", before: " service inner loop", in: message).map(RustDeskCaptureEvent.serviceEnded)
+        case "src/server/service.rs:326":
+            return slot(after: "Service monitor", before: " exit", in: message).map(RustDeskCaptureEvent.serviceEnded)
         case "src/server/video_service.rs:707":
             return message.hasPrefix("initial quality: ") ? .initialized : nil
         case "src/server/video_service.rs:1397":
@@ -108,9 +116,9 @@ package struct RustDeskCaptureParser {
         }
     }
 
-    private static func slot(after prefix: String, in message: Substring) -> Int? {
-        guard message.hasPrefix(prefix) else { return nil }
-        let tail = message.dropFirst(prefix.count)
+    private static func slot(after prefix: String, before suffix: String = "", in message: Substring) -> Int? {
+        guard message.hasPrefix(prefix), suffix.isEmpty || message.hasSuffix(suffix) else { return nil }
+        let tail = message.dropFirst(prefix.count).dropLast(suffix.count)
         guard tail.allSatisfy(\.isNumber), let slot = Int(tail), (0..<64).contains(slot) else { return nil }
         return slot
     }

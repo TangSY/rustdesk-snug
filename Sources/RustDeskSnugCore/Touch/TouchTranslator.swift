@@ -111,6 +111,10 @@ public struct TouchTranslator: Sendable {
     /// 基准宽度下甩出去的速度上限（点/秒）：约滚一千多点就停
     static let maxFlingSpeed = 4000.0
 
+    package static func movedPastSlop(from origin: CGPoint, to point: CGPoint, scale: Double) -> Bool {
+        hypot(Double(point.x - origin.x), Double(point.y - origin.y)) >= slop * scale
+    }
+
     private enum Phase: Equatable {
         case idle
         /// 按下了，还看不出是点、滑还是长按（按下事件先扣着）
@@ -184,7 +188,7 @@ public struct TouchTranslator: Sendable {
         case .idle, .selecting:
             return .pass
         case .pending(let since):
-            guard distance(input.location, origin) >= Self.slop * scale else { return .swallow() }
+            guard Self.movedPastSlop(from: origin, to: input.location, scale: scale) else { return .swallow() }
             if held || input.time - since >= Self.holdDuration {
                 // 按住后再拖：补发按下，接下来照旧拖动，就是原来的选择
                 phase = .selecting
@@ -261,6 +265,4 @@ public struct TouchTranslator: Sendable {
         guard speed > cap else { return v }
         return (v.x / speed * cap, v.y / speed * cap)
     }
-
-    private func distance(_ a: CGPoint, _ b: CGPoint) -> Double { hypot(Double(a.x - b.x), Double(a.y - b.y)) }
 }

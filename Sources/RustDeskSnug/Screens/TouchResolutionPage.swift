@@ -11,10 +11,12 @@ struct TouchResolutionPage: View {
     let state: AppState
     let pages: TouchPages
     let intents: any TouchIntents
+    let dragSource: () -> PointerClickSource?
 
     var body: some View {
         if let config = state.screen(screen), let resolution = config.resolution {
-            Editor(resolution: resolution, stored: config.baseWidth, kind: config.device.kind, cancel: { pages.open(.model) }) {
+            Editor(resolution: resolution, stored: config.baseWidth, kind: config.device.kind,
+                   dragSource: dragSource, cancel: { pages.open(.model) }) {
                 pages.close()
                 intents.setResolution($0)
             }
@@ -30,15 +32,18 @@ private struct Editor: View {
     let resolution: ScreenResolution
     /// 横屏时右栏和首页的左栏一样宽（按类别定）
     let kind: DeviceKind
+    let dragSource: () -> PointerClickSource?
     let cancel: () -> Void
     /// 交出要存的值（默认档为 nil）
     let apply: (Int?) -> Void
     @State private var width: Int
     @Environment(\.topTrailingClear) private var topTrailingClear
 
-    init(resolution: ScreenResolution, stored: Int?, kind: DeviceKind, cancel: @escaping () -> Void, apply: @escaping (Int?) -> Void) {
+    init(resolution: ScreenResolution, stored: Int?, kind: DeviceKind, dragSource: @escaping () -> PointerClickSource?,
+         cancel: @escaping () -> Void, apply: @escaping (Int?) -> Void) {
         self.resolution = resolution
         self.kind = kind
+        self.dragSource = dragSource
         self.cancel = cancel
         self.apply = apply
         _width = State(initialValue: resolution.width(stored: stored))
@@ -84,7 +89,7 @@ private struct Editor: View {
     /// 读数、滑块、恢复默认：竖屏排在预览下面，横屏排在右栏
     @ViewBuilder private var controls: some View {
         readout
-        TouchSlider(resolution: resolution, width: $width)
+        TouchSlider(resolution: resolution, width: $width, dragSource: dragSource)
             .padding(.horizontal, TouchTokens.Space.margin)
             .padding(.vertical, TouchTokens.Space.l)
             .card()
@@ -119,6 +124,7 @@ private struct Editor: View {
 private struct TouchSlider: View {
     let resolution: ScreenResolution
     @Binding var width: Int
+    let dragSource: () -> PointerClickSource?
 
     private typealias Size = TouchTokens.Size.Slider
 
@@ -142,7 +148,8 @@ private struct TouchSlider: View {
                             .offset(x: span * at(width))
                     }
                     .frame(maxHeight: .infinity)
-                    .overlay(SliderInput(resolution: resolution, value: width, track: span, inset: Size.thumb / 2) { width = $0 })
+                    .overlay(SliderInput(resolution: resolution, value: width, track: span, inset: Size.thumb / 2,
+                                         dragSource: dragSource) { width = $0 })
                 }
                 .frame(height: TouchTokens.Size.touchTarget)
                 GeometryReader { geo in
@@ -175,6 +182,7 @@ private struct SliderInput: NSViewRepresentable {
     /// 滑轨能走的长度、左端离视图左边多远（点）：把手中心从 inset 走到 inset + track
     let track: CGFloat
     let inset: CGFloat
+    let dragSource: () -> PointerClickSource?
     let onChange: (Int) -> Void
 
     func makeNSView(context: Context) -> InputView { InputView(self) }
@@ -185,6 +193,8 @@ private struct SliderInput: NSViewRepresentable {
         var input: SliderInput
         /// 这次滑动没吸档的位置：每次只滑一两个点，按档吸会一直吸回原地。点一下、拖一下就作废，下次滑从那时的值起
         private var sliding: Double?
+        private var touchPress: (source: PointerClickSource, point: CGPoint)?
+        private var translator = TouchTranslator()
 
         init(_ input: SliderInput) {
             self.input = input
@@ -196,27 +206,77 @@ private struct SliderInput: NSViewRepresentable {
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-        override func mouseDown(with event: NSEvent) { follow(event) }
-        override func mouseDragged(with event: NSEvent) { follow(event) }
+        override func mouseDown(with event: NSEvent) {
+            let point = convert(event.locationInWindow, from: nil)
+            touchPress = nil
+            sliding = nil
+            guard let source = input.dragSource(), event.matchesTouchSource(source), bounds.contains(point) else {
+                follow(point.x)
+                return
+            }
+            // RustDesk 发来的是左键。先记住按下点，等共用翻译器区分点按和相对滑动。
+            touchPress = (source, point)
+            translator = TouchTranslator()
+            let scale = ScreenFit.scale(screen: window?.frame.size ?? bounds.size)
+            _ = translator.handle(TouchInput(.press, at: point, time: event.timestamp),
+                                  in: TouchRegion(frame: bounds, scale: scale))
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard touchPress != nil else {
+                follow(convert(event.locationInWindow, from: nil).x)
+                return
+            }
+            translate(.drag, event: event)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            translate(.release, event: event)
+            touchPress = nil
+        }
 
         private var range: ClosedRange<Double> { Double(input.resolution.range.lowerBound)...Double(input.resolution.range.upperBound) }
 
-        private func follow(_ event: NSEvent) {
+        private func translate(_ kind: TouchInput.Kind, event: NSEvent) {
+            guard let press = touchPress, let current = input.dragSource(),
+                  event.matchesTouchSource(press.source), event.matchesTouchSource(current) else { return }
+            let point = convert(event.locationInWindow, from: nil)
+            let response = translator.handle(TouchInput(kind, at: point, time: event.timestamp), in: nil)
+            if response.passOriginal, kind == .drag { follow(point.x) }
+            for command in response.commands {
+                switch command {
+                case .replayPress: follow(press.point.x)
+                case .replayCurrent where kind == .drag: follow(point.x)
+                case .scroll(let step):
+                    if step.phase == .began { sliding = nil }
+                    if step.phase == .changed { move(by: step.deltaX) }
+                    if step.phase == .ended { sliding = nil }
+                default: break
+                }
+            }
+        }
+
+        private func follow(_ x: CGFloat) {
             sliding = nil
-            let x = convert(event.locationInWindow, from: nil).x
+            guard input.track > 0 else { return }
             let at = range.lowerBound + Double((x - input.inset) / input.track) * (range.upperBound - range.lowerBound)
             input.onChange(input.resolution.snapped(at))
         }
 
-        /// 手势翻译把单指滑动变成滚动：手指往右，滚动量是正的（和小横条的往上滑同一个方向约定，TouchTranslator.scrollStep）
-        override func scrollWheel(with event: NSEvent) {
-            guard event.momentumPhase.isEmpty else { return }
-            if event.phase == .began || sliding == nil { sliding = Double(input.value) }
-            guard let from = sliding else { return }
+        private func move(by dx: Double) {
+            guard input.track > 0 else { return }
+            let from = sliding ?? Double(input.value)
             // 滑过头不累计：往回滑马上动
-            let at = (from + Double(event.scrollingDeltaX) * (range.upperBound - range.lowerBound) / Double(input.track)).clamped(to: range)
+            let at = (from + dx * (range.upperBound - range.lowerBound) / Double(input.track)).clamped(to: range)
             sliding = at
             input.onChange(input.resolution.snapped(at))
+        }
+
+        /// 手势翻译把单指滑动变成滚动：手指往右，滚动量是正的（见 TouchTranslator.scrollStep）。
+        override func scrollWheel(with event: NSEvent) {
+            guard event.momentumPhase.isEmpty else { return }
+            if event.phase == .began { sliding = nil }
+            move(by: Double(event.scrollingDeltaX))
             if event.phase == .ended || event.phase == .cancelled { sliding = nil }
         }
     }

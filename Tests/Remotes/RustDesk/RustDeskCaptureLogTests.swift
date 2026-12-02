@@ -5,23 +5,37 @@ import Testing
 
 @Suite("RustDesk 捕获日志轮转")
 struct RustDeskCaptureLogTests {
-    private struct LogFiles {
+    private final class LogFiles {
         let current: URL
+        private var writer: FileHandle?
+
+        init(current: URL) { self.current = current }
 
         func append(_ message: String) throws {
-            let handle = try FileHandle(forWritingTo: current)
-            defer { try? handle.close() }
-            try handle.seekToEnd()
-            try handle.write(contentsOf: Data(message.utf8))
+            let writer = try #require(writer)
+            try writer.seekToEnd()
+            try writer.write(contentsOf: Data(message.utf8))
+        }
+
+        func stopWriting() throws {
+            try writer?.close()
+            writer = nil
+        }
+
+        func startWriting() throws {
+            writer = try FileHandle(forWritingTo: current)
         }
 
         func archive(_ serial: Int = 0) throws {
+            try stopWriting()
             let archive = current.deletingLastPathComponent().appendingPathComponent("RustDesk_r2000-01-01_00-00-0\(serial).log")
             try FileManager.default.moveItem(at: current, to: archive)
         }
 
         func create() throws {
+            try stopWriting()
             try Data().write(to: current)
+            try startWriting()
         }
     }
 
@@ -58,6 +72,33 @@ struct RustDeskCaptureLogTests {
             try files.append("[2000-01-01 00:00:00.000007 +08:00] INFO [src/server/service.rs:196] Call snapshot of monitor0 service\n")
             try poll(&log)
             #expect(log.display == 10)
+        }
+    }
+
+    @Test("进程关闭当前日志写入后，等新的捕获证据才恢复屏幕")
+    func requiresFreshEvidenceAfterWriterStops() throws {
+        try withCapture { files, log in
+            try files.stopWriting()
+            let loss = Date(timeIntervalSince1970: 978_307_200) // 2001-01-01，介于两段日志之间
+            #expect(throws: POSIXError(.ENOENT)) { try log.poll(pid: getpid(), now: loss) }
+            #expect(log.display == nil)
+
+            try files.startWriting()
+            try poll(&log)
+            #expect(log.display == nil)
+            try files.append(Self.start.replacingOccurrences(of: "2000-01-01", with: "2002-01-01"))
+            try poll(&log)
+            #expect(log.display == 9)
+        }
+    }
+
+    @Test("只有只读文件描述符时，初次扫描不确认旧日志里的屏幕")
+    func rejectsReadOnlyDescriptors() throws {
+        try withCapture { files, _ in
+            try files.stopWriting()
+            var newReader = RustDeskCaptureLog(files: [files.current])
+            #expect(throws: POSIXError(.ENOENT)) { try poll(&newReader) }
+            #expect(newReader.display == nil)
         }
     }
 

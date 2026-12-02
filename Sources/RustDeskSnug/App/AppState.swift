@@ -1,6 +1,7 @@
 // 发布给界面的状态。界面只读它，改动一律走意图协议（由 AppController 实现）。
 // 菜单栏、设置窗口、各块屏上的面板读的是同一份状态：任何入口改了，所有界面一起变
 import CoreGraphics
+import Foundation
 import Observation
 import RustDeskSnugCore
 
@@ -33,6 +34,8 @@ final class AppState {
     /// 远控此刻在推的屏
     var streamedDisplay: DisplayID?
     var requiresConfirmedDisplay = false
+    /// 已核验的远控注入来源。资源库用它处理传成鼠标拖动的单指滑动。
+    var clickSource: PointerClickSource?
     /// 各块屏上的状态（DeskSet 写）
     var desks = DeskSet.State()
     /// 手势翻译要开却没开起来（建事件监听失败）
@@ -87,6 +90,12 @@ final class AppState {
 
     func allowsTargetedInteraction(on id: ScreenID) -> Bool {
         !requiresConfirmedDisplay || watching(id)
+    }
+
+    func touchSource(on id: ScreenID) -> PointerClickSource? {
+        guard config.gestures, watching(id), let clickSource,
+              clickSource.validUntil > ProcessInfo.processInfo.systemUptime else { return nil }
+        return clickSource
     }
 
     /// 界面上提到远控时的名字：这次远程的那家；不在远程时是登记的全部（「UU远程、CrossDesk」），哪家都能用

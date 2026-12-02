@@ -10,6 +10,7 @@ struct TouchModelPage: View {
     let state: AppState
     @Bindable var pages: TouchPages
     let intents: any TouchIntents
+    let dragSource: () -> PointerClickSource?
     @Environment(\.topTrailingClear) private var topTrailingClear
 
     private var query: String { pages.trimmedQuery }
@@ -30,7 +31,7 @@ struct TouchModelPage: View {
             .frame(height: TouchTokens.Size.touchTarget)
             .padding(.horizontal, TouchTokens.Space.margin)
             .padding(.top, TouchTokens.Space.m)
-            ScrollView {
+            LibraryScrollView(source: dragSource) {
                 VStack(alignment: .leading, spacing: TouchTokens.Space.xxl) {
                     SearchBar {
                         TextField("搜索型号", text: $pages.query).textFieldStyle(.plain)
@@ -42,7 +43,6 @@ struct TouchModelPage: View {
                 .padding(.top, TouchTokens.Space.s)
                 .padding(.bottom, TouchTokens.Space.xxl)
             }
-            .scrollIndicators(.never)
         }
     }
 

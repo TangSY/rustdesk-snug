@@ -36,7 +36,6 @@ final class AppController: Sendable {
     private var lastVerifyAt = Date.distantPast
     /// 手势翻译此刻覆盖哪几块屏：变了才记日志
     private var gestureScreens: Set<ScreenID> = []
-    private var clickSource: PointerClickSource?
     /// 单调时钟的起点：系统改时间不会让「已经过了多久」算错
     private let anchor = (date: Date(), uptime: ProcessInfo.processInfo.systemUptime)
 
@@ -158,7 +157,7 @@ final class AppController: Sendable {
     /// 会话变化统一在这里落地（每拍和菜单的「立即结束」共用）
     private func handle(_ transitions: [SessionTransition]) {
         if transitions.contains(.ended) {
-            clickSource = nil
+            state.clickSource = nil
             touch.remoteEnded()
             screenshots.dismiss()
             // 远程结束先说一声一块屏都不要，再重算常驻屏。不先说「不要」的话，下一次在同一拍里
@@ -175,8 +174,8 @@ final class AppController: Sendable {
         let observation = session.tracked?.observation
         let display = session.inEpisode ? observation?.streamedDisplay : nil
         let source = session.isConnected ? observation?.clickSource : nil
-        let gestureScopeChanged = state.streamedDisplay != display || clickSource != source
-        clickSource = source
+        let gestureScopeChanged = state.streamedDisplay != display || state.clickSource != source
+        state.update(\.clickSource, source)
         state.update(\.streamedDisplay, display)
         screenshots.viewingChanged(isWatching: state.watching)
         if gestureScopeChanged { syncGestures() }
@@ -279,8 +278,10 @@ final class AppController: Sendable {
             let why = !store.config.gestures ? "（总开关关着）" : cropping.map { "（\(screenName($0)) 在裁剪截图）" } ?? ""
             Log.info("手势翻译范围：\(ids.isEmpty ? "没有屏" : names)\(why)")
         }
-        let clickTarget = clickSource.flatMap { source in
-            covered.first { $0.id == state.watchedScreen }.map { TouchClickTarget(source: source, screen: $0.region.frame) }
+        let clickTarget = state.clickSource.flatMap { source in
+            covered.first { $0.id == state.watchedScreen }.map {
+                TouchClickTarget(source: source, screen: $0.region.frame, closeButton: $0.region.closeButton)
+            }
         }
         state.update(\.gesturesFailed, !touch.setRegions(covered.map(\.region), clickTarget: clickTarget))
     }
