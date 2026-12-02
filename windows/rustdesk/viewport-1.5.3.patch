@@ -1,0 +1,395 @@
+diff --git a/flutter/lib/common/snug_viewport.dart b/flutter/lib/common/snug_viewport.dart
+new file mode 100644
+--- /dev/null
++++ b/flutter/lib/common/snug_viewport.dart
+@@ -0,0 +1,67 @@
++import 'dart:async';
++
++import 'package:flutter/widgets.dart';
++
++class SnugViewportReporter {
++  SnugViewportReporter({
++    required this.context,
++    required this.supported,
++    required this.send,
++    this.surfaceKey,
++  });
++
++  final BuildContext? Function() context;
++  final bool Function() supported;
++  final Future<void> Function(int width, int height) send;
++  final GlobalKey? surfaceKey;
++  Size? _lastCanvas;
++  Timer? _heartbeat;
++  Timer? _debounce;
++
++  void start() {
++    if (!supported()) return;
++    _heartbeat?.cancel();
++    _heartbeat = Timer.periodic(const Duration(seconds: 4), (_) => _report());
++    _report();
++  }
++
++  void metricsChanged() {
++    if (_heartbeat == null) return;
++    _debounce?.cancel();
++    _debounce = Timer(const Duration(milliseconds: 200), _report);
++  }
++
++  void dispose() {
++    _debounce?.cancel();
++    _heartbeat?.cancel();
++    _heartbeat = null;
++  }
++
++  void _report() {
++    final buildContext = context();
++    if (buildContext == null || !supported()) return;
++    final view = View.of(buildContext);
++    final Size? canvas;
++    if (surfaceKey == null) {
++      canvas = Size(
++        view.physicalSize.width - view.viewPadding.horizontal,
++        view.physicalSize.height - view.viewPadding.vertical,
++      );
++    } else {
++      // Keep the virtual monitor in place while a soft keyboard covers the canvas.
++      if (view.viewInsets.bottom == 0) {
++        final surface = surfaceKey?.currentContext?.findRenderObject();
++        if (surface is! RenderBox || !surface.hasSize) return;
++        _lastCanvas = surface.size * view.devicePixelRatio;
++      }
++      canvas = _lastCanvas;
++    }
++    if (canvas == null) return;
++    final width = canvas.width.round();
++    final height = canvas.height.round();
++    if (width < 256 || height < 256 || width > 16384 || height > 16384) {
++      return;
++    }
++    unawaited(send(width, height));
++  }
++}
+diff --git a/flutter/lib/desktop/pages/remote_page.dart b/flutter/lib/desktop/pages/remote_page.dart
+--- a/flutter/lib/desktop/pages/remote_page.dart
++++ b/flutter/lib/desktop/pages/remote_page.dart
+@@ -12,6 +12,7 @@
+ import '../../common/widgets/overlay.dart';
+ import '../../common/widgets/remote_input.dart';
+ import '../../common.dart';
++import '../../common/snug_viewport.dart';
+ import '../../common/widgets/dialog.dart';
+ import '../../common/widgets/toolbar.dart';
+ import '../../models/model.dart';
+@@ -130,6 +131,7 @@
+   Function(bool)? _onEnterOrLeaveImage4Toolbar;
+ 
+   late FFI _ffi;
++  late final SnugViewportReporter _snugViewport;
+   Worker? _waylandKeyboardModeWorker;
+   bool _waylandKeyboardModeNormalized = false;
+   bool _waylandKeyboardModeNormalizing = false;
+@@ -151,6 +153,16 @@
+   void initState() {
+     super.initState();
+     _ffi = FFI(widget.sessionId);
++    _snugViewport = SnugViewportReporter(
++      context: () => mounted ? context : null,
++      supported: () =>
++          _ffi.ffiModel.pi.platformAdditions['snug_viewport_version'] == 1,
++      send: (width, height) => bind.sessionSendSnugViewport(
++        sessionId: sessionId,
++        width: width,
++        height: height,
++      ),
++    );
+     if (isMacOS) {
+       // SchedulerBinding.instance.lifecycleState is null in the first connection in a new window.
+       _macOSLifecycleState = SchedulerBinding.instance.lifecycleState;
+@@ -160,6 +172,7 @@
+     }
+     Get.put<FFI>(_ffi, tag: widget.id);
+     _ffi.imageModel.addCallbackOnFirstImage((String peerId) {
++      _snugViewport.start();
+       _ffi.canvasModel.activateLocalCursor();
+       showKBLayoutTypeChooserIfNeeded(
+           _ffi.ffiModel.pi.platform, _ffi.dialogManager);
+@@ -586,6 +599,7 @@
+   @override
+   void onWindowResize() {
+     super.onWindowResize();
++    _snugViewport.metricsChanged();
+     // Update pointer lock center when window is resized
+     _updatePointerLockCenterIfNeeded();
+   }
+@@ -652,6 +666,7 @@
+ 
+   @override
+   Future<void> dispose() async {
++    _snugViewport.dispose();
+     final closeSession = closeSessionOnDispose.remove(widget.id) ?? true;
+ 
+     // https://github.com/flutter/flutter/issues/64935
+diff --git a/flutter/lib/mobile/pages/remote_page.dart b/flutter/lib/mobile/pages/remote_page.dart
+--- a/flutter/lib/mobile/pages/remote_page.dart
++++ b/flutter/lib/mobile/pages/remote_page.dart
+@@ -15,6 +15,7 @@
+ import 'package:provider/provider.dart';
+ 
+ import '../../common.dart';
++import '../../common/snug_viewport.dart';
+ import '../../common/widgets/overlay.dart';
+ import '../../common/widgets/dialog.dart';
+ import '../../common/widgets/remote_input.dart';
+@@ -95,6 +96,8 @@
+   Orientation? _currentOrientation;
+   final _uniqueKey = UniqueKey();
+   Timer? _iosKeyboardWorkaroundTimer;
++  late final SnugViewportReporter _snugViewport;
++  final _snugCanvasKey = GlobalKey();
+ 
+   final _blockableOverlayState = BlockableOverlayState();
+ 
+@@ -145,7 +148,19 @@
+     gFFI.chatModel
+         .changeCurrentKey(MessageKey(widget.id, ChatModel.clientModeID));
+     _blockableOverlayState.applyFfi(gFFI);
++    _snugViewport = SnugViewportReporter(
++      context: () => mounted ? context : null,
++      surfaceKey: _snugCanvasKey,
++      supported: () =>
++          gFFI.ffiModel.pi.platformAdditions['snug_viewport_version'] == 1,
++      send: (width, height) => bind.sessionSendSnugViewport(
++        sessionId: sessionId,
++        width: width,
++        height: height,
++      ),
++    );
+     gFFI.imageModel.addCallbackOnFirstImage((String peerId) {
++      _snugViewport.start();
+       gFFI.recordingModel
+           .updateStatus(bind.sessionGetIsRecording(sessionId: gFFI.sessionId));
+       if (gFFI.recordingModel.start) {
+@@ -185,7 +200,11 @@
+   }
+ 
+   @override
++  void didChangeMetrics() => _snugViewport.metricsChanged();
++
++  @override
+   Future<void> dispose() async {
++    _snugViewport.dispose();
+     HardwareKeyboard.instance.removeHandler(_handleLocalKeyEvent);
+     WidgetsBinding.instance.removeObserver(this);
+     // Close the session up-front. `gFFI.close()` below only calls `sessionClose`
+@@ -565,6 +584,7 @@
+                                 });
+                               }
+                               return Container(
++                                key: _snugCanvasKey,
+                                 color: MyTheme.canvasColor,
+                                 child: inputModel.isPhysicalMouse.value
+                                     ? getBodyForMobile()
+diff --git a/flutter/lib/web/bridge.dart b/flutter/lib/web/bridge.dart
+--- a/flutter/lib/web/bridge.dart
++++ b/flutter/lib/web/bridge.dart
+@@ -545,6 +545,12 @@
+         () => js.context.callMethod('setByName', ['input_string', value]));
+   }
+ 
++  Future<void> sessionSendSnugViewport({
++    required UuidValue sessionId,
++    required int width,
++    required int height,
++  }) async {}
++
+   Future<void> sessionSendChat(
+       {required UuidValue sessionId, required String text, dynamic hint}) {
+     return Future(
+diff --git a/libs/base/protos/message.proto b/libs/base/protos/message.proto
+--- a/libs/base/protos/message.proto
++++ b/libs/base/protos/message.proto
+@@ -829,6 +829,12 @@
+   int32 switch_display = 1;
+ }
+ 
++message SnugViewport {
++  uint32 version = 1;
++  uint32 width = 2;
++  uint32 height = 3;
++}
++
+ message Misc {
+   oneof union {
+     ChatMessage chat_message = 4;
+@@ -872,6 +878,7 @@
+     // is rebuilt, and held again, the next time it is shown, before any connection names it
+     // by id again, so the shape just selected is always there to give.
+     uint64 request_cursor_data = 39;
++    SnugViewport snug_viewport = 1001;
+   }
+ }
+ 
+diff --git a/src/flutter_ffi.rs b/src/flutter_ffi.rs
+--- a/src/flutter_ffi.rs
++++ b/src/flutter_ffi.rs
+@@ -705,6 +705,12 @@
+     if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+         // #[cfg(any(target_os = "android", target_os = "ios"))]
+         session.input_string(&value);
++    }
++}
++
++pub fn session_send_snug_viewport(session_id: SessionID, width: u32, height: u32) {
++    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
++        session.send_snug_viewport(width, height);
+     }
+ }
+ 
+diff --git a/src/ipc.rs b/src/ipc.rs
+--- a/src/ipc.rs
++++ b/src/ipc.rs
+@@ -496,6 +496,8 @@
+     CheckHwcodec,
+     #[cfg(feature = "flutter")]
+     VideoConnCount(Option<usize>),
++    #[cfg(windows)]
++    SnugViewport(Option<crate::server::SnugViewportSample>),
+     // Although the key is not necessary, it is used to avoid hardcoding the key.
+     WaylandScreencastRestoreToken((String, String)),
+     HwCodecConfig(Option<String>),
+@@ -959,6 +961,11 @@
+                 .count();
+             allow_err!(stream.send(&Data::VideoConnCount(Some(n))).await);
+         }
++        #[cfg(windows)]
++        Data::SnugViewport(None) => {
++            let viewport = crate::server::current_snug_viewport();
++            allow_err!(stream.send(&Data::SnugViewport(viewport)).await);
++        }
+         Data::Config((name, value)) => match value {
+             None => {
+                 let value;
+diff --git a/src/server/connection.rs b/src/server/connection.rs
+--- a/src/server/connection.rs
++++ b/src/server/connection.rs
+@@ -804,6 +804,10 @@
+                             log::info!("Change permission {} -> {}", name, enabled);
+                             if &name == "keyboard" {
+                                 conn.keyboard = enabled;
++                                #[cfg(windows)]
++                                if !enabled {
++                                    update_snug_viewport(conn.inner.id(), None);
++                                }
+                                 conn.send_permission(Permission::Keyboard, enabled).await;
+                                 if let Some(s) = conn.server.upgrade() {
+                                     s.write().unwrap().subscribe(
+@@ -1985,6 +1989,7 @@
+                 "is_installed".into(),
+                 json!(crate::platform::is_installed()),
+             );
++            platform_additions.insert("snug_viewport_version".into(), json!(1));
+             if crate::platform::is_installed() {
+                 platform_additions.extend(virtual_display_manager::get_platform_additions());
+             }
+@@ -3898,6 +3903,10 @@
+                     _ => {}
+                 },
+                 Some(message::Union::Misc(misc)) => match misc.union {
++                    #[cfg(windows)]
++                    Some(misc::Union::SnugViewport(viewport)) => {
++                        update_snug_viewport(self.inner.id(), self.keyboard.then_some(viewport));
++                    }
+                     Some(misc::Union::SwitchDisplay(s)) => {
+                         self.handle_switch_display(s).await;
+                     }
+@@ -6882,7 +6891,53 @@
+     }
+ }
+ 
++#[cfg(windows)]
++#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
++pub struct SnugViewportSample {
++    session: i32,
++    width: u32,
++    height: u32,
++}
++
++#[cfg(windows)]
++fn update_snug_viewport(id: i32, viewport: Option<SnugViewport>) {
++    let sample = viewport
++        .filter(|viewport| {
++            viewport.version == 1
++                && (256..=16384).contains(&viewport.width)
++                && (256..=16384).contains(&viewport.height)
++        })
++        .map(|viewport| {
++            let sample = SnugViewportSample {
++                session: id,
++                width: viewport.width,
++                height: viewport.height,
++            };
++            (sample, std::time::Instant::now())
++        });
++    let mut connections = AUTHED_CONNS.lock().unwrap();
++    if let Some(connection) = connections
++        .iter_mut()
++        .find(|connection| connection.conn_id == id && connection.conn_type == AuthConnType::Remote)
++    {
++        connection.snug_viewport = sample;
++    }
++}
++
++#[cfg(windows)]
++pub fn current_snug_viewport() -> Option<SnugViewportSample> {
++    let connections = AUTHED_CONNS.lock().unwrap();
++    let mut desktop = connections.iter().filter(|c| c.conn_type == AuthConnType::Remote);
++    let state = desktop.next()?.snug_viewport.as_ref()?;
++    if desktop.next().is_some() || state.1.elapsed() > std::time::Duration::from_secs(12) {
++        return None;
++    }
++    Some(state.0.clone())
++}
++
+ pub struct AuthedConn {
++    #[cfg(windows)]
++    snug_viewport: Option<(SnugViewportSample, std::time::Instant)>,
+     pub conn_id: i32,
+     pub conn_type: AuthConnType,
+     pub session_key: SessionKey,
+@@ -6946,6 +7001,8 @@
+                 session_key,
+                 sender,
+                 printer,
++                #[cfg(windows)]
++                snug_viewport: None,
+             });
+             Self::check_wake_lock();
+             use std::sync::Once;
+@@ -7881,6 +7938,8 @@
+             session_key,
+             sender: mpsc::unbounded_channel().0,
+             printer: false,
++            #[cfg(windows)]
++            snug_viewport: None,
+         };
+         let mine = key(7, "peer");
+         let remote = AuthConnType::Remote;
+diff --git a/src/ui_session_interface.rs b/src/ui_session_interface.rs
+--- a/src/ui_session_interface.rs
++++ b/src/ui_session_interface.rs
+@@ -779,6 +779,14 @@
+         let mut msg_out = Message::new();
+         msg_out.set_key_event(msg);
+         self.send(Data::Message(msg_out));
++    }
++
++    pub fn send_snug_viewport(&self, width: u32, height: u32) {
++        let mut misc = Misc::new();
++        misc.set_snug_viewport(SnugViewport { version: 1, width, height, ..Default::default() });
++        let mut message = Message::new();
++        message.set_misc(misc);
++        self.send(Data::Message(message));
+     }
+ 
+     pub fn send_chat(&self, text: String) {

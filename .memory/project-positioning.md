@@ -8,7 +8,8 @@ metadata:
   modified: 2026-11-13T14:11:55.715Z
 ---
 
-- 本地项目名、SwiftPM 包名和目录均为 `rustdesk-snug`。RustDesk 已接入开发版的授权桌面会话检测和诊断，显示及触屏能力待验收，见 `docs/remotes/rustdesk.md`。macOS 应用 `rustdesk-snug.app`，应用标识 `local.rustdesk-snug`，命令行 `./rustdesk-snug`。Git 与应用发布地址为 https://github.com/TangSY/rustdesk-snug，上游 Snug 使用 `upstream`。
+- 本地项目只适配 RustDesk。macOS 版通过原版 RustDesk 的授权入站桌面会话创建虚拟屏，捕获屏确认后启动相应交互。诊断与验证记录见 `docs/remotes/rustdesk.md`。项目仓库为 TangSY/rustdesk-snug，上游 Snug 通过 `upstream` 跟踪。
+- Windows 11 x64 被控端的实现位于 `windows/`，使用 RustDesk 1.5.3 视口补丁和独立 IddCx 驱动。构建、签名和 Windows 验收都按 `windows/README.md`。
 
 ## 上游记录
 

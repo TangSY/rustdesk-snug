@@ -39,6 +39,8 @@
 
 macOS 版の DMG は公開後に[リリースページ](https://github.com/TangSY/rustdesk-snug/releases)からダウンロードできます。[ソースからのインストール](#development)も可能です。操作される Mac に rustdesk-snug をインストールし、操作端末には公式版 RustDesk を使用します。
 
+Windows 11 x64 被操作端末の開発ビルド、ディスプレイドライバー、RustDesk 連携については [Windows 開発](windows/README.md) を参照してください。
+
 <br>
 
 <h1 id="quick-start">🚀 クイックスタート</h1>

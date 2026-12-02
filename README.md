@@ -41,6 +41,8 @@
 
 正式发布后，可从[本项目发布页](https://github.com/TangSY/rustdesk-snug/releases)下载 `rustdesk-snug-<版本>.dmg`。也可以[从源码安装](#development)。在被控 Mac 安装 rustdesk-snug，控制端使用原版 RustDesk。
 
+Windows 11 x64 被控端的开发构建、驱动和客户端适配见 [Windows 开发说明](windows/README.md)。
+
 <br>
 
 <h1 id="quick-start">🚀 快速上手</h1>

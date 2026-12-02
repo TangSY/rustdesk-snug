@@ -1,0 +1,37 @@
+name: Windows 伴侣构建
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Windows x64 伴侣
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: 测试并构建
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: 保存测试包
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rustdesk-snug-windows-x64
+          path: .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

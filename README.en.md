@@ -39,6 +39,8 @@ Display and input enhancements for remote Macs<br>A dedicated screen for every d
 
 Download the macOS DMG from the [project releases](https://github.com/TangSY/rustdesk-snug/releases) when available, or [install from source](#development). Install rustdesk-snug on the Mac being controlled and use stock RustDesk on the controlling device.
 
+See [Windows development](windows/README.md) for the Windows 11 x64 host build, display driver, and RustDesk integration.
+
 <br>
 
 <h1 id="quick-start">🚀 Quick Start</h1>
