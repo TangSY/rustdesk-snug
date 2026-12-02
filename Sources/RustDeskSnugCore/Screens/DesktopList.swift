@@ -1,9 +1,9 @@
-// 电脑屏 App 资源库的列表：窗口按相对这块屏在哪分组，点一个 App 做什么。全是纯逻辑，界面在 rustdesk-snug/Computer。
-// 分组就是动作：「这块屏」的窗口原地切换，「其他位置」的放过来，「没有窗口」的打开；
+// 桌面模式 App 资源库的列表：窗口按相对这块屏在哪分组，点一个 App 做什么。全是纯逻辑，界面在 RustDeskSnug/Desktop。
+// 分组就是动作：「此屏幕」的窗口原地切换，「其他位置」的移过来，「无窗口」的打开；
 // 没在跑的 App 平时在「全部」网格里，只有搜索时作为「未打开」一组列出来
 import CoreGraphics
 
-public enum ComputerList {
+public enum DesktopList {
     /// 窗口相对这块屏在哪
     public enum Location: Equatable, Sendable {
         /// 露在这块屏上；fullScreen：在这块屏的全屏空间里
@@ -41,7 +41,7 @@ public enum ComputerList {
     }
 
     /// 列表按 running 的顺序（AppCatalog 已按最近用过排），同一个 App 的窗口可以分在不同组。
-    /// query 不空时只列对上的：App 名对上列它全部的窗口（没窗口进「没有窗口」，没在跑进「未打开」），
+    /// query 不空时只列对上的：App 名对上列它全部的窗口（没窗口进「无窗口」，没在跑进「未打开」），
     /// 只有窗口标题对上的只列那一个窗口（搜索规则同 AppList.search）
     public static func groups(on display: DisplayID, query: String, running: [RunningApp], installed: [InstalledApp],
                               spots: [WindowKey: WindowSpot]) -> Groups {
@@ -67,7 +67,7 @@ public enum ComputerList {
         return groups
     }
 
-    /// 点一个 App（「全部」网格里的图标、「没有窗口」「未打开」的行）做什么：同点程序坞图标，但窗口落在这块屏。
+    /// 点一个 App（「全部」网格里的图标、「无窗口」「未打开」的行）做什么：同点程序坞图标，但窗口落在这块屏。
     /// 这块屏上已经有它的窗口就切换到最近用过的那个，少挪窗口；都在别处就把最近用过的放过来；没窗口、没在跑就打开
     public enum Action: Equatable, Sendable {
         case focus(WindowInfo)

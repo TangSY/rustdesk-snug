@@ -107,7 +107,7 @@ struct ScreenSetModeTests {
         phone.prepared = true
         let spec = ScreenSpec(name: "rustdesk-snug 第二块", productID: ScreenSpec.portraitProductID,
                               serials: [200_100_000, 200_100_001, 200_100_002], maxPixels: ScreenFit.portraitPixels)
-        let other = ScreenWish(id: ScreenID("second"), spec: spec, fit: .standard, behavior: .touchScreen, prepared: true)
+        let other = ScreenWish(id: ScreenID("second"), spec: spec, fit: .standard, behavior: .touch, prepared: true)
         rig.set.setWishes([phone, other])
         await rig.set.idle()
         rig.desk.setRemote(true)
@@ -140,7 +140,7 @@ struct ScreenSetModeTests {
         main.main = true
         let spec = ScreenSpec(name: "rustdesk-snug 第二块", productID: ScreenSpec.portraitProductID,
                               serials: [200_100_000, 200_100_001, 200_100_002], maxPixels: ScreenFit.portraitPixels)
-        let other = ScreenWish(id: ScreenID("second"), spec: spec, fit: .standard, behavior: .touchScreen)
+        let other = ScreenWish(id: ScreenID("second"), spec: spec, fit: .standard, behavior: .touch)
         rig.desk.setRemote(true)
         rig.set.setWishes([main, other])
         await rig.set.idle()

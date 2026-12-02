@@ -4,25 +4,26 @@
 - [通用 skill 路由](skill-routing-general.md) — 密钥、多仓、云运维、Multica、编排、长任务、去 AI 腔用哪个 skill
 - [iOS skill 路由](skill-routing-ios.md) — SwiftUI 视图、iOS 验证闭环用哪个 skill
 - [项目定位](project-positioning.md) — 本地项目 rustdesk-snug、上游 Snug、适配状态与历史记录
-- [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、一块屏不换方向、资源库、截图、按机型定比例、边界扩到电脑；移植和 macOS 13 不合进来
-- [实测坑](project-phone-screen.md) — 远控更新先跑 remote-check <家>（UU 4.49.1 已出、本机没核对）；UU 推流规律、系统按组记模式、真机自测只从访达重开正式版、ColorSync、App 实测；窗口在不在只能按编号查（#63）、收起来的窗口辅助功能够不着；辅助功能要关沙箱、合成事件进不了面板
+- [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、屏幕模式与设备解耦（每块屏一个开关，上游 2.12.0）、字号分手机平板两档、一块屏不换方向、资源库、截图、按机型定比例、边界扩到电脑；移植和 macOS 13 不合进来
+- [实测坑](project-phone-screen.md) — 远控更新先跑 remote-check <家>（UU 4.49.1 已出、本机没核对）；UU 推流规律、系统按组记模式、真机自测只从访达重开正式版、ColorSync、App 实测；窗口在不在只能按编号查（#63）、收起来的窗口辅助功能够不着；辅助功能要关沙箱、合成事件进不了面板；UU 断开会自动锁屏，抢焦点的实测要主人在场
 - [命令行](project-cli.md) — rustdesk-snug <分组> <命令>（dev、release、ops、self）；新步骤加成分组命令、不另起脚本；生成的都在 .rustdesk-snug/；self link 只放软链
-- [发版](project-release.md) — 本项目发布到 TangSY/rustdesk-snug；本机签名、公证与可选国内源见开发文档。其余为上游历史记录
-- [国内源与 README](project-domestic-mirror.md) — dl.zephyrxiang.com/snug/；看下载量；证书 2027-01-12 到期；README 结构、截图规格、camo 的坑；GitHub 简介随 README 同步改
+- [发版](project-release.md) — 本项目发布到 TangSY/rustdesk-snug。签名、公证与可选国内源见开发文档。上游记录了测试包原地重打后旧进程的签名问题。
+- [国内源与 README](project-domestic-mirror.md) — 本项目可配置独立国内源与 CDN 日志同步。上游记录包括 dl.zephyrxiang.com/snug/、README 结构、截图规格与 camo 故障。
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
+- [iPhone Duo 内屏比例](project-iphone-duo.md) — 上游 2.11.1（PR #73）：内屏按原生比例、外屏照常扣；#72 已回复，真机待作者验证
 - [UU远程 VIP 与别家远控](project-uu-vip.md) — 12-01 起多屏、虚拟屏纳入 VIP：对外立场以 README 为准、免费版不实测；接不接别家逐家由主人定（连连控 11-30 接入）
 - [无显示器的 Mac（issue #8，已关）](project-headless-mac.md) — 手机屏会顶掉默认屏；退出入口已发布（CrossDesk 下退出不撤屏），替身主屏方案已定、缺实机验证
 - [多屏](project-multi-screen.md) — 三条原则、拍板、UU 与 macOS 实测、没做完的、开着的需求与 bug（#67 没看）；设计记录在 git 历史里
 - [分辨率](project-resolution.md) — #54、#66：11-27 拍板的交互与范围，随 2.10.0 发布、issue 已关；面板变小定为接受；还差真手机上试单指滑动
-- [远控适配层](project-remote-adapter.md) — 已接 UU、CrossDesk、连连控，核心不认识任何一家；三类认屏、推流部件共用；接入指南 docs/remotes；约定、门禁、技术债
-- [CrossDesk（PR #58）](project-crossdesk.md) — 已合并、随 2.8.0 发布；欠 CrossDesk 一个热插拔 PR（#200、#225）；#62 对方 11-26 已交材料、#68 #69 新报，都还没看
+- [远控适配层](project-remote-adapter.md) — 已接 RustDesk、UU、CrossDesk、连连控，核心不认识任何一家；三类认屏、推流部件共用；接入指南 docs/remotes；约定、门禁、技术债
+- [CrossDesk（PR #58）](project-crossdesk.md) — 已合并、随 2.8.0 发布；欠 CrossDesk 一个热插拔 PR（#200、#225）；#62 对方 11-26 已交材料、#68 新报，都还没看；#69 已回、iPad 全屏已在 crossdesk#425 反馈
 - [连连控（AskLink）](project-asklink.md) — 随 2.11.0 发布；按住再拖成滚动、每次连接时认屏（15 秒内重连）；「提前准备」不替人打开、靠开关说明讲清；手机弹粘贴提示是连连控读剪贴板
 - [向日葵官方适配](project-sunlogin-port.md) — skyvense/snug-sunlogin，主人定称「向日葵官方适配」、答应放醒目位置；与个人社区移植分开写
 - [界面原型与令牌](project-ui-redesign.md) — 界面以 design/prototype 为准、令牌在 design/design-tokens.json；先改原型再改代码
-- [产品思维](feedback-product-thinking.md) — 用户无感、可选不强制、隔离干净；不为了做而做；能根治不打补丁、能通用不为单个 App 适配
+- [产品思维](feedback-product-thinking.md) — 用户无感、可选不强制、隔离干净；不为了做而做；能根治不打补丁、能通用不为单个 App 适配；先锚定要解决的问题、守住 scope
 - [模拟器闭环](feedback-emulator-loop.md) — 调试远控默认用安卓模拟器当控制端自己闭环（docs/end-to-end.md），主人只做登录、授权、真手机复核
 - [手势是核心](feedback-gestures-core.md) — 接任何远控都必须做原生手势翻译，不能以「远控自己处理」为由放弃
-- [界面规范](feedback-ui-style.md) — 图标只用 SF Symbols；文字短词、书面、克制；每个状态讲清楚
+- [界面规范](feedback-ui-style.md) — 图标只用 SF Symbols；文字短词、书面、克制；每个状态讲清楚；做不到的写明为什么、怎么办
 - [远控并列](feedback-remotes-interchangeable.md) — 界面上各家远控并列可换，名字从登记处取，特有说法按能力点名
 - [对外文案](feedback-doc-writing.md) — 书面语、短语式、简短干练；提炼不照抄；第三方只陈述事实；打码只糊一小块
 - [回复 issue](feedback-issue-replies.md) — 主人第一人称；修好发版的 bug、做完发版的需求都回复后关掉，有问题请对方另开新 issue；婉拒讲清定位、语气平和；做不到的要把实测和论证讲闭环；主人说发就不再审
@@ -33,5 +34,6 @@
 - [外部 PR 直接改](feedback-pr-direct-commit.md) — 要合的 PR 直接在作者分支上追加 commit，不退回让作者返工
 - [宣传片](feedback-promo-video.md) — 在 kineto 做：发布会式快节奏、代码画为主、场景可演绎细节必须真；给 kineto 只给方向
 - [工程审美](feedback-engineering-taste.md) — 干净优雅、架构好维护好扩展；不过度防御几乎不可能的事
+- [项目边界](feedback-project-boundaries.md) — 不依赖 SpeakMore 等别的项目的脚本、缓存、配置，要复用就复制一份；取数要轻，别每次大量下载
 - [批量搜索](feedback-batch-search.md) — 大量查资料留给 workflow 一轮做，会话里不一步步调网络搜索；当面问的小问题直接搜、不派 agent
 - [致谢口径](feedback-contributor-credit.md) — 外部贡献按实际份量写，先讲我们做的，再谢他那一块（#58 是初版适配）

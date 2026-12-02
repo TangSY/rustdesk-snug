@@ -91,6 +91,8 @@
   --touch-size-list-icon: 48px;
   --touch-size-grid-icon: 58px;
   --touch-size-circle-button: 56px;
+  --touch-size-capsule: 44px;
+  --touch-size-readable-width: 600px;
   --touch-size-home-indicator-width: 160px;
   --touch-size-home-indicator-height: 6px;
   --touch-size-home-indicator-hit-height: 34px;

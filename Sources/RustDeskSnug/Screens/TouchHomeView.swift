@@ -1,27 +1,28 @@
-// 手机、平板屏上的「App 资源库」：盖住整块屏（连这块屏上的菜单栏一起），看起来像手机上的原生 App。每块屏一份，只管这块屏。
+// 触摸模式的屏上的「App 资源库」：盖住整块屏（连这块屏上的菜单栏一起），看起来像手机上的原生 App。每块屏一份，只管这块屏。
 // 竖屏（宽 < 高）一栏：
-//   顶部固定一行：左边返回键（放着窗口时才有，那一行一直留着，有没有返回键内容都不跳），右边「退出这块屏」「型号」；
+//   顶部固定一行：左边「‹ App 名」回到放着的窗口（放着窗口时才有，那一行一直留着，有没有返回键内容都不跳），右边「屏幕设置」；
 //   标题和搜索框跟着列表滚走，分段控件「运行中 / 全部」滚到顶就停住、一直看得见，滚回顶部时页眉完整恢复。
 //   - 运行中：在跑的 App，窗口挂在各自的 App 下（见 TouchAppCard）。放着窗口时它的 App 单列在最上面「当前 App」，其余在「其他 App」
 //   - 全部：本机所有 App 的图标网格，按字典序，正在运行的下方有圆点
 // 横屏（手机横拿、平板横屏）两栏：高度只有五六百点，左边 App 列表（小标题、搜索、分段控件），右边选中 App 的窗口，不用上下来回翻。
-// 平板屏右上角约 45 点压着 UU 的圆形菜单按钮（V6），右上角的按钮往左让开（读环境值 topTrailingClear，搜索页、型号页同样）。
-// - 搜索：见 TouchSearchPage；型号：见 TouchModelPage；分辨率（从型号页进）：见 TouchResolutionPage
-// - 退出这块屏：页眉里再问一次，讲明窗口会还原、下次远程恢复
-// - 取消主屏：只在设为主屏的那块屏上有（主屏常驻，手机上要能一键改回），同样在页眉里再问一次
-// - 正在打开、正在放、正在调整屏幕（换型号、改分辨率）、正在退出：整屏讲明是哪个 App、哪个窗口、哪台设备；出了问题：顶部写明出了什么事、怎么办
+// 平板屏右上角约 45 点压着 UU 的圆形菜单按钮（V6），右上角的按钮往左让开（读环境值 topTrailingClear，盖在上面的各页同样）。
+// - 搜索：见 TouchSearchPage
+// - 屏幕设置：模式、型号、分辨率、取消主屏、退出此屏幕，见 TouchScreenPage；两种模式的对照、型号、分辨率从它进，
+//   见 TouchModesPage、TouchModelPage、TouchResolutionPage
+// - 正在打开、正在放、正在调整屏幕（换型号、改分辨率）、正在切换模式、正在退出：整屏讲明是哪个 App、哪个窗口、哪台设备；
+//   出了问题：页眉里写明出了什么事、怎么办
 // 每次回到列表、每次出了问题都从最上面看起。文字只用短词，图标全用 SF Symbols
 import AppKit
 import RustDeskSnugCore
 import SwiftUI
 
-/// 盖在首页上的页面：搜索、型号、分辨率（从型号页进）。搜索、型号页有输入框，打开着时列表面板临时接收键盘（见 ScreenWindows），
+/// 盖在首页上的页面：搜索、屏幕设置，两种模式的对照、型号和分辨率（从屏幕设置进），调整字号（从 App 卡片进）。搜索、型号页有输入框，打开着时列表面板临时接收键盘（见 ScreenWindows），
 /// query 是打开着的那一页的搜索词
 @MainActor
 @Observable
 final class TouchPages {
     enum Page {
-        case search, model, resolution
+        case search, screen, modes, zoom, model, resolution
     }
 
     private(set) var page: Page?
@@ -76,19 +77,13 @@ struct TouchHomeView: View {
         var title: String { self == .running ? "运行中" : "全部" }
     }
 
-    /// 在等再点一下确认的：退出哪个 App、关哪个窗口、退出这块屏。同一时刻只有一个；
+    /// 在等再点一下确认的：退出哪个 App、关哪个窗口。同一时刻只有一个；
     /// 有了别的动作、换了页、收起了列表就作废，防误触要的是连着按两下
     enum Confirm: Equatable {
         case quit(Int32)
         case close(WindowKey)
-        case dismissScreen
-        case cancelMain
     }
 
-    /// 退出这块屏的图标：右上角的按钮、确认卡和「正在退出」共用
-    static let dismissSymbol = "rectangle.portrait.and.arrow.forward"
-    /// 取消主屏的图标：和设置里「设为主屏」同一个
-    static let mainSymbol = "menubar.rectangle"
     private static let top = "top"
     private var panel: PanelState { state.panel(screen) }
     private var config: ScreenConfig? { state.screen(screen) }
@@ -102,6 +97,9 @@ struct TouchHomeView: View {
             ZStack {
                 switch pages.page {
                 case .search: SearchPage(catalog: catalog, search: pages, panel: panel, intents: intents, dragSource: dragSource)
+                case .screen: TouchScreenPage(screen: screen, state: state, pages: pages, intents: intents)
+                case .modes: TouchModesPage(pages: pages)
+                case .zoom: TouchZoomPage(pages: pages)
                 case .model: TouchModelPage(screen: screen, state: state, pages: pages, intents: intents, dragSource: dragSource)
                 case .resolution: TouchResolutionPage(screen: screen, state: state, pages: pages, intents: intents, dragSource: dragSource)
                 case nil:
@@ -123,7 +121,7 @@ struct TouchHomeView: View {
     private var home: some View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
-                backRow(proxy)
+                topBar
                 LibraryScrollView(source: dragSource) {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         header.id(Self.top)
@@ -152,48 +150,22 @@ struct TouchHomeView: View {
         .disabled(panel.work != nil)
     }
 
-    /// 返回键那一行一直留着：有没有返回键，下面的内容都不跳。右边距由最右的图标按钮自己留（见 navButton）
-    private func backRow(_ proxy: ScrollViewProxy?) -> some View {
-        HStack {
+    /// 顶部一行一直留着：左边回到放着的窗口（放着窗口时才有），右边「屏幕设置」；有没有返回键，下面的内容都不跳。
+    /// App 名太长时截它，「屏幕设置」不截
+    private var topBar: some View {
+        HStack(spacing: TouchTokens.Space.m) {
             if let placed = panel.placed {
-                BackButton(app: placed.window.app) { intents.returnToPlaced() }
+                CapsuleButton(symbol: "chevron.left", title: placed.window.app, spacing: TouchTokens.Space.xs) { intents.returnToPlaced() }
+                    .accessibilityLabel("返回 \(placed.window.app)")
             }
-            Spacer(minLength: TouchTokens.Space.m)
-            HStack(spacing: 0) {
-                // 确认卡在页眉里：每次点都滚回去，翻到下面时再点也看得见
-                if state.config.mainScreen == screen {
-                    navButton(Self.mainSymbol, label: "取消主屏") {
-                        confirming = .cancelMain
-                        withAnimation { proxy?.scrollTo(Self.top, anchor: .top) }
-                    }
-                }
-                navButton(Self.dismissSymbol, label: "退出这块屏") {
-                    confirming = .dismissScreen
-                    withAnimation { proxy?.scrollTo(Self.top, anchor: .top) }
-                }
-                navButton(config?.symbol ?? "iphone", label: "型号", atEdge: true) { pages.open(.model) }
-            }
-            .padding(.trailing, topTrailingClear)
+            Spacer(minLength: 0)
+            CapsuleButton(symbol: config?.symbol ?? "iphone", title: "屏幕设置") { pages.open(.screen) }
+                .layoutPriority(1)
+                .padding(.trailing, topTrailingClear)
         }
         .frame(height: TouchTokens.Size.touchTarget)
-        .padding(.leading, TouchTokens.Space.margin)
+        .padding(.horizontal, TouchTokens.Space.margin)
         .padding(.top, TouchTokens.Space.m)
-    }
-
-    /// 顶部那一行右边的图标按钮：点按范围 touchTarget 见方，图标居中。
-    /// 最右那个（atEdge）把这一行的右边距算进点按范围：图标贴着边距，和型号页的「完成」、搜索页的「取消」对齐，
-    /// 点按范围伸到屏幕边上，图标左边不用留一大块空，两个图标才不会隔得太开
-    private func navButton(_ symbol: String, label: String, atEdge: Bool = false, action: @escaping () -> Void) -> some View {
-        let margin = atEdge ? TouchTokens.Space.margin : 0
-        return Button(action: action) {
-            Image(systemName: symbol)
-                .font(TouchTokens.Font.headline.font.weight(.regular))
-                .foregroundStyle(TouchTokens.Color.tint)
-                .frame(width: TouchTokens.Size.touchTarget - margin, height: TouchTokens.Size.touchTarget, alignment: atEdge ? .trailing : .center)
-                .padding(.trailing, margin)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(label)
     }
 
     private var header: some View {
@@ -204,28 +176,10 @@ struct TouchHomeView: View {
             }
             .buttonStyle(PressableStyle())
             .disabled(!catalogAvailable)
-            banners
+            if let notice = panel.notice { NoticeBanner(notice: notice, intents: intents) }
         }
         .padding(.horizontal, TouchTokens.Space.margin)
         .padding(.top, TouchTokens.Space.xs)
-    }
-
-    /// 退出这块屏、取消主屏的确认，出了问题的提示
-    @ViewBuilder private var banners: some View {
-        if confirming == .cancelMain {
-            Banner(symbol: Self.mainSymbol, tint: .indigo, headline: "取消主屏？", detail: "主屏改回 Mac，远程结束后撤掉此屏") {
-                ConfirmButtons(title: "确定", confirming: $confirming, spacing: TouchTokens.Space.m) { intents.cancelMain() }
-            }
-        } else if confirming == .dismissScreen {
-            // 屏留着的那种（只在启动时认屏的远控）：撤了再建它就选不到，退出只还原窗口
-            Banner(symbol: Self.dismissSymbol, tint: .red, headline: "退出这块屏？",
-                   detail: panel.staysOnDismiss ? "窗口还原，屏幕保留" : "窗口还原，下次远程时恢复") {
-                // 间距和提示卡里的「稍后 / 强制退出」一样
-                ConfirmButtons(title: "退出", confirming: $confirming, spacing: TouchTokens.Space.m) { intents.dismissScreen() }
-            }
-        } else if let notice = panel.notice {
-            NoticeBanner(notice: notice, intents: intents)
-        }
     }
 
     @ViewBuilder private var page: some View {
@@ -264,7 +218,8 @@ struct TouchHomeView: View {
     }
 
     private func appCard(_ app: RunningApp) -> some View {
-        AppCard(app: app, panel: panel, onScreen: OnScreen(config), confirming: $confirming, icon: catalog.icon(for: app.app), intents: intents)
+        AppCard(app: app, panel: panel, screenSymbol: config?.symbol ?? "iphone", confirming: $confirming, icon: catalog.icon(for: app.app), intents: intents,
+                explainZoom: { pages.open(.zoom) })
     }
 
     // MARK: 横屏两栏
@@ -275,10 +230,10 @@ struct TouchHomeView: View {
             sideColumn.frame(width: (config?.device.kind ?? .phone).landscapeSidebar(in: width))
             Divider()
             VStack(alignment: .leading, spacing: 0) {
-                backRow(nil)
+                topBar
                 LibraryScrollView(source: dragSource) {
                     VStack(alignment: .leading, spacing: TouchTokens.Space.m) {
-                        banners
+                        if let notice = panel.notice { NoticeBanner(notice: notice, intents: intents) }
                         detail
                     }
                     .padding(.horizontal, TouchTokens.Space.margin)
@@ -374,7 +329,7 @@ struct TouchHomeView: View {
         if catalogAvailable, let app = shown {
             // 放着窗口的 App：那个窗口排第一（见 AppCatalog.app(of:)）
             appCard(panel.placed.flatMap { $0.window.key.pid == app.pid ? catalog.app(of: $0.window) : nil } ?? app)
-            Text("点窗口放到这块屏上，铺满并放大字号").font(TouchTokens.Font.caption.font).foregroundStyle(.secondary)
+            Text("轻点窗口，即可在此屏幕上铺满显示").font(TouchTokens.Font.caption.font).foregroundStyle(.secondary)
                 .padding(.horizontal, TouchTokens.Space.xs)
         } else if catalogAvailable, catalog.loaded {
             EmptyState(symbol: "square.grid.2x2", text: "没有正在运行的 App")
@@ -415,63 +370,26 @@ private struct TabPicker: View {
     }
 }
 
-/// 回到屏上的窗口：和 iPhone 左上角「‹ App 名」回到上一个 App 一样
-private struct BackButton: View {
-    let app: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: TouchTokens.Space.xs) {
-                Image(systemName: "chevron.left").font(TouchTokens.Font.headline.font)
-                Text(app).font(TouchTokens.Font.body.font.weight(.medium)).lineLimit(1)
-            }
-            .foregroundStyle(TouchTokens.Color.tint)
-            .padding(.leading, TouchTokens.Space.l)
-            .padding(.trailing, TouchTokens.Space.margin)
-            .frame(height: TouchTokens.Size.touchTarget)
-            .background(TouchTokens.Color.tint.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("返回 \(app)")
-    }
-}
-
-/// 出了什么事、怎么办；没退出的 App 给「稍后 / 强制退出」
+/// 页眉里的一张卡：出了什么事、怎么办；没退出的 App 给「稍后 / 强制退出」
 private struct NoticeBanner: View {
-    let notice: Desk.Notice
+    let notice: DeskNotice
     let intents: any TouchIntents
 
     var body: some View {
         let text = notice.text
-        Banner(symbol: "exclamationmark.circle.fill", tint: .orange, headline: text.headline, detail: text.detail) {
-            if case .quitStalled(let app, let pid) = notice {
-                HStack(spacing: TouchTokens.Space.m) {
-                    PillButton(title: "稍后") { intents.dismissNotice() }
-                    PillButton(title: "强制退出", destructive: true) { intents.forceQuit(pid: pid, app: app) }
-                }
-            }
-        }
-    }
-}
-
-/// 页眉里的一张卡：图标、一句话、补充说明，下面可以带按钮（提示、退出这块屏的确认）
-private struct Banner<Actions: View>: View {
-    let symbol: String
-    let tint: Color
-    let headline: String
-    let detail: String?
-    @ViewBuilder let actions: Actions
-
-    var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: TouchTokens.Space.m) {
-            Image(systemName: symbol).foregroundStyle(tint)
+            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: TouchTokens.Space.xs) {
-                Text(headline).font(TouchTokens.Font.body.font.weight(.semibold))
-                if let detail {
+                Text(text.headline).font(TouchTokens.Font.body.font.weight(.semibold))
+                if let detail = text.detail {
                     Text(detail).font(TouchTokens.Font.body.font).foregroundStyle(.secondary)
                 }
-                actions
+                if case .quitStalled(let app, let pid) = notice {
+                    HStack(spacing: TouchTokens.Space.m) {
+                        PillButton(title: "稍后") { intents.dismissNotice() }
+                        PillButton(title: "强制退出", destructive: true) { intents.forceQuit(pid: pid, app: app) }
+                    }
+                }
             }
         }
         .font(TouchTokens.Font.body.font)
@@ -519,9 +437,9 @@ private struct AllApps: View {
     }
 }
 
-// MARK: 正在打开、正在放、正在调整屏幕、正在退出
+// MARK: 正在打开、正在放、正在调整屏幕、正在切换模式、正在退出
 
-/// 整屏讲明正在打开哪个 App、放哪个窗口、按哪台设备调整屏幕（换型号、改分辨率）、在退出这块屏。窗口挪好列表就收起，失败了回到列表、顶部写明原因
+/// 整屏讲明正在打开哪个 App、放哪个窗口、按哪台设备调整屏幕（换型号、改分辨率）、正在切换模式、正在退出此屏幕。窗口挪好列表就收起，失败了回到列表、顶部写明原因
 private struct BusyView: View {
     struct Content: Equatable {
         enum Art: Equatable {
@@ -535,7 +453,7 @@ private struct BusyView: View {
         let status: String
 
         @MainActor
-        init?(_ work: Desk.Work?, catalog: AppCatalog, screen: ScreenConfig?) {
+        init?(_ work: DeskWork?, catalog: AppCatalog, screen: ScreenConfig?) {
             switch work {
             case .opening(let app):
                 (art, title, subtitle, status) = (.icon(catalog.icon(for: app)), app.name, nil, "正在打开")
@@ -545,8 +463,10 @@ private struct BusyView: View {
             case .reshaping:
                 (art, title, subtitle, status) = (.symbol(screen?.symbol ?? "iphone"), screen?.device.displayName ?? "",
                                                   screen?.sizeText, "正在调整屏幕")
+            case .switching(let behavior):
+                (art, title, subtitle, status) = (.symbol(behavior.symbol), "\(behavior.title)模式", screen?.name, "正在切换")
             case .dismissing:
-                (art, title, subtitle, status) = (.symbol(TouchHomeView.dismissSymbol), screen?.name ?? "", nil, "正在退出")
+                (art, title, subtitle, status) = (.symbol("rectangle.portrait.and.arrow.forward"), screen?.name ?? "", nil, "正在退出")
             default:
                 return nil
             }

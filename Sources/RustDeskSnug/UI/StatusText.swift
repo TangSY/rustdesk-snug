@@ -46,7 +46,7 @@ struct StatusText: Equatable {
         let screens = s.config.screens.filter(\.enabled)
         let states = screens.map { s.desks.desks[$0.id]?.screen ?? .off }
         if let watched = s.watchedScreen, let name = s.screen(watched)?.name {
-            return s.desks.desks[watched]?.placed.map { "正在看「\(name)」· \($0.window.app)" } ?? "正在看「\(name)」"
+            return s.desks.desks[watched]?.touch?.placed.map { "正在看「\(name)」· \($0.window.app)" } ?? "正在看「\(name)」"
         }
         if states.contains(.preparing) { return "正在准备屏幕" }
         if states.contains(.failed) { return "有屏幕创建失败" }
@@ -79,7 +79,7 @@ extension LoginItemIssue {
     }
 }
 
-extension Desk.Notice {
+extension DeskNotice {
     /// 屏上列表顶部的提示：出了什么事，和接下来怎么办。不出现技术词
     var text: StatusText {
         switch self {

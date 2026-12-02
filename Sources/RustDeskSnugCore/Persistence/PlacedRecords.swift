@@ -1,4 +1,4 @@
-// 还原账在盘上的那一摞（一个文件一笔：触屏 placed/<屏 id>.json，电脑屏挪过来的窗口 placed/<屏 id>~<pid>-<窗口号>.json，
+// 还原账在盘上的那一摞（一个文件一笔：触摸模式 placed/<屏 id>.json，桌面模式挪过来的窗口 placed/<屏 id>~<pid>-<窗口号>.json，
 // 见 RustDeskSnugPaths），和 2.5 那份 phone-screen.json 的迁移
 import Foundation
 

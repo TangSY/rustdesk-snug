@@ -114,17 +114,31 @@ struct ScreenPlanTests {
         #expect(ScreenPlan.wishes(config: c, remote: false, trusted: true, preview: true).allSatisfy { !$0.prepared })
     }
 
-    @Test("类别 → 行为：手机、平板是触屏，电脑不是；手势总开关不改行为（翻不翻译由界面层按开关定）")
+    @Test("模式：没拨过开关按类别（手机、平板触摸，电脑桌面）；手势总开关不改模式（翻不翻译由界面层按开关定）")
     func behavior() {
-        #expect(ScreenPlan.behavior(.phone) == .touchScreen)
-        #expect(ScreenPlan.behavior(.tablet) == .touchScreen)
-        #expect(ScreenPlan.behavior(.computer) == .computer)
         var c = config()
         c.screens[2].enabled = true
         let on = ScreenPlan.wishes(config: c, remote: remote, trusted: true)
         c.gestures = false
         #expect(ScreenPlan.wishes(config: c, remote: remote, trusted: true) == on)
-        #expect(on.map(\.behavior.touch) == [true, true, false])
+        #expect(on.map(\.behavior) == [.touch, .touch, .desktop])
+    }
+
+    @Test("字号按类别分档：手机一档，平板、电脑一档；和模式开关无关")
+    func zoomGroup() {
+        var c = config()
+        c.screens[2].enabled = true
+        c.screens[2].behavior = .touch
+        #expect(ScreenPlan.wishes(config: c, remote: remote, trusted: true).map(\.zoomGroup) == [.phone, .tablet, .tablet])
+    }
+
+    @Test("模式：拨过开关按开关，和类别、方向无关（手机竖屏当桌面、电脑当触摸都随用户）")
+    func chosenBehavior() {
+        var c = config()
+        c.screens[2].enabled = true
+        c.screens[0].behavior = .desktop
+        c.screens[2].behavior = .touch
+        #expect(ScreenPlan.wishes(config: c, remote: remote, trusted: true).map(\.behavior) == [.desktop, .touch, .touch])
     }
 
     @Test("身份按方向：竖屏 0xF0、横屏 0xF1，像素上限跟着方向；迁移来的那块沿用老身份")

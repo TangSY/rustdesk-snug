@@ -1,14 +1,16 @@
-// 一行说明末尾的「为什么？」：结论留在页面上，理由收进点开的气泡（设置页的屏幕列表、提前准备虚拟屏）。
+// 一行说明末尾的「为什么？」：结论留在页面上，理由收进点开的气泡（设置页的屏幕列表、提前准备虚拟屏）；
+// 屏幕详情的模式下面是「有什么不同？」，点开是两种模式的对照。
 // 气泡一个短标题，每条理由一行（SF Symbol + 粗体短标题 + 一句话），最后可带一句代价或建议
 import SwiftUI
 
-/// 蓝色链接「为什么？」，点开是气泡
+/// 蓝色链接（默认「为什么？」），点开是气泡
 struct HelpLink<Content: View>: View {
+    var title = "为什么？"
     @ViewBuilder let content: () -> Content
     @State private var presented = false
 
     var body: some View {
-        Button("为什么？") { presented = true }
+        Button(title) { presented = true }
             .buttonStyle(.link)
             .popover(isPresented: $presented, arrowEdge: .bottom, content: content)
     }

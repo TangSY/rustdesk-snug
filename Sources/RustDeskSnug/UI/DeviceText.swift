@@ -1,4 +1,4 @@
-// 设备和屏幕列表的显示文案：类别、方向、型号、分辨率怎么写，类别用哪个图标。设置窗口和屏上的型号页共用
+// 设备和屏幕列表的显示文案：类别、方向、型号、分辨率、模式怎么写，类别、模式用哪个图标。设置窗口和屏上的界面共用
 import RustDeskSnugCore
 
 extension DeviceChoice {
@@ -24,7 +24,7 @@ extension DeviceKind {
         }
     }
 
-    /// 类别的图标（设置里的图标块、屏上的「型号」按钮）
+    /// 类别的图标（设置里的图标块、屏上顶栏的「屏幕设置」）
     func symbol(_ orientation: Orientation) -> String {
         switch (self, orientation) {
         case (.phone, .portrait): "iphone"
@@ -33,6 +33,85 @@ extension DeviceKind {
         case (.tablet, .landscape): "ipad.landscape"
         case (.computer, _): "laptopcomputer"
         }
+    }
+}
+
+extension ZoomGroup {
+    var title: String {
+        switch self {
+        case .phone: "手机"
+        case .tablet: "平板"
+        }
+    }
+
+    /// 设置里那一行的图标
+    var symbol: String {
+        switch self {
+        case .phone: "iphone"
+        case .tablet: "ipad"
+        }
+    }
+}
+
+extension ZoomBook {
+    /// 字号名单里是哪几类 App：界面上凡说到字号调整的范围都用它（「手机上默认放大」对应 ZoomSteps 的默认值）。
+    /// 名单（zoomableApps）加了别类 App 要一起改
+    static let appKinds = "终端与代码编辑器"
+}
+
+extension ScreenBehavior {
+    var title: String {
+        switch self {
+        case .touch: "触摸"
+        case .desktop: "桌面"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .touch: "hand.tap"
+        case .desktop: "macwindow.on.rectangle"
+        }
+    }
+
+    /// 选中这种时怎么用，写在开关旁边
+    var summary: String {
+        switch self {
+        case .touch: "单窗口铺满 · 触控手势 · 字号调节"
+        case .desktop: "多窗口排布 · 如同外接显示器"
+        }
+    }
+
+    /// 没拨过开关时默认用它的设备，如「手机、平板」（按 ScreenPlan.defaultBehavior 算，规则变了跟着变）
+    var defaultKinds: String {
+        DeviceKind.allCases.filter { ScreenPlan.defaultBehavior(for: $0) == self }.map(\.title).joined(separator: "、")
+    }
+
+    /// 「两种模式有什么不同」：先写适合怎么用，再按窗口、操作、字号写差别。手机屏上的对照页一项一行，两种同样几项、对着看
+    var comparison: [(aspect: String, text: String)] {
+        switch self {
+        case .touch: [("适合", "用手指或触控笔直接操作，一次专注一个 App"),
+                      ("窗口", "单个窗口铺满整块屏幕"),
+                      ("操作", "单指滑动滚动 · 长按选择 · 长按松开右键"),
+                      ("字号", "\(ZoomBook.appKinds)可单独调整，手机上默认放大")]
+        case .desktop: [("适合", "使用键盘、鼠标或触控板，同时查看多个窗口"),
+                        ("窗口", "多个窗口自由排布，保持原有大小"),
+                        ("操作", "点按与拖动按鼠标处理，不转换手势"),
+                        ("字号", "不调整，可在 App 中按 ⌘+ / ⌘− 缩放")]
+        }
+    }
+
+    /// 同一件事的一段话版本：Mac 上「有什么不同？」的气泡里一种一段
+    var brief: String {
+        switch self {
+        case .touch: "单个窗口铺满，转换触控手势，\(ZoomBook.appKinds)可调整字号。适合用手指或触控笔操作"
+        case .desktop: "多个窗口自由排布，点按与拖动按鼠标处理，不调整字号。适合用键盘、鼠标或触控板操作"
+        }
+    }
+
+    /// 各类设备默认用哪种：「手机、平板默认触摸，电脑默认桌面。」
+    static var defaultsText: String {
+        allCases.map { "\($0.defaultKinds)默认\($0.title)" }.joined(separator: "，") + "。"
     }
 }
 
@@ -83,13 +162,8 @@ extension ScreenResolution.Clarity {
         switch self {
         case .soft(let percent): "画面略软 · 像素为屏幕的 \(percent)%"
         case .sharpest: "最清晰 · 像素与屏幕一致"
-        case .beyond: "最清晰 · 再往右只增加空间"
+        case .beyond: "最清晰 · 继续右移仅增加显示空间"
         }
-    }
-
-    /// 型号页那一行的短说法
-    var short: String {
-        if case .soft = self { "画面略软" } else { "最清晰" }
     }
 
     var isSharp: Bool {

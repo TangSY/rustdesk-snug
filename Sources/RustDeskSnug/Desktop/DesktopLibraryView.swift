@@ -1,15 +1,17 @@
-// 电脑屏资源库浮层里的内容：搜索框、「运行中 | 全部」、有事才出现的提示条、列表。
-// 运行中按窗口在哪分三组，组名就是点下去会做的事（分组见 ComputerList）：「这块屏」切换（挪过来的另有「还原」），
-// 「其他位置」放到这块屏（每行写明在哪），「没有窗口」打开；空的组连组名一起不显示。全部是本机 App 的图标网格。
+// 桌面模式资源库浮层里的内容：最上面一行写明是哪块屏、什么模式，右边「切换到触摸模式」（和设置里这块屏的「模式」是同一个开关）；
+// 下面搜索框、「运行中 | 全部」、有事才出现的提示条、列表。
+// 运行中按窗口在哪分三组，组名就是点下去会做的事（分组见 DesktopList）：「此屏幕」切换（移过来的另有「还原」），
+// 「其他位置」移到此屏幕（每行写明位于哪里），「无窗口」打开；空的组连组名一起不显示。全部是本机 App 的图标网格。
 // 搜索时结果不分页，多一组「未打开」，第一条高亮、回车执行。整行可点，动作字一直显示，不靠悬停提示。
-// 这块屏做事时列表变淡、点不了，免得连着点出两件事。用 Mac 的字号和控件；说法和手机屏上的资源库一致
+// 底部一行写明桌面模式不调字号、自己怎么调。
+// 这块屏做事时列表变淡、点不了，免得连着点出两件事。用 Mac 的字号和控件；说法和触摸模式的资源库一致
 import RustDeskSnugCore
 import RustDeskSnugSystem
 import SwiftUI
 
 @MainActor
 @Observable
-final class ComputerLibraryModel {
+final class DesktopLibraryModel {
     enum Page: Hashable {
         case running, all
     }
@@ -27,33 +29,35 @@ final class ComputerLibraryModel {
     }
 }
 
-/// 浮层里点了什么，交给 ComputerLibrary（它决定动作做完收不收）
-struct ComputerLibraryActions {
+/// 浮层里点了什么，交给 DesktopLibrary（它决定动作做完收不收）
+struct DesktopLibraryActions {
     let focus: (WindowInfo) -> Void
     let pull: (WindowInfo) -> Void
     let putBack: (WindowInfo) -> Void
     let open: (AppInfo) -> Void
+    let switchToTouch: () -> Void
     let dismiss: () -> Void
 }
 
-struct ComputerLibraryView: View {
+struct DesktopLibraryView: View {
     let id: ScreenID
     let state: AppState
     let catalog: AppCatalog
-    @Bindable var model: ComputerLibraryModel
-    let actions: ComputerLibraryActions
+    @Bindable var model: DesktopLibraryModel
+    let actions: DesktopLibraryActions
     @FocusState private var searching: Bool
 
-    private var desk: Desk.State? { state.desks.desks[id] }
+    private var desk: DeskState? { state.desks.desks[id] }
     private var query: String { model.query.trimmingCharacters(in: .whitespaces) }
     private var busy: Bool { desk?.work != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MacTokens.Space.s) {
+            header
             searchField
             Picker("", selection: $model.page) {
-                Text("运行中").tag(ComputerLibraryModel.Page.running)
-                Text("全部").tag(ComputerLibraryModel.Page.all)
+                Text("运行中").tag(DesktopLibraryModel.Page.running)
+                Text("全部").tag(DesktopLibraryModel.Page.all)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -71,6 +75,14 @@ struct ComputerLibraryView: View {
             .opacity(busy ? MotionTokens.disabledOpacity : 1)
             .disabled(busy)
             .id(model.session)
+            Divider()
+            HStack(spacing: MacTokens.Space.xs) {
+                Image(systemName: "textformat.size").accessibilityHidden(true)
+                Text("\(ScreenBehavior.desktop.title)模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放")
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, MacTokens.Space.xs)
         }
         .padding(MacTokens.Space.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -83,6 +95,24 @@ struct ComputerLibraryView: View {
     }
 
     // MARK: 顶部
+
+    /// 哪块屏、什么模式，右边换成触摸模式。点了浮层不收，提示条写明正在切换
+    private var header: some View {
+        HStack(spacing: MacTokens.Space.s) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(state.screen(id)?.name ?? "").font(.headline).lineLimit(1)
+                Text("\(ScreenBehavior.desktop.title)模式").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: MacTokens.Space.s)
+            Button(action: actions.switchToTouch) {
+                Label("切换到\(ScreenBehavior.touch.title)模式", systemImage: ScreenBehavior.touch.symbol)
+            }
+            .font(.callout)
+            .disabled(busy)
+        }
+        .padding(.horizontal, MacTokens.Space.xxs)
+        .padding(.bottom, MacTokens.Space.xxs)
+    }
 
     private var searchField: some View {
         HStack(spacing: MacTokens.Space.xs) {
@@ -115,7 +145,7 @@ struct ComputerLibraryView: View {
         if let work = desk?.work {
             HStack(spacing: MacTokens.Space.s) {
                 ProgressView().controlSize(.small)
-                Text(work.computerText).foregroundStyle(.secondary)
+                Text(work.desktopText).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             .bannerStyle()
@@ -136,9 +166,9 @@ struct ComputerLibraryView: View {
 
     private var display: DisplayID? { desk?.display }
 
-    private func groups(_ query: String) -> ComputerList.Groups {
-        guard let display else { return ComputerList.Groups() }
-        return ComputerList.groups(on: display, query: query, running: catalog.running, installed: catalog.installed, spots: catalog.spots)
+    private func groups(_ query: String) -> DesktopList.Groups {
+        guard let display else { return DesktopList.Groups() }
+        return DesktopList.groups(on: display, query: query, running: catalog.running, installed: catalog.installed, spots: catalog.spots)
     }
 
     @ViewBuilder private var running: some View {
@@ -167,7 +197,7 @@ struct ComputerLibraryView: View {
     }
 
     /// 搜索时高亮、回车执行的那一条：从上往下第一条点得了的（正在关闭、正在退出的跳过）
-    private func firstUsable(in g: ComputerList.Groups) -> Item? {
+    private func firstUsable(in g: DesktopList.Groups) -> Item? {
         let items = g.here.map(Item.here) + g.elsewhere.map(Item.elsewhere) + (g.windowless + g.unopened).map(Item.app)
         return items.first { item in
             switch item {
@@ -185,13 +215,13 @@ struct ComputerLibraryView: View {
         }
     }
 
-    private func list(_ g: ComputerList.Groups, highlightFirst: Bool, reading: Bool = false) -> some View {
+    private func list(_ g: DesktopList.Groups, highlightFirst: Bool, reading: Bool = false) -> some View {
         let first = highlightFirst ? firstUsable(in: g) : nil
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: MacTokens.Space.m) {
-                section("这块屏", g.here) { window in hereRow(window, highlighted: first == .here(window)) }
+                section("此屏幕", g.here) { window in hereRow(window, highlighted: first == .here(window)) }
                 section("其他位置", g.elsewhere) { window in elsewhereRow(window, highlighted: first == .elsewhere(window)) }
-                section("没有窗口", g.windowless) { app in appRow(app, highlighted: first == .app(app)) }
+                section("无窗口", g.windowless) { app in appRow(app, highlighted: first == .app(app)) }
                 section("未打开", g.unopened) { app in appRow(app, highlighted: first == .app(app)) }
                 if reading {
                     HStack(spacing: MacTokens.Space.s) {
@@ -223,9 +253,9 @@ struct ComputerLibraryView: View {
     // MARK: 行
 
     private func hereRow(_ window: WindowInfo, highlighted: Bool) -> some View {
-        let fullScreen = display.map { ComputerList.location(of: window, spot: catalog.spots[window.key], on: $0) == .here(fullScreen: true) } == true
-        let restorable = desk?.brought.contains(window.key) == true
-        return ComputerRow(icon: catalog.icon(for: window), title: window.displayTitle,
+        let fullScreen = display.map { DesktopList.location(of: window, spot: catalog.spots[window.key], on: $0) == .here(fullScreen: true) } == true
+        let restorable = desk?.desktop?.brought.contains(window.key) == true
+        return DesktopRow(icon: catalog.icon(for: window), title: window.displayTitle,
                            subtitle: status(of: window) ?? (fullScreen ? "\(window.app) · 全屏" : window.app),
                            action: "切换", highlighted: highlighted, disabled: status(of: window) != nil,
                            run: { actions.focus(window) }) {
@@ -240,15 +270,15 @@ struct ComputerLibraryView: View {
     }
 
     private func elsewhereRow(_ window: WindowInfo, highlighted: Bool) -> some View {
-        ComputerRow(icon: catalog.icon(for: window), title: window.displayTitle,
+        DesktopRow(icon: catalog.icon(for: window), title: window.displayTitle,
                     subtitle: status(of: window) ?? "\(window.app) · \(whereText(window))",
-                    action: "放到这块屏", highlighted: highlighted, disabled: status(of: window) != nil,
+                    action: "移到此屏幕", highlighted: highlighted, disabled: status(of: window) != nil,
                     run: { actions.pull(window) }) { EmptyView() }
     }
 
     private func appRow(_ app: AppInfo, highlighted: Bool) -> some View {
         let quitting = quitting(app)
-        return ComputerRow(icon: catalog.icon(for: app), title: app.name, subtitle: quitting ? "正在退出" : nil,
+        return DesktopRow(icon: catalog.icon(for: app), title: app.name, subtitle: quitting ? "正在退出" : nil,
                            action: "打开", highlighted: highlighted, disabled: quitting,
                            run: { actions.open(app) }) { EmptyView() }
     }
@@ -264,14 +294,14 @@ struct ComputerLibraryView: View {
         catalog.running(app).map { state.desks.quitting.contains($0.pid) } == true
     }
 
-    /// 别处的窗口在哪：最小化、别的 rustdesk-snug 屏（写名字）、内建屏、外接屏（写屏名），别的桌面和全屏空间远端看不见，写「不在当前桌面」
+    /// 别处的窗口位于哪里：最小化、别的 rustdesk-snug 屏（写名字）、内建屏幕、外接屏（写屏名），别的桌面和全屏空间远端看不见，写「不在当前桌面」
     private func whereText(_ window: WindowInfo) -> String {
         guard let display else { return "不在当前桌面" }
-        switch ComputerList.location(of: window, spot: catalog.spots[window.key], on: display) {
+        switch DesktopList.location(of: window, spot: catalog.spots[window.key], on: display) {
         case .minimized: return "已最小化"
         case .shown(let other):
-            if let name = state.screenID(on: other).flatMap({ state.screen($0)?.name }) { return "在「\(name)」" }
-            return CGDisplayIsBuiltin(other) != 0 ? "在内建屏" : "在「\(Screens.name(of: other))」"
+            if let name = state.screenID(on: other).flatMap({ state.screen($0)?.name }) { return "位于「\(name)」" }
+            return CGDisplayIsBuiltin(other) != 0 ? "位于内建屏幕" : "位于「\(Screens.name(of: other))」"
         case .hidden, .here: return "不在当前桌面"
         }
     }
@@ -331,7 +361,7 @@ struct ComputerLibraryView: View {
 }
 
 /// 一行：图标 ｜ 标题和第二行 ｜ 动作字（一直显示，悬停变强调色）｜ 可选的按钮。整行可点，悬停和搜索高亮是强调色浅底
-private struct ComputerRow<Trailing: View>: View {
+private struct DesktopRow<Trailing: View>: View {
     let icon: NSImage
     let title: String
     let subtitle: String?
@@ -381,14 +411,15 @@ private extension View {
     }
 }
 
-extension Desk.Work {
-    /// 电脑屏资源库的进度：电脑屏只有打开 App、挪过来、还原、换比例几件事
-    var computerText: String {
+extension DeskWork {
+    /// 桌面模式资源库的进度：只有打开 App、移过来、还原、换比例、换模式几件事
+    var desktopText: String {
         switch self {
         case .opening(let app): "正在打开 \(app.name)…"
-        case .placing(let window): "正在把 \(window.app) 挪过来…"
+        case .placing(let window): "正在移动 \(window.app) 的窗口…"
         case .puttingBack: "正在还原…"
         case .reshaping: "正在调整屏幕比例…"
+        case .switching(let behavior): "正在切换到\(behavior.title)模式…"
         case .zooming, .dismissing: "请稍候…"
         }
     }

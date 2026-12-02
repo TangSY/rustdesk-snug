@@ -1,4 +1,4 @@
-# rustdesk-snug ops：运营。README 用的图片视频传国内源、安装包下载量
+# rustdesk-snug ops：运营。README 用的图片视频传国内源、核对它们在 GitHub 上显示完整，安装包下载量
 use cos
 
 group_usage() {
@@ -7,7 +7,8 @@ rustdesk-snug ops：运营
 
   media <文件…>   把 README 用的图片、视频传到国内源，打出地址（文件名用小写字母、数字和连字符，地址里自动加内容指纹）；
                   视频只重新封装、不重新编码，去掉录制时间、地点这些元数据
-  stats           安装包下载量（只读）：GitHub Release 加国内源，扣除自测；国内源的日志读 SpeakMore 的缓存
+  camo            README 的图在 GitHub 上空白时：经 GitHub 图片代理逐张核对内容指纹，坏的清掉它的缓存重取
+  stats           安装包下载量（只读）：先同步国内源的 CDN 访问日志（要腾讯云密钥），再算 GitHub Release 加国内源，扣除自测
 USAGE
 }
 
@@ -45,17 +46,39 @@ cmd_media() {
   print -l -- "${urls[@]}"
 }
 
-# 安装包下载量（只读）。口径和怎么认自测写在 cli/tools/download_stats.py 开头。
-# 国内源和 SpeakMore 共用 CDN 域名，访问日志由 SpeakMore 的 stats 拉取并缓存，这里只读那份缓存，不碰密钥
+# README 的图在 GitHub 上显示的是不是完整的。GitHub 的图片代理（camo）偶尔把图存成空的、截断的，
+# 页面上就是一块空白：这里逐张核对，坏的清缓存重取。为什么会坏、怎么判写在 cli/tools/camo.py 开头。
+# 核对的是 GitHub 上默认分支的 README（API 渲染，和页面上的 camo 地址一样；页面本身常 503）
+cmd_camo() {
+  configure_distribution
+  local media_base="${DOWNLOAD_BASE:-https://dl.zephyrxiang.com/snug}/media"
+  local -a readmes=(${(f)"$(git grep -lF "$media_base/" -- '*.md')"})
+  (( ${#readmes} )) || die "仓库里没有引用国内源图片的 Markdown"
+  local tmp; tmp="$(mktemp -d)"
+  {
+    local file
+    for file in $readmes; do
+      gh api -H 'Accept: application/vnd.github.html' "repos/$GH_REPO/contents/$file" > "$tmp/${file//\//_}.html" \
+        || die "GitHub 渲染不了 $file（推上去了吗）"
+    done
+    python3 -B -I $CLI/tools/camo.py --media-base "$media_base" $tmp/*.html
+  } always {
+    rm -rf "$tmp"
+  }
+}
+
+# 安装包下载量（只读，不改云上的东西）。口径和怎么认自测写在 cli/tools/download_stats.py 开头。
+# 先把国内源的 CDN 访问日志同步进 .rustdesk-snug/stats/、记下本机出口（cli/tools/cdn_logs.py，要腾讯云密钥），再算
 cmd_stats() {
-  local cache=${SPEAKMORE_STATS:-}
-  [[ -n $cache ]] || die "没配 SpeakMore 的统计缓存：照 cli/machine.env.example 在 $MACHINE_ENV 里填 SPEAKMORE_STATS"
-  [[ -d $cache/logs ]] \
-    || die "$cache/logs 不存在：先在 SpeakMore 仓库跑一次 scripts/release/with-cos-key.sh npm run stats"
+  require_download_base
+  local cache=$RUSTDESK_SNUG_DIR/stats
+  step "同步国内源的访问日志"
+  cloud_tool cdn_logs.py --domain "${${DOWNLOAD_BASE#https://}%%/*}" "$cache"
   local releases; releases="$(mktemp)"
   {
     gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[]' > "$releases" \
       || die "从 GitHub 取不到 Release 列表"
+    print
     python3 -B -I $CLI/tools/download_stats.py \
       --releases "$releases" --logs "$cache/logs" --self-ips "$cache/self-ips.json"
   } always {
@@ -66,6 +89,7 @@ cmd_stats() {
 group_main() {
   case "${1:-help}" in
     media) shift; cmd_media "$@" ;;
+    camo) cmd_camo ;;
     stats) cmd_stats ;;
     help|-h|--help) group_usage ;;
     *) group_usage >&2; die "不认识的命令：rustdesk-snug ops $1" ;;

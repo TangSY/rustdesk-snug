@@ -1,4 +1,4 @@
-// 手机、平板屏上 rustdesk-snug 自己的面板，每块屏一组（ScreenPanels 跟着屏幕列表建、拆；电脑屏的资源库另见 ComputerScreens）：
+// 触摸模式的屏上 rustdesk-snug 自己的面板，每块屏一组（ScreenPanels 跟着屏幕列表建、拆；桌面模式的资源库另见 DesktopScreens）：
 // 盖满整块屏的 App 资源库，窗口放上来后底部的小横条；开着截图键时还有截图后浮在小横条上方的缩略图或提示，
 // 以及裁剪时盖满整块屏的裁剪界面。
 // 跟着这块屏的 Desk 状态走：屏在才建，列表该露就露、该收就收，屏幕一变（含换档）就重新摆位置。
@@ -9,7 +9,7 @@ import RustDeskSnugCore
 import RustDeskSnugSystem
 import SwiftUI
 
-/// 各块手机、平板屏的面板：屏就绪（有 Desk、是触屏）就建一组，屏没了就拆。一块屏都没有时清空资源库，下次从头读
+/// 各块触摸模式的屏的面板：屏就绪（有 Desk、是触摸模式）就建一组，屏没了就拆。一块屏都没有时清空资源库，下次从头读
 @MainActor
 final class ScreenPanels {
     private let state: AppState
@@ -33,7 +33,7 @@ final class ScreenPanels {
     }
 
     private func update() {
-        let touch = Set(state.desks.desks.filter { $0.value.behavior.touch }.keys)
+        let touch = Set(state.desks.desks.filter { $0.value.behavior == .touch }.keys)
         for id in panels.keys where !touch.contains(id) {
             panels.removeValue(forKey: id)?.close()
         }
@@ -79,7 +79,7 @@ final class ScreenWindows {
     func close() {
         closed = true
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
-        tearDown(because: "这块屏不在列表里了，或不再是手机、平板屏")
+        tearDown(because: "这块屏不在列表里了，或不再是触摸模式")
     }
 
     /// 截图浮层只在截图的那块屏上

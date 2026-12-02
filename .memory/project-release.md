@@ -1,11 +1,11 @@
 ---
 name: project-release
-description: 发版：只走 snug release；个人 Developer ID（29898YBGWD）公证；gh 绑定 zephyr4123 且写明 -R；版本号与更新日志口径；分块的应用内更新；发版后从访达重开旧版、不替主人装
+description: 发版：只走 snug release；个人 Developer ID（29898YBGWD）公证；gh 绑定 zephyr4123 且写明 -R；版本号与更新日志口径；分块的应用内更新；发版后从访达重开旧版、不替主人装；测试版从 .snug/build 跑着会在发版后报「签名不符」
 metadata:
   node_type: memory
   type: project
   originSessionId: f97709de-705a-489b-bb7a-7353b1fba51c
-  modified: 2026-11-30T12:00:00.000Z
+  modified: 2026-12-02T13:23:05.871Z
 ---
 
 本地项目的 GitHub 发布目标为 https://github.com/TangSY/rustdesk-snug。使用 `rustdesk-snug release`，签名、更新与可选 CDN 配置见 `docs/development.md`。以下为上游 Snug 的发布记录。
@@ -17,6 +17,7 @@ metadata:
 - **版本号**：x.y.0 发主打功能，x.y.z 修 issue 报的问题（带一个小入口也算）
 - **更新日志**（标签说明，分 修复 / 改进 / 致谢 / 安装）：讲用户得到什么，不点名具体 App、不讲实现。主人通常只审更新日志，其余放手
 - **主人的发版习惯**：合并、推送、发版前照红线先问；合并前删掉过程文档、结论并进记忆（过时的文档、记忆一律清掉，见 [[feedback-memory-hygiene]]）；「小补丁」不用自己手测，发版后请报告人测；**不替主人装**：从访达重开「应用程序」里的旧版（见 [[project-phone-screen]]），让它弹「软件更新」，顺带弹出的设置窗口关掉，主人自己点更新。退出主人正在跑的 Snug 要他当次点头（11-24 发 2.9.0 时自动模式拦下了），没点头就告诉他自己重开
+- **测试版别从 `.snug/build/` 一直跑着**（12-02 吓了主人一跳）：`snug release` 原地重打 `.snug/build/Snug.app`，从那里跑着的旧进程在磁盘上被换掉，系统认不出它自己的签名（-67049「对象文件格式无法识别」），点更新就报「新版本签名不符」，不是被篡改。核对：哪个进程在跑看 `ps` 的路径，线上包与 `.snug/dist/` 比 sha256、DMG 过 `spctl -a -vv -t exec`。发版前先退掉测试版（要主人点头）
 - **发版后清理**：`.snug/dist/` 只留刚发的版本（ship 中断重跑用），更早的、`.snug/build/`、`.playwright-mcp/` 可删；`.snug/` 里其余的（machine.env、venv、lab、android-sdk）、`footage/`、`.build/`、`design/prototype/assets/` 留着
 - **应用内更新**（2.1.0 起）：按内容分块（`Snug-<版本>.pack` + `update.json`），GitHub 和国内源都传。不做差分是主人拍板的（要按版本配对、「产生一堆中间产物」），别再提。`firstUpdatable` = 2.1.0
 - **本机实测更新**：别往 COS 传测试文件。临时把 `UpdateSource.tencentBase` 改成 `http://127.0.0.1:8765/snug`、VERSION 设成旧版本 install；另打新版本号的 App，用临时本地标签跑 `snug-release pack/feed` 摆成国内源目录，起支持 Range 的本地服务器。测完 `git checkout` 还原、删临时标签、重装。「立即更新」用 osascript 点 `last button of group 1 of window "软件更新"`

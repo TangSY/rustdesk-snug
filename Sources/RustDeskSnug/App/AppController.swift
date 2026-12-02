@@ -16,9 +16,9 @@ final class AppController: Sendable {
     let state = AppState()
     let updater: Updater
     let desks: DeskSet
-    /// App 资源库的统一数据源（手机、平板屏和电脑屏的资源库共用）。界面碰得到的系统入口只有 desks 和它
+    /// App 资源库的统一数据源（触摸、桌面两种模式的资源库共用）。界面碰得到的系统入口只有 desks 和它
     let catalog: AppCatalog
-    /// 手机、平板屏上的截图（小横条的相机键）
+    /// 触摸模式的屏上的截图（小横条的相机键）
     let screenshots = Screenshots(system: ScreenshotService())
     /// 用户从菜单或设置里点「退出」（由 AppDelegate 接到退出流程上）
     var onQuitRequested: (() -> Void)?
@@ -267,9 +267,9 @@ final class AppController: Sendable {
     func syncGestures() {
         let cropping = state.screenshotOverlay?.isCropping == true ? state.screenshotScreen : nil
         let covered: [(id: ScreenID, region: TouchRegion)] = store.config.gestures ? state.desks.desks.compactMap { id, desk in
-            guard id != cropping, desk.behavior.touch, let display = desk.display else { return nil }
+            guard id != cropping, let touch = desk.touch, let display = desk.display else { return nil }
             // 窗口露着时才拦它的关闭按钮：列表盖着时那个位置是列表
-            return (id, TouchRegion(screen: CGDisplayBounds(display), closeButton: desk.listVisible ? nil : desk.closeButton))
+            return (id, TouchRegion(screen: CGDisplayBounds(display), closeButton: touch.listVisible ? nil : touch.closeButton))
         } : []
         let ids = Set(covered.map(\.id))
         if ids != gestureScreens {

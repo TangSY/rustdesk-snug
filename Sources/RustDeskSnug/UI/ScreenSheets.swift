@@ -1,6 +1,6 @@
 // 设置窗口「屏幕」页弹出的两张表单，和设置窗口同一种分组样式（标签在左、控件在右，提示写在对应那一行的标签下）：
 // - 添加屏幕：先选设备，再选方向（电脑只能横），型号列表只列这一类的；名字不填就按型号和方向起（空着时灰字提示建议的名字）
-// - 屏幕详情：一块屏自己的设置。改型号当场换比例、不用重连；方向添加后不能改；删除在左下、红字，再问一次
+// - 屏幕详情：一块屏自己的设置。改型号、模式当场生效、不用重连；方向添加后不可更改；删除在左下、红字，再问一次
 import AppKit
 import SwiftUI
 import RustDeskSnugCore
@@ -51,7 +51,7 @@ struct AddScreenSheet: View {
                         .disabled(kind.allowedOrientations.count < 2)
                     } label: {
                         Text("方向")
-                        Text("添加后不能改")
+                        Text("添加后不可更改")
                     }
                     LabeledContent("型号") {
                         DeviceMenu(state: state, kinds: [kind], current: chosen, orientation: orientation) { device = $0 }
@@ -64,14 +64,14 @@ struct AddScreenSheet: View {
                             .frame(width: MacTokens.Size.nameFieldWidth)
                     } label: {
                         Text("名字")
-                        Text("显示在远控的屏幕列表里")
+                        Text("显示在远控的屏幕列表中")
                     }
                 }
             }
             .sheetForm()
-            Tip(symbol: "info.circle", text: "同一时间只推一块屏。新加的屏留给横竖切换，或者换另一台设备时用。")
+            Tip(symbol: "info.circle", text: "同一时间仅推送一块屏幕。新增的屏幕可用于横竖切换，或供另一台设备使用。")
             if kind == .computer {
-                Tip(symbol: "exclamationmark.triangle", text: "没接显示器的 Mac，加任何一块屏都会顶掉系统的默认屏。")
+                Tip(symbol: "exclamationmark.triangle", text: "未连接显示器的 Mac 添加任一屏幕后，系统的默认屏幕将被替换。")
             }
             HStack {
                 Spacer()
@@ -116,6 +116,7 @@ struct ScreenDetailSheet: View {
 
     private func content(_ screen: ScreenConfig) -> some View {
         let other = state.config.otherOrientation(for: screen)
+        let behavior = ScreenPlan.behavior(of: screen)
         return VStack(alignment: .leading, spacing: MacTokens.Space.l) {
             HStack(spacing: MacTokens.Space.m) {
                 StatusTile(MacTokens.IconTile.screen(symbol: screen.symbol))
@@ -161,6 +162,24 @@ struct ScreenDetailSheet: View {
                             }
                         }
                     }
+                    LabeledContent {
+                        Picker("模式", selection: Binding(get: { behavior }, set: { intents.setScreenBehavior(id, $0) })) {
+                            ForEach(ScreenBehavior.allCases) { behavior in
+                                Label(behavior.title, systemImage: behavior.symbol).labelStyle(.titleAndIcon).tag(behavior)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    } label: {
+                        Text("模式")
+                        // 说明和链接挤一行放不下（右边是分段控件），链接单独一行
+                        VStack(alignment: .leading, spacing: MacTokens.Space.xxs) {
+                            Text(behavior.summary).foregroundStyle(.secondary)
+                            HelpLink(title: "有什么不同？") { HelpPopover.modes }
+                        }
+                        .font(.callout)
+                    }
                 } footer: {
                     VStack(alignment: .leading, spacing: MacTokens.Space.xs) {
                         if case .existing(let saved) = other, saved.enabled {
@@ -168,15 +187,17 @@ struct ScreenDetailSheet: View {
                         } else if other == .limitReached {
                             Text("已达到 \(ScreenConfig.limit) 块屏幕上限，腾出位置后可添加另一方向。")
                         }
-                        Text(screen.resolution == nil ? "改型号当场换比例，不用重连。改名下次远程时生效。"
-                                                      : "改型号、分辨率当场生效，不用重连。改名下次远程时生效。")
+                        Text("\(screen.resolution == nil ? "型号与模式" : "型号、分辨率与模式")即时生效，无需重新连接；名字下次远程连接时生效，方向添加后不可更改。")
                     }
                     .font(.callout).foregroundStyle(.secondary)
+                    // 折成两行时表单的脚注默认居中，这里和上面的行左对齐
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .sheetForm()
             HStack {
-                Button("删除这块屏…", role: .destructive) { confirmingDelete = true }
+                Button("删除此屏幕…", role: .destructive) { confirmingDelete = true }
                     .buttonStyle(.borderless)
                     .foregroundStyle(MacTokens.Color.danger)
                 Spacer()
@@ -196,7 +217,7 @@ struct ScreenDetailSheet: View {
                 intents.removeScreen(id)
             }
         } message: {
-            Text("远程中删除会马上撤掉这块屏，上面的窗口放回原处。")
+            Text("远程连接中删除将立即移除此屏幕，屏幕上的窗口还原到原位置。")
         }
     }
 
@@ -326,4 +347,11 @@ private struct CustomScreenForm: View {
             height = size.height
         }
     }
+}
+
+extension HelpPopover {
+    /// 屏幕详情模式下面的「有什么不同？」：一种一段，最后写各类设备默认用哪种
+    static let modes = HelpPopover(title: "两种模式有什么不同",
+                                   reasons: ScreenBehavior.allCases.map { HelpReason(symbol: $0.symbol, title: $0.title, detail: $0.brief) },
+                                   footnote: ScreenBehavior.defaultsText)
 }

@@ -34,10 +34,10 @@ final class LeftBehindLedger {
     /// 窗口在 rustdesk-snug 之外没了：账不销，挂着等它回来再还（见 LeftBehind）。
     /// 字号按 App 存在哪处理：存在整个 App 里的（Zed）马上从它别的窗口缩回；会被 App 记住、回来时又认不出的（VS Code
     /// 按工作区记，重开时大小可能被重设），交回要给用户的提示
-    func add(_ record: PlacedRecord, recovering: Bool = false) async throws -> Desk.Notice? {
+    func add(_ record: PlacedRecord, recovering: Bool = false) async throws -> DeskNotice? {
         var record = record
         if !recovering { record.documentID = nil }
-        var notice: Desk.Notice?
+        var notice: DeskNotice?
         if record.zoom != 0 {
             switch ZoomBook.scope(of: record.bundleID) {
             case .app?:

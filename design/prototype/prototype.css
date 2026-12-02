@@ -152,6 +152,11 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .foot-line { margin: 0 0 0 var(--mac-space-xs); font: var(--mac-font-callout); color: var(--mac-secondary-label); }
 .help-anchor { position: relative; }
 .foot-link { font: var(--mac-font-callout); color: var(--mac-accent); background: none; border: 0; padding: 0 0 0 var(--mac-space-xxs); cursor: pointer; }
+/* 说明那一列放不下时，链接单独一行、和说明左对齐；气泡从左边展开，不伸出窗口 */
+.help-anchor.own-line { display: block; }
+.help-anchor.own-line .foot-link { padding-left: 0; }
+.popover.from-left { left: -12px; }
+.popover.from-left::before { left: 32px; }
 .sheet-tip { margin: calc(var(--mac-space-xs) * -1) 0 0; display: flex; gap: var(--mac-space-s); align-items: flex-start; font: var(--mac-font-callout); line-height: 17px; color: var(--mac-secondary-label); }
 .sheet-tip .sym { font-size: 15px; color: var(--mac-accent); margin-top: 1px; }
 .popover {
@@ -273,6 +278,13 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .lib-panel .segmented.off { opacity: var(--motion-disabled-opacity); }
 .lib-panel .list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--mac-space-m); overflow: hidden; }
 .lib-panel .list.busy { opacity: var(--motion-disabled-opacity); }
+/* 浮层最上面一行：哪块屏、什么模式，右边换模式 */
+.lib-head { display: flex; align-items: center; gap: var(--mac-space-s); padding: 0 var(--mac-space-xxs) var(--mac-space-xxs); }
+.lib-head .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lib-head .text b { font: var(--mac-font-headline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-head .text span { font: var(--mac-font-callout); color: var(--mac-secondary-label); }
+.lib-head .button { font: var(--mac-font-callout); }
+.lib-head .button .sym { font-size: 12px; color: var(--mac-secondary-label); }
 .lib-panel .sect { display: flex; flex-direction: column; }
 .lib-panel .sect > b { font: var(--mac-font-callout); font-weight: 600; color: var(--mac-secondary-label); padding: 0 var(--mac-space-xs) var(--mac-space-xxs); }
 .lib-panel .item { display: flex; align-items: center; gap: var(--mac-space-s); min-height: var(--mac-size-row-min-height); padding: 0 var(--mac-space-xs); border-radius: var(--mac-radius-control); }
@@ -317,8 +329,11 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .t-pad { padding: 0 var(--touch-space-margin); }
 .t-topbar { height: 72px; display: flex; align-items: center; justify-content: flex-end; gap: var(--touch-space-xxl); color: var(--touch-tint); }
 .t-topbar .sym { font-size: 30px; }
-.t-topbar .back { margin-right: auto; display: inline-flex; align-items: center; gap: var(--touch-space-xs); background: var(--touch-tint-fill); border-radius: 999px; padding: var(--touch-space-s) var(--touch-space-l); font: var(--touch-font-label); font-size: 18px; }
-.t-topbar .back .sym { font-size: 18px; }
+/* 顶栏的胶囊键：左边返回当前 App，右边「屏幕设置」。看着 capsule 高，点中的范围仍是 touchTarget */
+.t-capsule { display: inline-flex; align-items: center; gap: var(--touch-space-s); height: var(--touch-size-capsule); padding: 0 var(--touch-space-l);
+  border-radius: var(--touch-radius-pill); background: var(--touch-tint-fill); color: var(--touch-tint); font: var(--touch-font-body); font-weight: 500; white-space: nowrap; }
+.t-topbar .t-capsule .sym { font-size: 20px; }
+.t-capsule.back { margin-right: auto; gap: var(--touch-space-xs); }
 .t-title { font: var(--touch-font-large-title); margin: 0 0 var(--touch-space-l); }
 .t-title.small { font: var(--touch-font-headline); font-weight: 700; margin: 0; }
 .t-search { height: var(--touch-size-touch-target); border-radius: var(--touch-radius-control); background: var(--touch-fill); display: flex; align-items: center; gap: var(--touch-space-s); padding: 0 var(--touch-space-l); color: var(--touch-secondary-label); }
@@ -333,6 +348,11 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .t-app .text { flex: 1; min-width: 0; }
 .t-app b { display: block; font: var(--touch-font-headline); }
 .t-app small { color: var(--touch-secondary-label); font: var(--touch-font-body); }
+/* 胶囊形的文字键：App 卡片上的「新窗口」「退出」，再点一下确认时的「取消 / 退出」，同一种 */
+.t-actions { display: flex; gap: var(--touch-space-s); flex: none; }
+.t-pill-btn { height: var(--touch-size-capsule); padding: 0 var(--touch-space-margin); border-radius: var(--touch-radius-pill); background: var(--touch-background);
+  display: inline-flex; align-items: center; font: var(--touch-font-body); font-weight: 500; white-space: nowrap; flex: none; }
+.t-pill-btn.red { background: var(--touch-danger); color: #fff; }
 .t-circle { width: var(--touch-size-circle-button); height: var(--touch-size-circle-button); border-radius: 50%; background: var(--touch-fill); display: grid; place-items: center; flex: none; }
 .t-circle .sym { font-size: 24px; }
 .t-win { display: flex; align-items: center; gap: var(--touch-space-l); min-height: var(--touch-size-touch-target); padding: var(--touch-space-xs) var(--touch-space-l); position: relative; }
@@ -423,6 +443,33 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .t-nav-btn:last-child { justify-self: end; }
 .t-nav-btn.bold { font-weight: 600; }
 .t-scroll { padding-top: var(--touch-space-s); }
+.t-nav-btn.back { display: inline-flex; align-items: center; gap: var(--touch-space-xxs); }
+.t-nav-btn.back .sym { font-size: 22px; }
+/* 屏幕设置：小标题、卡片、行，没有小标题的一组和上面隔一个 section，下面一行写后果 */
+.t-cap.first { margin-top: var(--touch-space-s); }
+.t-gap { margin-top: var(--touch-space-section); }
+.t-row { display: flex; align-items: center; gap: var(--touch-space-m); min-height: var(--touch-size-touch-target); padding: 0 var(--touch-space-margin);
+  position: relative; font: var(--touch-font-body); }
+.t-row + .t-row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--touch-space-margin); border-top: 1px solid var(--touch-separator); }
+.t-row .label { flex: 1; min-width: 0; }
+.t-row .value { color: var(--touch-secondary-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-row .chev { font-size: 18px; color: var(--touch-secondary-label); opacity: .55; }
+.t-row .danger { color: var(--touch-danger); }
+.t-row .tint { color: var(--touch-tint); }
+.t-row.confirm { gap: var(--touch-space-s); padding-right: var(--touch-space-m); }
+.t-foot { margin: var(--touch-space-s) var(--touch-space-s) 0; font: var(--touch-font-label); font-weight: 400; color: var(--touch-secondary-label); }
+.t-foot .link { color: var(--touch-tint); }
+/* 两种模式：每种一张卡，头上是图标和名字，下面四行对照（键都是两个字，自然对齐） */
+.t-mode-info .head { display: flex; align-items: center; gap: var(--touch-space-m); padding: var(--touch-space-l) var(--touch-space-margin); }
+.t-mode-info .head > .sym { width: var(--touch-size-list-icon); font-size: 28px; color: var(--touch-tint); text-align: center; flex: none; }
+.t-mode-info .head b { display: block; font: var(--touch-font-headline); }
+.t-mode-info .head small { font: var(--touch-font-label); font-weight: 400; color: var(--touch-secondary-label); }
+.t-mode-info .kv { display: flex; align-items: baseline; gap: var(--touch-space-l); padding: var(--touch-space-m) var(--touch-space-margin); position: relative; }
+.t-mode-info .kv::before { content: ""; position: absolute; top: 0; right: 0; left: var(--touch-space-margin); border-top: 1px solid var(--touch-separator); }
+.t-mode-info .k { flex: none; font: var(--touch-font-label); color: var(--touch-secondary-label); }
+.t-mode-info .v { font: var(--touch-font-body); }
+/* 宽屏上的设置类页面：内容收在中间一栏 */
+.t-readable { max-width: var(--touch-size-readable-width); margin: 0 auto; }
 .t-current { display: flex; align-items: center; gap: var(--touch-space-l); padding: var(--touch-space-l); }
 .t-current > .sym { font-size: 30px; width: var(--touch-size-list-icon); color: var(--touch-tint); }
 .t-current b, .t-link b, .t-model b { display: block; font: var(--touch-font-headline); }
@@ -441,6 +488,9 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 .t-model b { font: var(--touch-font-body); }
 .t-model small { font: var(--touch-font-label); color: var(--touch-secondary-label); }
 .t-model > .sym { font-size: 20px; color: var(--touch-tint); }
+.t-model > .sym.lead { width: var(--touch-size-list-icon); font-size: 24px; }
+/* 带图标的行（模式）：分隔线从字起，和 iOS 设置一样 */
+.t-model:has(.lead) + .t-model::before { left: calc(var(--touch-space-margin) + var(--touch-size-list-icon) + var(--touch-space-m)); }
 
 .t-res-preview { display: table; margin: var(--touch-space-l) auto 0; }
 .t-res-readout { margin-top: var(--touch-space-l); }
@@ -463,3 +513,16 @@ figure.frame figcaption b { display: block; color: var(--board-ink); font: var(-
 @media (prefers-reduced-motion: reduce) {
   .toggle, .toggle::after { transition: none; }
 }
+/* 放在屏上的 App 调不了字号：原来放 A− / A+ 的位置写明原因和自己怎么调，和卡片下的小字同一种字 */
+.t-zoom .note { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--touch-space-xxs); font: var(--touch-font-label); font-weight: 400; color: var(--touch-secondary-label); }
+/* 桌面模式资源库底部一行：桌面模式不调字号、自己怎么调 */
+.lib-foot { display: flex; align-items: center; gap: var(--mac-space-xs); padding: var(--mac-space-s) var(--mac-space-xs) 0; border-top: 1px solid var(--mac-separator); font: var(--mac-font-callout); color: var(--mac-secondary-label); }
+.lib-foot .sym { font-size: 12px; }
+.t-zoom .note .link { color: var(--touch-tint); }
+/* 「调整字号」页：一种 App 一行，和屏幕设置里模式那几行同一种排法 */
+.t-reasons .row { display: flex; align-items: center; gap: var(--touch-space-m); min-height: calc(var(--touch-size-touch-target) + var(--touch-space-m)); padding: var(--touch-space-m) var(--touch-space-margin); position: relative; }
+.t-reasons .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: calc(var(--touch-space-margin) + var(--touch-size-list-icon) + var(--touch-space-m)); border-top: 1px solid var(--touch-separator); }
+.t-reasons .row > .sym { width: var(--touch-size-list-icon); font-size: 24px; color: var(--touch-tint); text-align: center; flex: none; }
+.t-reasons .text { display: flex; flex-direction: column; gap: var(--touch-space-xs); min-width: 0; }
+.t-reasons .text b { font: var(--touch-font-body); font-weight: 600; }
+.t-reasons .text span { font: var(--touch-font-label); font-weight: 400; color: var(--touch-secondary-label); }

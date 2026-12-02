@@ -23,7 +23,7 @@ public protocol VirtualDisplays: AnyObject {
     func setWidth(_ id: DisplayID, _ width: Int) async
     /// 整块屏的范围（辅助功能坐标，左上原点）。撤屏前用它认出原本就在这块屏上的窗口
     func bounds(_ id: DisplayID) -> CGRect?
-    /// 窗口该铺满的区域（辅助功能坐标，左上原点）：这块屏扣掉菜单栏；withHomeBar 时再扣掉底部小横条（手机、平板屏）
+    /// 窗口该铺满的区域（辅助功能坐标，左上原点）：这块屏扣掉菜单栏；withHomeBar 时再扣掉底部小横条（触摸模式）
     func windowArea(_ id: DisplayID, withHomeBar: Bool) -> CGRect?
     /// 主屏的可放区域（辅助功能坐标）：原位落在 rustdesk-snug 屏上的窗口（App 记得上次在那块屏上），原位改记成在这里居中；
     /// 撤屏前清场，屏上的窗口也挪到这里

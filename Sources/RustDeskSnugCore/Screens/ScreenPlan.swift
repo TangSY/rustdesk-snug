@@ -11,8 +11,8 @@
 // - 设为主屏的那块常驻，不等远程：UU 只在连上那一刻选一次屏，选的是当时的主屏；rustdesk-snug 察觉连接时 UU 已在推 Mac 屏，
 //   连上后再建、再设主屏都晚了。屏连接前就在、已经是主屏，每次连接才直接进去（11-18 实测，issue #28）
 // - 换手接管落在重连等待期之内，算同一次远程，屏不撤不建（V12）
-// - 程序不识别控制端：每块屏用什么比例、有什么行为，只取决于用户的设置，同样的设置每次结果都一样
-// - 类别到行为的映射只在这里：手机、平板是触屏（屏上有面板、翻译手势、放大字号），电脑不是
+// - 程序不识别控制端：每块屏用什么比例、什么模式，只取决于用户的设置，同样的设置每次结果都一样
+// - 类别到模式的映射只在这里：每块屏的模式按它的开关，没拨过手机、平板是触摸，电脑是桌面
 import Foundation
 
 public enum ScreenPlan {
@@ -25,8 +25,8 @@ public enum ScreenPlan {
         // 预览时屏不是因为「提前准备」才在的：远程结束不收拾（开发者正看着），和不开提前准备的预览一样
         let prepared = config.keepScreensReady && !preview
         return shown(config).filter { (remote || preview || config.keepScreensReady || $0.id == config.mainScreen) && !held.contains($0.id) }.map { screen in
-            var wish = ScreenWish(id: screen.id, spec: spec(of: screen), fit: fit(of: screen), behavior: behavior(screen.device.kind),
-                                  main: config.mainScreen == screen.id, prepared: prepared)
+            var wish = ScreenWish(id: screen.id, spec: spec(of: screen), fit: fit(of: screen), behavior: behavior(of: screen),
+                                  zoomGroup: screen.device.kind.zoomGroup, main: config.mainScreen == screen.id, prepared: prepared)
             wish.staysOnDismiss = wish.resident && discovery == .atLaunch
             return wish
         }
@@ -58,8 +58,13 @@ public enum ScreenPlan {
         ScreenFit(device: device.screen, kind: device.kind, orientation: orientation, width: width)
     }
 
-    /// 类别 → 行为（哪些类别算触屏见 DeviceKind.isTouch）
-    public static func behavior(_ kind: DeviceKind) -> ScreenBehavior {
-        kind.isTouch ? .touchScreen : .computer
+    /// 这块屏的模式：拨过开关按开关，没拨过按类别
+    public static func behavior(of screen: ScreenConfig) -> ScreenBehavior {
+        screen.behavior ?? defaultBehavior(for: screen.device.kind)
+    }
+
+    /// 没拨过开关时这一类用哪种：触屏设备触摸，电脑桌面（见 DeviceKind.isTouch）
+    public static func defaultBehavior(for kind: DeviceKind) -> ScreenBehavior {
+        kind.isTouch ? .touch : .desktop
     }
 }

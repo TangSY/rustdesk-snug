@@ -82,7 +82,7 @@ enum RenderSamples {
         s.remoteName = Remotes.all.first?.identity.displayName
         s.controllers = ["iPhone 17 Pro Max"]
         for (i, screen) in s.config.screens.enumerated() {
-            var desk = Desk.State()
+            var desk = DeskState(mode: ScreenPlan.behavior(of: screen) == .touch ? .touch(DeskState.Touch()) : .desktop(DeskState.Desktop()))
             desk.screen = .ready(DisplayID(20 + i))
             s.desks.desks[screen.id] = desk
         }
@@ -97,7 +97,7 @@ enum RenderSamples {
             page("settings-screens-remote") { s in connected(s) },
             page("settings-screens-remote-dark", dark: true) { s in
                 connected(s)
-                s.desks.desks[.phone]?.placed = Desk.Placed(window: windows[0], zoom: 2)
+                s.desks.desks[.phone]?.placed = DeskState.Placed(window: windows[0], zoom: 2)
             },
             page("settings-screens-main") { s in s.config.mainScreen = computerID },
             page("settings-screens-unseen") { s in
@@ -118,6 +118,7 @@ enum RenderSamples {
             RenderSample(name: "settings-help-ready") { AnyView(ReadyNotice.why(Remotes.all.map(\.identity))) },
             RenderSample(name: "settings-help-ready-dark", dark: true) { AnyView(ReadyNotice.why(Remotes.all.map(\.identity))) },
             RenderSample(name: "settings-help-screens") { AnyView(HelpPopover.manyScreens) },
+            RenderSample(name: "settings-help-modes") { AnyView(HelpPopover.modes) },
             page("settings-screens-legacy") { s in s.config = AppConfig() },
             page("settings-screens-trouble") { s in
                 s.config = sampleConfig(count: ScreenConfig.limit)
@@ -144,6 +145,9 @@ enum RenderSamples {
             },
             RenderSample(name: "settings-screen-detail-dark", dark: true) {
                 AnyView(ScreenDetailSheet(id: .phone, state: sampleState(), intents: stub, navigation: stub, close: {}))
+            },
+            RenderSample(name: "settings-screen-detail-computer") {
+                AnyView(ScreenDetailSheet(id: computerID, state: sampleState(), intents: stub, navigation: stub, close: {}))
             },
             resolution("settings-resolution"),
             resolution("settings-resolution-sharpest", width: 1180),
@@ -357,7 +361,7 @@ enum RenderSamples {
 
     /// 每种屏：竖屏手机全套状态，横屏手机、平板横竖挑几种
     private static var screens: [RenderSample] {
-        let placed = Desk.Placed(window: windows[0], zoom: 2)
+        let placed = DeskState.Placed(window: windows[0], zoom: 2)
         let portrait = [
             panel("phone-list") { _, _ in },
             panel("phone-placed") { s, _ in s.desks.desks[.phone]?.placed = placed },
@@ -367,14 +371,24 @@ enum RenderSamples {
             panel("phone-quitting") { s, _ in s.desks.quitting = [2] },
             panel("phone-confirm-quit", confirming: .quit(2)) { _, _ in },
             panel("phone-confirm-close", confirming: .close(windows[4].key)) { s, _ in s.desks.desks[.phone]?.placed = placed },
-            panel("phone-confirm-dismiss", confirming: .dismissScreen) { s, _ in s.desks.desks[.phone]?.placed = placed },
-            panel("phone-confirm-dismiss-kept", confirming: .dismissScreen) { s, _ in
-                s.desks.desks[.phone]?.placed = placed
+            panel("phone-kept-on-dismiss") { s, _ in s.desks.desks[.phone]?.notice = .keptOnDismiss },
+            panel("phone-screen") { _, pages in pages.open(.screen) },
+            panel("phone-screen-dark", dark: true, width: 660) { _, pages in pages.open(.screen) },
+            panel("phone-screen-main") { s, pages in
+                s.config.mainScreen = .phone
+                pages.open(.screen)
+            },
+            panel("phone-modes") { _, pages in pages.open(.modes) },
+            panel("phone-modes-dark", dark: true) { _, pages in pages.open(.modes) },
+            panel("phone-placed-unzoomable") { s, _ in s.desks.desks[.phone]?.placed = DeskState.Placed(window: windows[1], zoom: 0) },
+            panel("phone-placed-unzoomable-dark", dark: true) { s, _ in s.desks.desks[.phone]?.placed = DeskState.Placed(window: windows[1], zoom: 0) },
+            panel("phone-zoom") { _, pages in pages.open(.zoom) },
+            panel("phone-zoom-dark", dark: true) { _, pages in pages.open(.zoom) },
+            screenPage("phone-screen-confirm-dismiss", confirming: .dismiss) { _ in },
+            screenPage("phone-screen-confirm-dismiss-kept-dark", dark: true, confirming: .dismiss) { s in
                 s.desks.desks[.phone]?.staysOnDismiss = true
             },
-            panel("phone-kept-on-dismiss") { s, _ in s.desks.desks[.phone]?.notice = .keptOnDismiss },
-            panel("phone-main") { s, _ in s.config.mainScreen = .phone },
-            panel("phone-confirm-cancel-main", confirming: .cancelMain) { s, _ in s.config.mainScreen = .phone },
+            screenPage("phone-screen-confirm-cancel-main", confirming: .cancelMain) { s in s.config.mainScreen = .phone },
             panel("phone-dismissing-dark", dark: true) { s, _ in s.desks.desks[.phone]?.work = .dismissing },
             panel("phone-closing-dark", dark: true) { s, _ in
                 s.desks.desks[.phone]?.placed = placed
@@ -391,6 +405,11 @@ enum RenderSamples {
             panel("phone-search-results") { _, pages in
                 pages.open(.search)
                 pages.query = "s"
+            },
+            // README「搜索」那张：拼音首字母找到备忘录
+            panel("phone-search-pinyin") { _, pages in
+                pages.open(.search)
+                pages.query = "bwl"
             },
             panel("phone-search-none-dark", dark: true) { _, pages in
                 pages.open(.search)
@@ -419,6 +438,7 @@ enum RenderSamples {
                 s.desks.desks[.phone]?.work = .reshaping
             },
             panel("phone-reshaped") { s, _ in s.desks.desks[.phone]?.notice = .reshaped },
+            panel("phone-switching") { s, _ in s.desks.desks[.phone]?.work = .switching(to: .desktop) },
             panel("phone-empty", running: []) { _, _ in },
             panel("phone-loading", running: [], loaded: false) { _, _ in },
         ]
@@ -427,12 +447,22 @@ enum RenderSamples {
             panel("phone-landscape-placed-dark", on: landscapeID, dark: true) { s, _ in s.desks.desks[landscapeID]?.placed = placed },
             panel("phone-landscape-all", on: landscapeID, tab: .all) { _, _ in },
             panel("phone-landscape-resolution", on: landscapeID, width: 1203) { _, pages in pages.open(.resolution) },
+            panel("phone-landscape-screen", on: landscapeID) { _, pages in pages.open(.screen) },
             panel("tablet-landscape", on: tabletID, tab: .all, selected: 3) { _, _ in },
             panel("tablet-landscape-placed", on: tabletID) { s, _ in s.desks.desks[tabletID]?.placed = placed },
+            panel("tablet-landscape-placed-unzoomable", on: tabletID) { s, _ in s.desks.desks[tabletID]?.placed = DeskState.Placed(window: windows[1], zoom: 0) },
+            panel("tablet-landscape-zoom", on: tabletID) { _, pages in pages.open(.zoom) },
             panel("tablet-landscape-dark", on: tabletID, dark: true) { _, _ in },
+            panel("tablet-landscape-screen", on: tabletID) { _, pages in pages.open(.screen) },
+            panel("tablet-landscape-modes", on: tabletID) { _, pages in pages.open(.modes) },
             panel("tablet-landscape-model", on: tabletID) { _, pages in pages.open(.model) },
             panel("tablet-landscape-resolution", on: tabletID) { _, pages in pages.open(.resolution) },
             panel("tablet-portrait", on: tabletPortraitID) { s, _ in s.desks.desks[tabletPortraitID]?.placed = placed },
+            // 电脑屏用触摸模式：没有分辨率那一行
+            panel("computer-touch-screen", on: computerID) { s, pages in
+                s.config.screens[0].behavior = .touch
+                pages.open(.screen)
+            },
         ]
         return portrait + others + screenshot
     }
@@ -482,28 +512,46 @@ enum RenderSamples {
     private static func panel(_ name: String, on id: ScreenID = .phone, dark: Bool = false, tab: TouchHomeView.Tab = .running,
                               confirming: TouchHomeView.Confirm? = nil, selected: Int32? = nil, running list: [RunningApp] = running,
                               loaded: Bool = true, width: Int? = nil, _ configure: @escaping @MainActor (AppState, TouchPages) -> Void) -> RenderSample {
+        screenSample(name, on: id, dark: dark, width: width) { s in
+            let pages = TouchPages()
+            configure(s, pages)
+            let catalog = AppCatalog(sample: list, installed: installed, loaded: loaded)
+            return AnyView(TouchHomeView(screen: id, state: s, catalog: catalog, pages: pages, intents: stub, tab: tab,
+                                         confirming: confirming, selected: selected))
+        }
+    }
+
+    /// 屏幕设置页在等再点一下确认（那个状态在页面自己身上，从首页进去带不过去）
+    private static func screenPage(_ name: String, dark: Bool = false, confirming: TouchScreenPage.Confirm,
+                                   _ configure: @escaping @MainActor (AppState) -> Void) -> RenderSample {
+        screenSample(name, on: .phone, dark: dark, width: nil) { s in
+            configure(s)
+            let pages = TouchPages()
+            pages.open(.screen)
+            return AnyView(TouchScreenPage(screen: .phone, state: s, pages: pages, intents: stub, confirming: confirming)
+                .background(TouchTokens.Color.background))
+        }
+    }
+
+    /// 一块屏上的面板：只有这一块屏（建好、在看），型号页、换档跟着它走；width 是调过的基准宽度，面板按它画
+    private static func screenSample(_ name: String, on id: ScreenID, dark: Bool, width: Int?,
+                                     _ content: @escaping @MainActor (AppState) -> AnyView) -> RenderSample {
         var config = allScreens.first { $0.id == id }!
         config.enabled = true
-        // 调过分辨率的屏：面板按调过的基准宽度画
         config.baseWidth = width
         let fit = ScreenPlan.fit(of: config)
         let size = fit.size(width: fit.baseWidth)
         return RenderSample(name: name, dark: dark, size: size) {
             let s = sampleState()
-            // 只有这一块屏（建好、在看），型号页、换档跟着它走
             s.config.screens = [config]
             connected(s)
-            let pages = TouchPages()
-            configure(s, pages)
-            let catalog = AppCatalog(sample: list, installed: installed, loaded: loaded)
-            return AnyView(TouchHomeView(screen: id, state: s, catalog: catalog, pages: pages, intents: stub, tab: tab,
-                                         confirming: confirming, selected: selected)
+            return AnyView(content(s)
                 .frame(width: size.width, height: size.height)
                 .screenPanel(id, state: s))
         }
     }
 
-    // MARK: 电脑屏的 App 资源库
+    // MARK: 桌面模式的 App 资源库
 
     /// 浮层的各状态，外加小竖条四态。电脑屏是 #22：htop 是挪过来的（能还原），Safari 在它的全屏空间里，
     /// 其余在内建屏、已最小化；访达开着但没窗口
@@ -512,8 +560,8 @@ enum RenderSamples {
         let main = CGMainDisplayID()
         let spots: [WindowKey: WindowSpot] = [windows[0].key: .shown(main), windows[1].key: .fullScreen(22),
                                               windows[3].key: .shown(main), windows[4].key: .shown(22)]
-        func sample(_ name: String, dark: Bool = false, page: ComputerLibraryModel.Page = .running, query: String = "",
-                    loaded: Bool = true, _ configure: @escaping @MainActor (inout Desk.State) -> Void = { _ in }) -> RenderSample {
+        func sample(_ name: String, dark: Bool = false, page: DesktopLibraryModel.Page = .running, query: String = "",
+                    loaded: Bool = true, _ configure: @escaping @MainActor (inout DeskState) -> Void = { _ in }) -> RenderSample {
             RenderSample(name: name, dark: dark, size: size, inWindow: true) {
                 let s = sampleState()
                 s.config.screens[2].enabled = true
@@ -523,12 +571,13 @@ enum RenderSamples {
                     configure(&desk)
                     s.desks.desks[computerID] = desk
                 }
-                let model = ComputerLibraryModel()
+                let model = DesktopLibraryModel()
                 model.page = page
                 model.query = query
                 let catalog = AppCatalog(sample: running, installed: installed, spots: spots, loaded: loaded)
-                let actions = ComputerLibraryActions(focus: { _ in }, pull: { _ in }, putBack: { _ in }, open: { _ in }, dismiss: {})
-                return AnyView(ComputerLibraryView(id: computerID, state: s, catalog: catalog, model: model, actions: actions))
+                let actions = DesktopLibraryActions(focus: { _ in }, pull: { _ in }, putBack: { _ in }, open: { _ in },
+                                                     switchToTouch: {}, dismiss: {})
+                return AnyView(DesktopLibraryView(id: computerID, state: s, catalog: catalog, model: model, actions: actions))
             }
         }
         let panels = [false, true].flatMap { dark in
@@ -537,6 +586,7 @@ enum RenderSamples {
             sample("library-search", query: "yu"),
             sample("library-search-empty", query: "xyz"),
             sample("library-working") { $0.work = .placing(windows[1]) },
+            sample("library-switching") { $0.work = .switching(to: .touch) },
             sample("library-notice") { $0.notice = .windowGone(app: "Safari") },
             sample("library-loading", loaded: false),
         ]
@@ -552,7 +602,7 @@ enum RenderSamples {
         return panels + [tabs]
     }
 
-    private static func tab(open: Bool, _ configure: @MainActor (inout Desk.State) -> Void) -> some View {
+    private static func tab(open: Bool, _ configure: @MainActor (inout DeskState) -> Void) -> some View {
         let s = sampleState()
         s.config.screens[2].enabled = true
         connected(s)
@@ -560,8 +610,25 @@ enum RenderSamples {
             configure(&desk)
             s.desks.desks[computerID] = desk
         }
-        let model = ComputerLibraryModel()
+        let model = DesktopLibraryModel()
         model.open = open
-        return ComputerTabView(id: computerID, state: s, model: model, toggle: {})
+        return DesktopTabView(id: computerID, state: s, model: model, toggle: {})
+    }
+}
+
+/// 样例里直接摆两种模式各自的那部分
+private extension DeskState {
+    var placed: Placed? {
+        get { touch?.placed }
+        set {
+            var touch = touch ?? Touch()
+            touch.placed = newValue
+            mode = .touch(touch)
+        }
+    }
+
+    var brought: Set<WindowKey> {
+        get { desktop?.brought ?? [] }
+        set { mode = .desktop(Desktop(brought: newValue)) }
     }
 }

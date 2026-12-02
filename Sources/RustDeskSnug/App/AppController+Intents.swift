@@ -43,6 +43,11 @@ extension AppController: AppIntents {
         editScreen(id, "分辨率 → \(width.map { "\($0) 点宽" } ?? "默认")（\(fit)）") { $0.baseWidth = width }
     }
 
+    func setScreenBehavior(_ id: ScreenID, _ behavior: ScreenBehavior) {
+        guard let screen = state.screen(id), ScreenPlan.behavior(of: screen) != behavior else { return }
+        editScreen(id, "模式 → \(behavior.title)") { $0.behavior = behavior }
+    }
+
     /// 改名下次建屏时生效：正在用的屏中途改名要撤了重建，远控里也得重选屏
     func renameScreen(_ id: ScreenID, _ name: String) {
         let name = name.trimmingCharacters(in: .whitespaces)
@@ -83,10 +88,10 @@ extension AppController: AppIntents {
         if on { refreshScreenRecording() } else { screenshots.dismiss() }
     }
 
-    func setZoomSteps(_ steps: Int) {
-        let steps = steps.clamped(to: AppConfig.zoomStepsRange)
-        guard changeConfig("放大字号 → \(steps) 级", { $0.zoomSteps = steps }) else { return }
-        desks.setDefaultZoom(steps)
+    func setZoomSteps(_ steps: Int, for group: ZoomGroup) {
+        let steps = steps.clamped(to: ZoomSteps.range)
+        guard changeConfig("\(group.title)字号放大 → \(steps) 级", { $0.zoomSteps[group] = steps }) else { return }
+        desks.setDefaultZoom(steps, for: group)
     }
 
     /// 打开没成时写明原因：在「登录项」里被关过（系统要用户去那里允许）、不在「应用程序」里，还是别的
@@ -234,15 +239,16 @@ final class ScreenIntents: TouchIntents {
     func zoom(by delta: Int) { desks.zoom(by: delta, on: id) }
     func setDevice(_ device: DeviceChoice) { app.setScreenDevice(id, device) }
     func setResolution(_ width: Int?) { app.setScreenResolution(id, width) }
+    func setBehavior(_ behavior: ScreenBehavior) { app.setScreenBehavior(id, behavior) }
     func dismissScreen() { desks.dismissScreen(id) }
     func cancelMain() { app.setMainScreen(nil) }
 
     func takeScreenshot() {
-        guard let window = app.state.desks.desks[id]?.placed?.window else { return }
+        guard let window = app.state.desks.desks[id]?.touch?.placed?.window else { return }
         Task {
             guard app.state.config.screenshot,
                   app.state.allowsTargetedInteraction(on: id),
-                  app.state.desks.desks[id]?.placed?.window.key == window.key else { return }
+                  app.state.desks.desks[id]?.touch?.placed?.window.key == window.key else { return }
             await app.screenshots.take(window, on: id)
         }
     }
@@ -267,8 +273,8 @@ final class ScreenIntents: TouchIntents {
     }
 }
 
-/// 一块电脑屏的资源库的意图：落到这块屏上
-final class ComputerScreenIntents: ComputerIntents {
+/// 一块桌面模式的屏的资源库的意图：落到这块屏上
+final class DesktopScreenIntents: DesktopIntents {
     let id: ScreenID
     private unowned let app: AppController
     private var desks: DeskSet { app.desks }
@@ -282,5 +288,6 @@ final class ComputerScreenIntents: ComputerIntents {
     func pull(_ window: WindowInfo) { desks.pull(window, on: id) }
     func open(_ app: AppInfo) { desks.open(app, on: id) }
     func putBack(_ window: WindowKey) { desks.putBack(window, on: id) }
+    func setBehavior(_ behavior: ScreenBehavior) { app.setScreenBehavior(id, behavior) }
     func dismissNotice() { desks.dismissNotice(on: id) }
 }

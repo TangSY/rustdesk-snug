@@ -1,4 +1,4 @@
-// 手机、平板屏上界面共用的样式。数值一律直接取设计令牌 TouchTokens（design/design-tokens.json 的 touch），和 Mac 上直接用 MacTokens 一样，
+// 触摸模式的屏上界面共用的样式。数值一律直接取设计令牌 TouchTokens（design/design-tokens.json 的 touch），和 Mac 上直接用 MacTokens 一样，
 // 不另起别名：手机竖屏 1 点在手机上约 0.82 点，所以字和按钮都按 iOS 的大小放大一档，看起来才和手机上的原生 App 一样大；
 // 平板上照样用这些数（V10：约大 1.24 倍，字大、舒服）。颜色用 iOS 的分组背景色（macOS 没有对应的系统色）
 import AppKit
@@ -17,7 +17,7 @@ extension EnvironmentValues {
 }
 
 extension DeviceKind {
-    /// 屏右上角要让开多少：iPad 上 UU远程 的圆形菜单按钮压着右上角约 45 点（V6）；手机上那里没有 UU 的东西；电脑屏的资源库贴在左边缘（ComputerLibrary），不用这里
+    /// 屏右上角要让开多少：iPad 上 UU远程 的圆形菜单按钮压着右上角约 45 点（V6）；手机、电脑上那里没有 UU 的东西
     var topTrailingClear: CGFloat {
         switch self {
         case .tablet: TouchTokens.Layout.tabletTopRightClear
@@ -26,7 +26,7 @@ extension DeviceKind {
     }
 
     /// 横屏两栏时窄的那栏（首页左边的 App 列表、分辨率页右边的滑块）多宽：按类别定，窄屏上不超过整宽的 45%
-    /// （电脑屏的资源库不分两栏，跟手机走）
+    /// （电脑屏用触摸模式时跟手机走）
     func landscapeSidebar(in width: CGFloat) -> CGFloat {
         let sidebar = switch self {
         case .tablet: TouchTokens.Layout.TabletLandscape.sidebar

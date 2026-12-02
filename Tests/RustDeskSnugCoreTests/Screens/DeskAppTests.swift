@@ -14,8 +14,8 @@ private let ghosttyNewWindowed = CGRect(x: 0, y: 350, width: 800, height: 632)
 
 /// 只留下状态里「正在做什么」的变化，连续相同的算一次
 @MainActor
-private func recordWork(_ desk: OneScreen) -> () -> [Desk.Work?] {
-    var works: [Desk.Work?] = []
+private func recordWork(_ desk: OneScreen) -> () -> [DeskWork?] {
+    var works: [DeskWork?] = []
     desk.onChange = { state in if works.last != .some(state.work) { works.append(state.work) } }
     return { works }
 }
@@ -333,7 +333,7 @@ struct DeskAppTests {
         await rig.ready()
         let app = rig.apps.run(chat, pid: 600)
         rig.apps.onQuit(chat, .slow(after: 15))
-        var notices: [Desk.Notice?] = []
+        var notices: [DeskNotice?] = []
         rig.desk.onChange = { if notices.last != .some($0.notice) { notices.append($0.notice) } }
         rig.desk.quit(app)
         await rig.desk.idle()

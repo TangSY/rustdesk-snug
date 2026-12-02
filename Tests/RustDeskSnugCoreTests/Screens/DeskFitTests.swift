@@ -130,7 +130,7 @@ struct DeskFitTests {
     func whileBusy() async throws {
         let rig = try Rig()
         await rig.ready()
-        var works: [Desk.Work?] = []
+        var works: [DeskWork?] = []
         rig.desk.onChange = { works.append($0.work) }
         rig.desk.pull(finder)
         rig.desk.setFit(iPhone8)

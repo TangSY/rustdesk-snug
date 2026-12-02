@@ -120,7 +120,7 @@ struct DeviceCatalogTests {
         #expect(c.search("ipad", in: [.tablet]).flatMap(\.models).count >= 20)
     }
 
-    @Test("随 App 发的机型库：每一条、每个方向（手机平板竖横、电脑横）、每一档都过 2 倍门槛、在像素上限里；登记的第一档不比上限小太多")
+    @Test("随 App 发的机型库：每一条、每个方向（手机平板竖横、电脑横）、每一档都过 2 倍门槛、在像素上限里，没有某一档 2 倍少 1 点的；登记的第一档不比上限小太多")
     func bundledFits() throws {
         let c = try DeviceCatalog(contentsOf: Self.bundled)
         for model in c.models {
@@ -133,11 +133,53 @@ struct DeviceCatalogTests {
                     #expect(max(size.width, size.height) >= 800 && min(size.width, size.height) >= 525, "\(label)")
                     #expect(size.width * 2 <= cap.width && size.height * 2 <= cap.height, "\(label)")
                 }
+                #expect(doubledLessOne(fit.widths).isEmpty, "\(model.id) \(orientation)")
                 // 第一档的 2 倍高至少是像素上限高的三分之一，不然屏不上线（实测 1120 / 3840 上线、1050 / 3840 不上线）
                 let first = try #require(fit.registrationOrder.first)
                 #expect(fit.size(width: first).height * 2 >= cap.height / 3, "\(model.id) \(orientation)")
             }
         }
+    }
+
+    @Test("iPhone Duo 内外屏分别配置：内屏按原生比例建屏（横置最清晰一档 2670 × 1878），外屏照常扣工具栏，两块都是触屏")
+    func iPhoneDuoScreens() throws {
+        // Given 已保存的内屏配置、机型库里的外屏，以及电脑模式中实测可铺满的分辨率。
+        let catalog = try DeviceCatalog(contentsOf: Self.bundled)
+        let saved = """
+        {"screens":[
+          {"id":"inner","name":"Duo 内屏","enabled":true,"orientation":"landscape","serials":[12],
+           "device":{"model":"Apple iPhone Duo 内屏","kind":"phone","screen":{"width":1878,"height":2670,"points":669}}}
+        ]}
+        """
+        var config = try JSONDecoder().decode(AppConfig.self, from: Data(saved.utf8))
+        var inner = try #require(config.screens.first)
+        let outer = DeviceChoice(try #require(catalog.model(id: "Apple iPhone Duo 外屏")))
+        let computer = DeviceChoice(model: nil, screen: DeviceScreen(width: 1878, height: 2670), kind: .computer)
+        let computerFit = ScreenPlan.fit(computer, .landscape)
+
+        // When 启动时更新旧机型数据，添加外屏，连接远控。
+        inner.device = catalog.resolve(inner.device)
+        inner.baseWidth = 1335
+        config.screens = [inner, ScreenConfig(id: ScreenID("outer"), orientation: .portrait,
+                                             device: outer, name: "Duo 外屏", serials: [13])]
+        let wishes = ScreenPlan.wishes(config: config, remote: true, trusted: true)
+        let innerFit = try #require(wishes.first).fit
+        let outerFit = try #require(wishes.last).fit
+
+        // Then 两块屏都保留触屏行为，横置内屏可输出 2670 × 1878，外屏仍按普通手机避让工具栏。
+        #expect(wishes.map(\.id) == config.screens.map(\.id))
+        #expect(wishes.map(\.behavior) == [.touch, .touch])
+        #expect(innerFit.baseWidth == 1335)
+        let innerSize = innerFit.size(width: innerFit.baseWidth)
+        let computerSize = computerFit.size(width: computerFit.baseWidth)
+        #expect(computerSize == CGSize(width: 2670, height: 1878))
+        #expect(CGSize(width: 2 * innerSize.width, height: 2 * innerSize.height) == computerSize)
+        #expect(outerFit.size(width: outerFit.baseWidth) == CGSize(width: 760, height: 809))
+        #expect(ScreenResolution(device: inner.device, orientation: .landscape)?.sharpest == 1335)
+
+        // Then 竖置内屏也能输出原生分辨率。
+        let portrait = ScreenPlan.fit(inner.device, .portrait, width: 939)
+        #expect(portrait.size(width: portrait.baseWidth) == CGSize(width: 939, height: 1335))
     }
 
     @Test("默认的那台（DeviceChoice.standard）就是机型库里的一条，数值一致")
@@ -201,7 +243,7 @@ struct DeviceCatalogTests {
 
 @Suite("设备类别 DeviceKind")
 struct DeviceKindTests {
-    @Test("触屏的是手机、平板，电脑不是（ScreenPlan.behavior 按它给行为）")
+    @Test("触屏设备是手机、平板，电脑不是（没拨过开关时 ScreenPlan.behavior 按它给触摸模式）")
     func isTouch() {
         #expect(DeviceKind.allCases.filter(\.isTouch) == [.phone, .tablet])
     }

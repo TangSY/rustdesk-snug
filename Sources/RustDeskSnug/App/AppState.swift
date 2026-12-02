@@ -45,7 +45,7 @@ final class AppState {
     /// 装了的、每次连接时认屏的远控（同上）：设置里据此显示「提前准备虚拟屏」，开了下次连接就认
     var perConnectionRemotes: [String] = []
     var accessibilityTrusted = false
-    /// 录屏权限：手机、平板屏上的截图要它，和辅助功能分开授权（开了截图键才去读）
+    /// 录屏权限：触摸模式的屏上的截图要它，和辅助功能分开授权（开了截图键才去读）
     var screenRecordingTrusted = false
     var launchAtLogin = false
     /// 上一次打开开机启动没成
@@ -69,7 +69,7 @@ final class AppState {
 
     /// 这块屏上的面板看到的状态
     func panel(_ id: ScreenID) -> PanelState {
-        PanelState(desk: desks.desks[id] ?? Desk.State(), quitting: desks.quitting, closing: desks.closing)
+        PanelState(desk: desks.desks[id] ?? DeskState(), quitting: desks.quitting, closing: desks.closing)
     }
 
     /// rustdesk-snug 的屏有没有人在用：远程中（含等重连），或预览自测。常驻的主屏没人远程时也在，这时面板不为它干活
@@ -118,14 +118,16 @@ enum LoginItemIssue: Equatable {
     case failed
 }
 
-/// 一块屏上的面板看到的状态：这块屏自己的，加上全局的「正在退出 / 正在关闭」
+/// 触摸模式的屏上的面板看到的状态：这块屏自己的（含触摸模式那部分），加上全局的「正在退出 / 正在关闭」
 @dynamicMemberLookup
 struct PanelState: Equatable {
-    var desk: Desk.State
+    var desk: DeskState
     var quitting: Set<Int32> = []
     var closing: Set<WindowKey> = []
 
-    subscript<T>(dynamicMember keyPath: KeyPath<Desk.State, T>) -> T { desk[keyPath: keyPath] }
+    subscript<T>(dynamicMember keyPath: KeyPath<DeskState, T>) -> T { desk[keyPath: keyPath] }
+    /// 面板只建在触摸模式的屏上；换模式的那一拍还没拆时按空的看
+    subscript<T>(dynamicMember keyPath: KeyPath<DeskState.Touch, T>) -> T { (desk.touch ?? DeskState.Touch())[keyPath: keyPath] }
 }
 
 /// 设置窗口、菜单栏能发起的意图。AppController 是唯一实现（渲染 PNG 时用一个什么都不做的替身）。
@@ -140,12 +142,14 @@ protocol AppIntents: AnyObject, Sendable {
     func setScreenDevice(_ id: ScreenID, _ device: DeviceChoice)
     /// 分辨率（手机、平板）：选的基准宽度，nil 回到默认；屏在就马上换档位
     func setScreenResolution(_ id: ScreenID, _ width: Int?)
+    /// 模式（触摸、桌面）：屏在用就先放回屏上的窗口再换
+    func setScreenBehavior(_ id: ScreenID, _ behavior: ScreenBehavior)
     func renameScreen(_ id: ScreenID, _ name: String)
     func setKeepScreensReady(_ on: Bool)
     /// 设为主屏的那块（常驻）；nil 不改主屏
     func setMainScreen(_ id: ScreenID?)
     func setGestures(_ on: Bool)
-    func setZoomSteps(_ steps: Int)
+    func setZoomSteps(_ steps: Int, for group: ZoomGroup)
     func setLaunchAtLogin(_ on: Bool)
     /// 开机启动待允许：直接打开系统设置的「登录项」
     func openLoginItemsSettings()
@@ -182,6 +186,8 @@ protocol TouchIntents: AnyObject, Sendable {
     func setDevice(_ device: DeviceChoice)
     /// 改这块屏的分辨率（nil 回到默认）
     func setResolution(_ width: Int?)
+    /// 换这块屏的模式
+    func setBehavior(_ behavior: ScreenBehavior)
     /// 退出这块屏：这次远程不再显示（见 DeskSet.dismissScreen）
     func dismissScreen()
     /// 取消设为主屏（设为主屏的那块屏上点的）：主屏改回 Mac，这块屏不再常驻

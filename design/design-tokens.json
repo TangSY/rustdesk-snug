@@ -3,7 +3,7 @@
     "name": "rustdesk-snug 设计令牌",
     "version": "0.1.0",
     "date": "2026-11-17",
-    "about": "界面上的字号、颜色、间距、圆角、尺寸、动效只从这里取。分两套：mac 管 Mac 上的界面（菜单栏菜单、设置、关于、欢迎、电脑屏的小竖条与 App 资源库浮层），touch 管手机和平板屏上的面板（App 资源库、小横条、型号页、截图）。原型 design/prototype 用 tokens-to-css.mjs 把这份文件转成 CSS 变量；Swift 代码以后按同一份文件生成常量。",
+    "about": "界面上的字号、颜色、间距、圆角、尺寸、动效只从这里取。分两套：mac 管 Mac 上的界面（菜单栏菜单、设置、关于、欢迎、桌面模式的屏的小竖条与 App 资源库浮层），touch 管触摸模式的屏上的面板（App 资源库、小横条、屏幕设置及其二级页、截图）。原型 design/prototype 用 tokens-to-css.mjs 把这份文件转成 CSS 变量；Swift 代码以后按同一份文件生成常量。",
     "rules": [
       "颜色带 system 的，Swift 里用对应的系统语义色，不写死数值；light / dark 只给原型预览用，取自 macOS 26 实际渲染或苹果公布的 iOS 26 系统色",
       "touch 的数值是 rustdesk-snug 屏上的点。手机竖屏 540 点宽，1 个点在手机上约 0.82 个点，所以比 iOS 原生的数大约 1.25 倍；平板屏（V10）不缩放，照样用这些数，在 iPad 上约大 1.24 倍，实测字大、舒服",
@@ -108,7 +108,7 @@
       "screen":         { "ref": "palette.blue", "note": "屏幕列表、屏幕详情：图标跟着这块屏的类别和方向（DeviceKind.symbol）" },
       "mainScreen":     { "ref": "palette.indigo", "symbol": "menubar.rectangle" },
       "gestures":       { "ref": "palette.orange", "symbol": "hand.tap.fill" },
-      "zoom":           { "ref": "palette.green",  "symbol": "textformat.size" },
+      "zoom":           { "ref": "palette.green",  "note": "字号放大：手机、平板各一行，图标是那一档的设备（ZoomGroup.symbol）" },
       "screenshot":     { "ref": "palette.pink",   "symbol": "camera.viewfinder" },
       "launchAtLogin":  { "ref": "palette.gray",   "symbol": "power" },
       "accessibility":  { "ref": "palette.indigo", "symbol": "hand.raised.fill" },
@@ -126,7 +126,7 @@
   },
 
   "touch": {
-    "about": "手机、平板屏上的面板，按 iOS 的规矩（分组背景、大标题、分段控件、系统蓝），数值是 rustdesk-snug 屏上的点，取自现在的 PhoneStyle",
+    "about": "触摸模式的屏上的面板，按 iOS 的规矩（分组背景、大标题、分段控件、系统蓝），数值是 rustdesk-snug 屏上的点，取自现在的 PhoneStyle",
     "color": {
       "background":  { "system": "iOS systemGroupedBackground",          "light": "#F2F2F7", "dark": "#000000" },
       "card":        { "system": "iOS secondarySystemGroupedBackground", "light": "#FFFFFF", "dark": "#1C1C1E" },
@@ -136,7 +136,7 @@
       "secondaryLabel": { "system": "iOS secondaryLabel", "light": "rgba(60,60,67,0.70)", "dark": "rgba(235,235,245,0.70)", "note": "比 iOS 默认的 0.6 略深，过 4.5:1" },
       "separator":   { "system": "iOS separator",      "light": "rgba(60,60,67,0.18)", "dark": "rgba(84,84,88,0.65)" },
       "tint":        { "ref": "palette.blue", "note": "不跟 Mac 的强调色走，手机上的 App 都是这个蓝" },
-      "tintFill":    { "light": "rgba(0,136,255,0.14)", "dark": "rgba(0,145,255,0.22)", "note": "「在手机屏上」这类标签、返回键的浅底" },
+      "tintFill":    { "light": "rgba(0,136,255,0.14)", "dark": "rgba(0,145,255,0.22)", "note": "顶栏胶囊键（‹ App、屏幕设置）、「正在显示」标签、横屏左栏选中行的浅底" },
       "positive":    { "ref": "palette.green", "note": "分辨率页「最清晰」那行" },
       "danger":      { "ref": "palette.red" }
     },
@@ -162,6 +162,8 @@
       "listIcon": 48,
       "gridIcon": 58,
       "circleButton": 56,
+      "capsule": 44,
+      "readableWidth": 600,
       "homeIndicator": { "width": 160, "height": 6, "hitHeight": 34 },
       "slider": { "track": 6, "thumb": 28, "note": "屏上的滑块（分辨率）：手指够得着的粗细" }
     },

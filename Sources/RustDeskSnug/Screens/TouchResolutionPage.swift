@@ -1,7 +1,7 @@
-// 手机、平板屏上的「分辨率」页：型号页里点「分辨率」进来。和 Mac 上的调整窗口同一套：预览、点数、清晰度、滑块。
+// 触摸模式的屏上的「分辨率」页（手机、平板才有）：屏幕设置里点「分辨率」进来。和 Mac 上的调整窗口同一套：预览、点数、清晰度、滑块。
 // 竖屏上下排；横屏（手机横拿、平板横屏）高度不够，和首页一样左右两栏：左边预览，右边读数和滑块。
 // 拖动时屏幕不动，只改这一页的草稿（屏一变，整页连同手指下的滑块都会跟着缩放）；点「应用」才写进配置，
-// 回到首页，整屏写「正在调整屏幕」直到换好。「取消」回到型号页，什么都不留下
+// 回到首页，整屏写「正在调整屏幕」直到换好。「取消」回到屏幕设置，什么都不留下
 import AppKit
 import RustDeskSnugCore
 import SwiftUI
@@ -16,7 +16,7 @@ struct TouchResolutionPage: View {
     var body: some View {
         if let config = state.screen(screen), let resolution = config.resolution {
             Editor(resolution: resolution, stored: config.baseWidth, kind: config.device.kind,
-                   dragSource: dragSource, cancel: { pages.open(.model) }) {
+                   dragSource: dragSource, cancel: { pages.open(.screen) }) {
                 pages.close()
                 intents.setResolution($0)
             }
@@ -37,7 +37,6 @@ private struct Editor: View {
     /// 交出要存的值（默认档为 nil）
     let apply: (Int?) -> Void
     @State private var width: Int
-    @Environment(\.topTrailingClear) private var topTrailingClear
 
     init(resolution: ScreenResolution, stored: Int?, kind: DeviceKind, dragSource: @escaping () -> PointerClickSource?,
          cancel: @escaping () -> Void, apply: @escaping (Int?) -> Void) {
@@ -51,19 +50,11 @@ private struct Editor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 和型号页的导航栏一样：标题居中，「应用」让开右上角
-            ZStack {
-                Text("分辨率").font(TouchTokens.Font.headline.font)
-                HStack {
-                    BarButton(title: "取消", alignment: .leading, action: cancel)
-                    Spacer()
-                    BarButton(title: "应用", bold: true) { apply(resolution.stored(width)) }
-                        .padding(.trailing, topTrailingClear)
-                }
+            NavBar(title: "分辨率") {
+                BarButton(title: "取消", alignment: .leading, action: cancel)
+            } trailing: {
+                BarButton(title: "应用", bold: true) { apply(resolution.stored(width)) }
             }
-            .frame(height: TouchTokens.Size.touchTarget)
-            .padding(.horizontal, TouchTokens.Space.margin)
-            .padding(.top, TouchTokens.Space.m)
             GeometryReader { geo in
                 if geo.size.width > geo.size.height {
                     HStack(spacing: TouchTokens.Space.margin) {

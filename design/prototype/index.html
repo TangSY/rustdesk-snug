@@ -15,6 +15,7 @@
   <nav>
     <a href="#mac">Mac 上</a>
     <a href="#touch">rustdesk-snug 屏上</a>
+    <a href="#screen-settings">屏幕设置</a>
     <a href="#resolution">分辨率</a>
   </nav>
   <nav aria-label="外观">
@@ -96,19 +97,17 @@
             </div>
           </div>
           <div class="list-foot">
-            <div class="foot-line">同一时间只用到一块屏，用不到的可以关掉。<span class="help-anchor"><button class="foot-link" aria-expanded="true">为什么？</button>
-              <div class="popover" role="dialog" aria-label="可以开几块屏">
-                <b>可以开几块屏</b>
-                <p>同一时间只推一块屏。多开的屏留给：</p>
+            <div class="foot-line">同一时间仅使用一块屏幕，暂不使用的可关闭。<span class="help-anchor"><button class="foot-link" aria-expanded="true">为什么？</button>
+              <div class="popover" role="dialog" aria-label="可开启几块屏幕">
+                <b>可开启几块屏幕</b>
                 <div class="pop-row">
                   <i class="sym" data-s="rectangle.portrait.rotate"></i>
-                  <div><b>横竖切换</b><span>同一台设备横竖各一块，转过来在远控里切</span></div>
+                  <div><b>横竖切换</b><span>同一台设备横竖各一块，在远控中切换</span></div>
                 </div>
                 <div class="pop-row">
                   <i class="sym" data-s="arrow.left.arrow.right"></i>
-                  <div><b>换设备</b><span>另一台接管后直接选它的屏，不用改设置</span></div>
+                  <div><b>换设备</b><span>换用另一台设备时，直接选择为它准备的屏幕</span></div>
                 </div>
-                <p class="pop-foot">关着的屏远程时不建，远控的屏幕列表也更短。</p>
               </div>
             </span></div>
             <span class="button"><i class="sym" data-s="plus"></i>添加屏幕…</span>
@@ -159,7 +158,7 @@
             </div>
           </div>
           <div class="list-foot">
-            <div class="foot-line">同一时间只用到一块屏，用不到的可以关掉。<button class="foot-link">为什么？</button></div>
+            <div class="foot-line">同一时间仅使用一块屏幕，暂不使用的可关闭。<button class="foot-link">为什么？</button></div>
             <span class="button"><i class="sym" data-s="plus"></i>添加屏幕…</span>
           </div>
 
@@ -218,7 +217,7 @@
               </span>
             </div>
             <div class="row plain">
-              <div class="text">方向<span class="detail">添加后不能改</span></div>
+              <div class="text">方向<span class="detail">添加后不可更改</span></div>
               <span class="segmented">
                 <span><i class="sym" data-s="rectangle.portrait"></i>竖</span>
                 <span aria-selected="true"><i class="sym" data-s="rectangle"></i>横</span>
@@ -229,11 +228,11 @@
               <span class="popup">iPad（第 10 代）<i class="sym" data-s="chevron.up.chevron.down"></i></span>
             </div>
             <div class="row plain">
-              <div class="text">名字<span class="detail">显示在远控的屏幕列表里</span></div>
+              <div class="text">名字<span class="detail">显示在远控的屏幕列表中</span></div>
               <span class="field">rustdesk-snug iPad</span>
             </div>
           </div>
-          <p class="sheet-tip"><i class="sym" data-s="info.circle"></i>同一时间只推一块屏。新加的屏留给横竖切换，或者换另一台设备时用。</p>
+          <p class="sheet-tip"><i class="sym" data-s="info.circle"></i>同一时间仅推送一块屏幕。新增的屏幕可用于横竖切换，或供另一台设备使用。</p>
           <div class="actions"><span class="button">取消</span><span class="button prominent">添加</span></div>
         </div>
       </div>
@@ -267,12 +266,32 @@
               <div class="text">方向</div>
               <span class="value">横</span>
             </div>
+            <div class="row plain">
+              <div class="text">模式<span class="detail">单窗口铺满 · 触控手势 · 字号调节<span class="help-anchor own-line"><button class="foot-link" aria-expanded="true">有什么不同？</button>
+                <div class="popover from-left" role="dialog" aria-label="两种模式有什么不同">
+                  <b>两种模式有什么不同</b>
+                  <div class="pop-row">
+                    <i class="sym" data-s="hand.tap"></i>
+                    <div><b>触摸</b><span>单个窗口铺满，转换触控手势，终端与代码编辑器可调整字号。适合用手指或触控笔操作</span></div>
+                  </div>
+                  <div class="pop-row">
+                    <i class="sym" data-s="macwindow.on.rectangle"></i>
+                    <div><b>桌面</b><span>多个窗口自由排布，点按与拖动按鼠标处理，不调整字号。适合用键盘、鼠标或触控板操作</span></div>
+                  </div>
+                  <p class="pop-foot">手机、平板默认触摸，电脑默认桌面。</p>
+                </div>
+              </span></span></div>
+              <span class="segmented">
+                <span aria-selected="true"><i class="sym" data-s="hand.tap"></i>触摸</span>
+                <span><i class="sym" data-s="macwindow.on.rectangle"></i>桌面</span>
+              </span>
+            </div>
           </div>
-          <p class="group-note">改型号当场换比例，不用重连。方向添加后不能改。</p>
-          <div class="actions"><span class="button borderless danger">删除这块屏…</span><span class="spacer"></span><span class="button prominent">完成</span></div>
+          <p class="group-note">型号与模式即时生效，无需重新连接；名字下次远程连接时生效，方向添加后不可更改</p>
+          <div class="actions"><span class="button borderless danger">删除此屏幕…</span><span class="spacer"></span><span class="button prominent">完成</span></div>
         </div>
       </div>
-      <figcaption><b>屏幕详情</b>一块屏自己的设置都在这里。删除放在左下、用红字，不和「完成」挨着。</figcaption>
+      <figcaption><b>屏幕详情</b>一块屏自己的设置都在这里。删除放在左下、用红字，不和「完成」挨着。「模式」每块屏一个，和型号、方向无关，没选过时手机、平板是触摸、电脑是桌面；标签下写明选中的那种怎么用（桌面：多窗口排布 · 如同外接显示器），下面单独一行「有什么不同？」（和说明挤一行放不下），点开是两种模式的对比和各自适合的用法（这里画的是点开的样子）。屏在用时换模式，先放回屏上的窗口再换。</figcaption>
     </figure>
 
     <!-- 设置 · 触控 -->
@@ -288,20 +307,30 @@
               <span class="toggle" role="switch" aria-checked="true"></span>
             </div>
             <div class="row">
-              <span class="tile" style="--c: var(--mac-tile-zoom)"><i class="sym" data-s="textformat.size"></i></span>
-              <div class="text">字号放大<span class="detail">窗口放上来时默认放大的级数</span></div>
-              <span class="slider">A<span class="track"><i style="left:0"></i><i style="left:39px"></i><i style="left:79px"></i><i style="left:119px"></i><i style="left:158px"></i><span class="knob" style="left:74px"></span></span><span style="font-size:17px">A</span></span>
-            </div>
-            <div class="row">
               <span class="tile" style="--c: var(--mac-tile-screenshot)"><i class="sym" data-s="camera.viewfinder"></i></span>
               <div class="text">截图<span class="detail">小横条左侧的相机键 · 截当前窗口到剪贴板</span></div>
               <span class="toggle" role="switch" aria-checked="false"></span>
             </div>
           </div>
-          <p class="group-note">只作用于手机和平板屏。电脑屏不翻译手势、不放大字号。</p>
+          <p class="group-note">仅作用于触摸模式的屏幕</p>
+
+          <div class="group-title">字号放大</div>
+          <div class="group">
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-zoom)"><i class="sym" data-s="iphone"></i></span>
+              <div class="text">手机</div>
+              <span class="slider">A<span class="track"><i style="left:0"></i><i style="left:39px"></i><i style="left:79px"></i><i style="left:119px"></i><i style="left:158px"></i><span class="knob" style="left:74px"></span></span><span style="font-size:17px">A</span></span>
+            </div>
+            <div class="row">
+              <span class="tile" style="--c: var(--mac-tile-zoom)"><i class="sym" data-s="ipad"></i></span>
+              <div class="text">平板</div>
+              <span class="slider">A<span class="track"><i style="left:0"></i><i style="left:39px"></i><i style="left:79px"></i><i style="left:119px"></i><i style="left:158px"></i><span class="knob" style="left:-5px"></span></span><span style="font-size:17px">A</span></span>
+            </div>
+          </div>
+          <p class="group-note">终端与代码编辑器铺满时的默认级数，各 App 调整后单独记住</p>
         </div>
       </div>
-      <figcaption><b>设置 · 触控</b>手势、字号、截图只对触屏有意义，收在一页，并写明只管手机和平板屏。</figcaption>
+      <figcaption><b>设置 · 触控</b>手势、截图、字号只对触摸模式有意义，收在一页。字号分手机、平板两档：手机屏窄，默认放大 2 级；平板默认不放大。电脑屏用触摸模式时按平板。每个 App 调过的级数也按手机、平板各记一份。</figcaption>
     </figure>
 
     <!-- 设置 · 通用 -->
@@ -395,34 +424,37 @@
         </div>
         <div class="lib-tab open"><i class="sym" data-s="chevron.compact.left"></i></div>
         <div class="lib-panel">
+          <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
           <span class="field"><i class="sym" data-s="magnifyingglass"></i>搜索 App</span>
           <span class="segmented"><span aria-selected="true">运行中</span><span>全部</span></span>
           <div class="list">
             <div class="sect">
-              <b>这块屏</b>
+              <b>此屏幕</b>
               <div class="item"><img src="assets/apps/ghostty.png" alt=""><div class="text"><b>~ — htop</b><span>Ghostty</span></div><span class="act">切换</span><span class="button"><i class="sym" data-s="arrow.uturn.backward"></i>还原</span></div>
               <div class="item"><img src="assets/apps/safari.png" alt=""><div class="text"><b>GitHub — rustdesk-snug</b><span>Safari · 全屏</span></div><span class="act">切换</span></div>
             </div>
             <div class="sect">
               <b>其他位置</b>
-              <div class="item hover"><img src="assets/apps/ghostty.png" alt=""><div class="text"><b>~/projects/rustdesk-snug — zsh</b><span>Ghostty · 在内建屏</span></div><span class="act">放到这块屏</span></div>
-              <div class="item"><img src="assets/apps/safari.png" alt=""><div class="text"><b>Swift 文档 — Concurrency</b><span>Safari · 在内建屏</span></div><span class="act">放到这块屏</span></div>
-              <div class="item"><img src="assets/apps/preview.png" alt=""><div class="text"><b>截图.png</b><span>预览 · 在「rustdesk-snug 手机屏」</span></div><span class="act">放到这块屏</span></div>
-              <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">放到这块屏</span></div>
+              <div class="item hover"><img src="assets/apps/ghostty.png" alt=""><div class="text"><b>~/projects/rustdesk-snug — zsh</b><span>Ghostty · 位于内建屏幕</span></div><span class="act">移到此屏幕</span></div>
+              <div class="item"><img src="assets/apps/safari.png" alt=""><div class="text"><b>Swift 文档 — Concurrency</b><span>Safari · 位于内建屏幕</span></div><span class="act">移到此屏幕</span></div>
+              <div class="item"><img src="assets/apps/preview.png" alt=""><div class="text"><b>截图.png</b><span>预览 · 位于「Snug 手机屏」</span></div><span class="act">移到此屏幕</span></div>
+              <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">移到此屏幕</span></div>
             </div>
             <div class="sect">
-              <b>没有窗口</b>
+              <b>无窗口</b>
               <div class="item"><img src="assets/apps/calendar.png" alt=""><div class="text"><b>日历</b></div><span class="act">打开</span></div>
               <div class="item"><img src="assets/apps/mail.png" alt=""><div class="text"><b>邮件</b></div><span class="act">打开</span></div>
             </div>
           </div>
+          <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
         </div>
       </div>
-      <figcaption><b>运行中</b>按窗口在哪分三组，组名就是点下去会做的事；空的组不显示。整行可点，右边的动作字一直在，不靠悬停提示。没在运行的 App 在「全部」里打开，搜索时也能搜到。</figcaption>
+      <figcaption><b>运行中</b>按窗口在哪分三组，组名就是点下去会做的事；空的组不显示。整行可点，右边的动作字一直在，不靠悬停提示。没在运行的 App 在「全部」里打开，搜索时也能搜到。最上面一行写明是哪块屏、什么模式，右边「切换到触摸模式」和设置里这块屏的「模式」是同一个开关：点了浮层不收，提示条写「正在切换到触摸模式…」，移过来的窗口都还原后换成触摸模式的资源库。</figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field"><i class="sym" data-s="magnifyingglass"></i>搜索 App</span>
         <span class="segmented"><span>运行中</span><span aria-selected="true">全部</span></span>
         <div class="list">
@@ -445,81 +477,92 @@
             <div><img src="assets/apps/photos.png" alt="">照片<i></i></div>
           </div>
         </div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>全部</b>本机所有 App，4 列，和手机上的「全部」同一套。圆点表示在运行。点图标和点程序坞一样，只是窗口落在这块屏：已在这块屏就切换，在别处就放过来，没有窗口就打开。</figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field typing"><i class="sym" data-s="magnifyingglass"></i>yu<i class="sym clear" data-s="xmark.circle.fill"></i></span>
         <span class="segmented off"><span aria-selected="true">运行中</span><span>全部</span></span>
         <div class="list">
           <div class="sect">
             <b>其他位置</b>
-            <div class="item hi"><img src="assets/apps/preview.png" alt=""><div class="text"><b>截图.png</b><span>预览 · 在「rustdesk-snug 手机屏」</span></div><span class="act">放到这块屏</span></div>
+            <div class="item hi"><img src="assets/apps/preview.png" alt=""><div class="text"><b>截图.png</b><span>预览 · 位于「Snug 手机屏」</span></div><span class="act">移到此屏幕</span></div>
           </div>
           <div class="sect">
             <b>未打开</b>
             <div class="item"><img src="assets/apps/music.png" alt=""><div class="text"><b>音乐</b></div><span class="act">打开</span></div>
           </div>
         </div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>搜索</b>App 名、拼音、首字母、窗口标题都能搜。结果不分页，多一组「未打开」。第一条高亮，回车就执行；按 Esc 先清空，再按一次收起。</figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field"><i class="sym" data-s="magnifyingglass"></i>搜索 App</span>
         <span class="segmented"><span aria-selected="true">运行中</span><span>全部</span></span>
-        <div class="banner"><span class="spinner"></span><div><span>正在把 Safari 挪过来…</span></div></div>
+        <div class="banner"><span class="spinner"></span><div><span>正在移动 Safari 的窗口…</span></div></div>
         <div class="list busy">
           <div class="sect">
-            <b>这块屏</b>
+            <b>此屏幕</b>
             <div class="item"><img src="assets/apps/ghostty.png" alt=""><div class="text"><b>~ — htop</b><span>Ghostty</span></div><span class="act">切换</span><span class="button"><i class="sym" data-s="arrow.uturn.backward"></i>还原</span></div>
           </div>
           <div class="sect">
             <b>其他位置</b>
-            <div class="item"><img src="assets/apps/safari.png" alt=""><div class="text"><b>Swift 文档 — Concurrency</b><span>Safari · 在内建屏</span></div><span class="act">放到这块屏</span></div>
-            <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">放到这块屏</span></div>
+            <div class="item"><img src="assets/apps/safari.png" alt=""><div class="text"><b>Swift 文档 — Concurrency</b><span>Safari · 位于内建屏幕</span></div><span class="act">移到此屏幕</span></div>
+            <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">移到此屏幕</span></div>
           </div>
         </div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>进行中</b>列表上方一行写在做什么，列表变淡、暂时不能点，免得连点出两件事。放过来、打开做完没问题就收起；还原不收，看着这一行回到「其他位置」。</figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field"><i class="sym" data-s="magnifyingglass"></i>搜索 App</span>
         <span class="segmented"><span aria-selected="true">运行中</span><span>全部</span></span>
         <div class="banner"><i class="sym" data-s="exclamationmark.triangle.fill"></i><div><b>Safari 窗口已关闭</b><span>请另选一个窗口</span></div></div>
         <div class="list">
           <div class="sect">
-            <b>这块屏</b>
+            <b>此屏幕</b>
             <div class="item"><img src="assets/apps/ghostty.png" alt=""><div class="text"><b>~ — htop</b><span>Ghostty</span></div><span class="act">切换</span><span class="button"><i class="sym" data-s="arrow.uturn.backward"></i>还原</span></div>
           </div>
           <div class="sect">
             <b>其他位置</b>
-            <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">放到这块屏</span></div>
+            <div class="item"><img src="assets/apps/notes.png" alt=""><div class="text"><b>周末计划</b><span>备忘录 · 已最小化</span></div><span class="act">移到此屏幕</span></div>
           </div>
         </div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>出错</b>写明哪个 App、出了什么事、接下来怎么办，和手机上同一套提示。浮层不收，下一个动作开始时提示清掉。</figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field typing"><i class="sym" data-s="magnifyingglass"></i>xyz<i class="sym clear" data-s="xmark.circle.fill"></i></span>
         <span class="segmented off"><span aria-selected="true">运行中</span><span>全部</span></span>
         <div class="empty"><i class="sym" data-s="magnifyingglass"></i><b>无结果</b><span>没有与「xyz」相符的 App 或窗口</span></div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>搜索无结果</b></figcaption>
     </figure>
 
     <figure class="frame">
       <div class="lib-panel">
+        <div class="lib-head"><div class="text"><b>my-ipad</b><span>桌面模式</span></div><span class="button"><i class="sym" data-s="hand.tap"></i>切换到触摸模式</span></div>
         <span class="field"><i class="sym" data-s="magnifyingglass"></i>搜索 App</span>
         <span class="segmented"><span aria-selected="true">运行中</span><span>全部</span></span>
         <div class="empty"><span class="spinner"></span><span>正在读取</span></div>
+        <div class="lib-foot"><i class="sym" data-s="textformat.size"></i>桌面模式不调整字号，可在 App 中按 ⌘+ / ⌘− 缩放</div>
       </div>
       <figcaption><b>读取中</b>这次远程第一次打开时。搜索框和分段照常能用。</figcaption>
     </figure>
@@ -540,7 +583,7 @@
 <!-- ===================================================== rustdesk-snug 屏上 ===================================================== -->
 <section class="board-section" id="touch">
   <h2>rustdesk-snug 屏上</h2>
-  <p>手机竖屏沿用现在的样子，只是数值改从令牌取。横屏和平板宽了，改成左右两栏：左边 App，右边选中 App 的窗口。</p>
+  <p>手机竖屏一栏；横屏和平板宽了，改成左右两栏：左边 App，右边选中 App 的窗口。按钮一律带文字：顶栏右边只留「屏幕设置」，退出此屏幕、取消主屏收进屏幕设置最底下；App 卡片上是「新窗口」「退出」两个胶囊键。</p>
 
   <div class="frames">
 
@@ -550,9 +593,8 @@
         <div class="touch phone-portrait">
           <div class="t-pad">
             <div class="t-topbar">
-              <span class="back"><i class="sym" data-s="chevron.left"></i>Ghostty</span>
-              <i class="sym" data-s="rectangle.portrait.and.arrow.right"></i>
-              <i class="sym" data-s="iphone"></i>
+              <span class="t-capsule back"><i class="sym" data-s="chevron.left"></i>Ghostty</span>
+              <span class="t-capsule"><i class="sym" data-s="iphone"></i>屏幕设置</span>
             </div>
             <h1 class="t-title">App</h1>
             <div class="t-search"><i class="sym" data-s="magnifyingglass"></i>搜索 App</div>
@@ -562,13 +604,12 @@
               <div class="t-app">
                 <img src="assets/apps/ghostty.png" alt="">
                 <div class="text"><b>Ghostty</b><small>2 个窗口</small></div>
-                <span class="t-circle"><i class="sym" data-s="macwindow.badge.plus"></i></span>
-                <span class="t-circle"><i class="sym" data-s="xmark.square"></i></span>
+                <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
               </div>
               <div class="t-win">
                 <i class="sym on-screen" data-s="iphone"></i>
                 <span class="name">~/projects/rustdesk-snug — zsh</span>
-                <span class="t-pill">在手机屏上</span>
+                <span class="t-pill">正在显示</span>
                 <i class="sym t-x" data-s="xmark.circle.fill"></i>
               </div>
               <div class="t-zoom">
@@ -586,15 +627,78 @@
               <div class="t-app">
                 <img src="assets/apps/safari.png" alt="">
                 <div class="text"><b>Safari</b><small>1 个窗口</small></div>
-                <span class="t-circle"><i class="sym" data-s="macwindow.badge.plus"></i></span>
-                <span class="t-circle"><i class="sym" data-s="xmark.square"></i></span>
+                <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
               </div>
             </div>
           </div>
           <div class="t-home"><i></i></div>
         </div>
       </div>
-      <figcaption><b>手机竖屏 · 540 × 950</b>和现在一样，只是字号、颜色、间距改从令牌取。</figcaption>
+      <figcaption><b>手机竖屏 · 540 × 950</b>顶栏左边返回当前 App，右边「屏幕设置」，两个胶囊同一种样子、各占一头。App 卡片右边是「新窗口」「退出」胶囊键，和再点一下确认时的「取消 / 退出」同一种键，确认时原地替换、不跳。屏上显示着的窗口标「正在显示」。</figcaption>
+    </figure>
+
+    <!-- 手机竖屏 · 不支持调整字号的 App -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-pad">
+            <div class="t-topbar">
+              <span class="t-capsule back"><i class="sym" data-s="chevron.left"></i>Safari</span>
+              <span class="t-capsule"><i class="sym" data-s="iphone"></i>屏幕设置</span>
+            </div>
+            <h1 class="t-title">App</h1>
+            <div class="t-search"><i class="sym" data-s="magnifyingglass"></i>搜索 App</div>
+            <div class="t-seg"><span aria-selected="true">运行中</span><span>全部</span></div>
+            <div class="t-cap">当前 App</div>
+            <div class="t-card">
+              <div class="t-app">
+                <img src="assets/apps/safari.png" alt="">
+                <div class="text"><b>Safari</b><small>1 个窗口</small></div>
+                <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
+              </div>
+              <div class="t-win">
+                <i class="sym on-screen" data-s="iphone"></i>
+                <span class="name">Swift 文档 — Concurrency</span>
+                <span class="t-pill">正在显示</span>
+                <i class="sym t-x" data-s="xmark.circle.fill"></i>
+              </div>
+              <div class="t-zoom">
+                <div class="note"><span>字号调整仅支持终端与代码编辑器</span><span>可在 App 中按 ⌘+ / ⌘− 缩放 <span class="link">为什么？</span></span></div>
+                <span class="restore"><i class="sym" data-s="arrow.uturn.backward"></i>还原</span>
+              </div>
+            </div>
+            <div class="t-cap">其他 App</div>
+            <div class="t-card">
+              <div class="t-app">
+                <img src="assets/apps/ghostty.png" alt="">
+                <div class="text"><b>Ghostty</b><small>2 个窗口</small></div>
+                <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>手机竖屏 · 不支持调整字号的 App</b>字号只为终端与代码编辑器调整（它们的 ⌘+ / ⌘− 只改字号，放回时能原样缩回）。其他 App 原来放 A− / A+ 的位置写明这一点，下一行写自己怎么调，末尾「为什么？」：两行整块可点，进「调整字号」页。</figcaption>
+    </figure>
+
+    <!-- 手机 · 调整字号 -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-nav"><span></span><b>调整字号</b><span class="t-nav-btn bold">完成</span></div>
+          <div class="t-pad t-scroll">
+            <div class="t-card t-reasons">
+              <div class="row"><i class="sym" data-s="terminal"></i><div class="text"><b>终端与代码编辑器</b><span>⌘+ / ⌘− 仅改变字号，还原时按相同级数缩回</span></div></div>
+              <div class="row"><i class="sym" data-s="safari"></i><div class="text"><b>浏览器</b><span>缩放按网站记住，会影响同一网站的其他窗口，且无法准确还原</span></div></div>
+              <div class="row"><i class="sym" data-s="keyboard"></i><div class="text"><b>其他 App</b><span>⌘+ / ⌘− 在各 App 中作用不一，Snug 不代为发送</span></div></div>
+            </div>
+            <div class="t-foot">浏览器与其他 App 可按 ⌘+ / ⌘− 自行缩放；默认级数在 Mac 的「设置 › 触控」中调整</div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>手机 · 调整字号</b>从调不了字号的那两行进来，右上角「完成」回到首页。一种 App 一行：图标、类别、原因；名单里的终端与代码编辑器排第一，写明为什么只调它们。最后一行写别的 App 怎么调、默认级数在哪改。平板上收在中间一栏。</figcaption>
     </figure>
 
     <!-- 手机横屏 -->
@@ -614,20 +718,18 @@
             </div>
             <div class="main">
               <div class="t-topbar">
-                <i class="sym" data-s="rectangle.portrait.and.arrow.right"></i>
-                <i class="sym" data-s="iphone"></i>
+                <span class="t-capsule"><i class="sym" data-s="iphone"></i>屏幕设置</span>
               </div>
               <div class="t-card">
                 <div class="t-app">
                   <img src="assets/apps/ghostty.png" alt="">
                   <div class="text"><b>Ghostty</b><small>2 个窗口</small></div>
-                  <span class="t-circle"><i class="sym" data-s="macwindow.badge.plus"></i></span>
-                  <span class="t-circle"><i class="sym" data-s="xmark.square"></i></span>
+                  <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
                 </div>
                 <div class="t-win">
                   <i class="sym on-screen" data-s="iphone"></i>
                   <span class="name">~/projects/rustdesk-snug — zsh</span>
-                  <span class="t-pill">在这块屏上</span>
+                  <span class="t-pill">正在显示</span>
                   <i class="sym t-x" data-s="xmark.circle.fill"></i>
                 </div>
                 <div class="t-zoom">
@@ -669,15 +771,13 @@
             </div>
             <div class="main">
               <div class="t-topbar" style="padding-right: var(--touch-layout-tablet-top-right-clear)">
-                <i class="sym" data-s="rectangle.portrait.and.arrow.right"></i>
-                <i class="sym" data-s="ipad"></i>
+                <span class="t-capsule"><i class="sym" data-s="ipad.landscape"></i>屏幕设置</span>
               </div>
               <div class="t-card">
                 <div class="t-app">
                   <img src="assets/apps/notes.png" alt="">
                   <div class="text"><b>备忘录</b><small>1 个窗口</small></div>
-                  <span class="t-circle"><i class="sym" data-s="macwindow.badge.plus"></i></span>
-                  <span class="t-circle"><i class="sym" data-s="xmark.square"></i></span>
+                  <span class="t-actions"><span class="t-pill-btn">新窗口</span><span class="t-pill-btn">退出</span></span>
                 </div>
                 <div class="t-win">
                   <i class="sym" data-s="macwindow"></i>
@@ -686,13 +786,163 @@
                   <i class="sym t-x" data-s="xmark.circle.fill"></i>
                 </div>
               </div>
-              <div class="t-cap">点窗口放到这块屏上，铺满并放大字号</div>
+              <div class="t-cap">轻点窗口，即可在此屏幕上铺满显示</div>
             </div>
           </div>
           <div class="t-home"><i></i></div>
         </div>
       </div>
-      <figcaption><b>平板横屏 · 950 × 660</b>和手机横屏同一套两栏。右上角斜纹是 UU 圆形菜单按钮的位置（约 45 点），rustdesk-snug 的按钮往左让开 50 点。平板竖屏 660 × 950 和手机竖屏同一套排法。</figcaption>
+      <figcaption><b>平板横屏 · 950 × 660</b>和手机横屏同一套两栏。右上角斜纹是 UU 圆形菜单按钮的位置（约 45 点），「屏幕设置」往左让开 50 点。平板竖屏 660 × 950 和手机竖屏同一套排法。</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ===================================================== 屏幕设置 ===================================================== -->
+<section class="board-section" id="screen-settings">
+  <h2>屏幕设置</h2>
+  <p>首页顶栏的「屏幕设置」进来，管这一块屏：最上面是模式，再下面是型号、分辨率，最底下是退出此屏幕（设为主屏时上面多一个取消主屏）。和 Mac 上设置里这块屏的详情是同一份配置。模式下面的「两种模式有什么不同？」点进去讲清差别和适用场景。</p>
+
+  <div class="frames">
+
+    <!-- 手机 · 屏幕设置 -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-nav"><span></span><b>屏幕设置</b><span class="t-nav-btn bold">完成</span></div>
+          <div class="t-pad t-scroll">
+            <div class="t-cap first">模式</div>
+            <div class="t-card">
+              <div class="t-model"><i class="sym lead" data-s="hand.tap"></i><div class="text"><b>触摸</b><small>单窗口铺满 · 触控手势 · 字号调节</small></div><i class="sym" data-s="checkmark"></i></div>
+              <div class="t-model"><i class="sym lead" data-s="macwindow.on.rectangle"></i><div class="text"><b>桌面</b><small>多窗口排布 · 如同外接显示器</small></div></div>
+            </div>
+            <div class="t-foot"><span class="link">两种模式有什么不同？</span></div>
+            <div class="t-cap">显示</div>
+            <div class="t-card">
+              <div class="t-row"><span class="label">型号</span><span class="value">iPhone 17 Pro Max</span><i class="sym chev" data-s="chevron.right"></i></div>
+              <div class="t-row"><span class="label">分辨率</span><span class="value">默认</span><i class="sym chev" data-s="chevron.right"></i></div>
+            </div>
+            <div class="t-card t-gap"><div class="t-row"><span class="label danger">退出此屏幕</span></div></div>
+            <div class="t-foot">窗口将还原，下次远程连接时恢复此屏幕</div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>手机 · 屏幕设置</b>按 iOS 设置的分组排：小标题、卡片、行。模式放最上面，一眼看到现在是哪种，点另一种回到首页，整屏写明「正在切换」，窗口还原后换过去。每种下面一行是最短的概括，拿不准选哪种时点下面的「两种模式有什么不同？」看详细对比。型号、分辨率两行，右边写现在的值，点进去调。退出此屏幕单独一组、红字，下面一行写明后果，不和别的按钮挨着。</figcaption>
+    </figure>
+
+    <!-- 手机 · 屏幕设置（主屏、确认退出） -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-nav"><span></span><b>屏幕设置</b><span class="t-nav-btn bold">完成</span></div>
+          <div class="t-pad t-scroll">
+            <div class="t-cap first">模式</div>
+            <div class="t-card">
+              <div class="t-model"><i class="sym lead" data-s="hand.tap"></i><div class="text"><b>触摸</b><small>单窗口铺满 · 触控手势 · 字号调节</small></div><i class="sym" data-s="checkmark"></i></div>
+              <div class="t-model"><i class="sym lead" data-s="macwindow.on.rectangle"></i><div class="text"><b>桌面</b><small>多窗口排布 · 如同外接显示器</small></div></div>
+            </div>
+            <div class="t-foot"><span class="link">两种模式有什么不同？</span></div>
+            <div class="t-cap">显示</div>
+            <div class="t-card">
+              <div class="t-row"><span class="label">型号</span><span class="value">iPhone 17 Pro Max</span><i class="sym chev" data-s="chevron.right"></i></div>
+              <div class="t-row"><span class="label">分辨率</span><span class="value">默认</span><i class="sym chev" data-s="chevron.right"></i></div>
+            </div>
+            <div class="t-card t-gap"><div class="t-row"><span class="label tint">取消主屏</span></div></div>
+            <div class="t-foot">主屏幕将改回 Mac，远程结束后移除此屏幕</div>
+            <div class="t-card t-gap"><div class="t-row confirm"><span class="label danger">退出此屏幕？</span><span class="t-pill-btn">取消</span><span class="t-pill-btn red">退出</span></div></div>
+            <div class="t-foot">窗口将还原，下次远程连接时恢复此屏幕</div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>设为主屏 · 确认退出</b>设为主屏的那块屏多一组「取消主屏」，同样写明后果。点「退出此屏幕」不马上退，那一行原地换成「退出此屏幕？」和「取消 / 退出」，再点一下才退；取消主屏同样。离开这一页就作废。</figcaption>
+    </figure>
+
+    <!-- 手机 · 两种模式 -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-nav"><span class="t-nav-btn back"><i class="sym" data-s="chevron.left"></i>屏幕设置</span><b>两种模式</b><span></span></div>
+          <div class="t-pad t-scroll">
+            <div class="t-card t-mode-info">
+              <div class="head"><i class="sym" data-s="hand.tap"></i><div class="text"><b>触摸</b><small>手机、平板默认</small></div></div>
+              <div class="kv"><span class="k">适合</span><span class="v">用手指或触控笔直接操作，一次专注一个 App</span></div>
+              <div class="kv"><span class="k">窗口</span><span class="v">单个窗口铺满整块屏幕</span></div>
+              <div class="kv"><span class="k">操作</span><span class="v">单指滑动滚动 · 长按选择 · 长按松开右键</span></div>
+              <div class="kv"><span class="k">字号</span><span class="v">终端与代码编辑器可单独调整，手机上默认放大</span></div>
+            </div>
+            <div class="t-card t-mode-info t-gap">
+              <div class="head"><i class="sym" data-s="macwindow.on.rectangle"></i><div class="text"><b>桌面</b><small>电脑默认</small></div></div>
+              <div class="kv"><span class="k">适合</span><span class="v">使用键盘、鼠标或触控板，同时查看多个窗口</span></div>
+              <div class="kv"><span class="k">窗口</span><span class="v">多个窗口自由排布，保持原有大小</span></div>
+              <div class="kv"><span class="k">操作</span><span class="v">点按与拖动按鼠标处理，不转换手势</span></div>
+              <div class="kv"><span class="k">字号</span><span class="v">不调整，可在 App 中按 ⌘+ / ⌘− 缩放</span></div>
+            </div>
+            <div class="t-foot">可随时切换，即时生效，无需重新连接；切换前，屏幕上的窗口先还原</div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>手机 · 两种模式</b>从屏幕设置模式下面的「两种模式有什么不同？」进来，左上角返回。两张卡同一种排法、同样四行：先写适合怎么用（手指、触控笔，还是键盘、鼠标），再分别写窗口、操作、字号上的差别，对着看一眼就分得清。最后一行写切换的代价。平板上和屏幕设置一样收在中间一栏。</figcaption>
+    </figure>
+
+    <!-- 手机 · 型号 -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch phone-portrait">
+          <div class="t-nav"><span class="t-nav-btn back"><i class="sym" data-s="chevron.left"></i>屏幕设置</span><b>型号</b><span></span></div>
+          <div class="t-pad t-scroll">
+            <div class="t-search"><i class="sym" data-s="magnifyingglass"></i>搜索型号</div>
+            <div class="t-cap">当前型号</div>
+            <div class="t-card t-current">
+              <i class="sym" data-s="iphone"></i>
+              <div class="text"><b>iPhone 17 Pro Max</b><small>1320 × 2868</small></div>
+            </div>
+            <div class="t-cap">自定义</div>
+            <div class="t-card t-custom">
+              <div class="t-fields"><span class="t-field">宽</span><span class="times">×</span><span class="t-field">高</span><span class="t-pill gray">使用</span></div>
+              <small>屏幕分辨率或比例，如 1080 × 2400、9 × 20</small>
+            </div>
+            <div class="t-cap">Apple</div>
+            <div class="t-card">
+              <div class="t-model"><div class="text"><b>iPhone 17 Pro Max</b><small>1320 × 2868</small></div><i class="sym" data-s="checkmark"></i></div>
+              <div class="t-model"><div class="text"><b>iPhone 17 Pro</b><small>1206 × 2622</small></div></div>
+              <div class="t-model"><div class="text"><b>iPhone 17</b><small>1206 × 2622</small></div></div>
+            </div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>手机 · 型号</b>从屏幕设置点「型号」进来，左上角返回屏幕设置。只管选型号：搜索、当前型号、自定义、按品牌列出的机型。选好回到首页，整屏写明「正在调整屏幕」。分辨率页同样从屏幕设置进，「取消」回到屏幕设置。</figcaption>
+    </figure>
+
+    <!-- 平板横屏 · 屏幕设置 -->
+    <figure class="frame">
+      <div class="screen-outer">
+        <div class="touch tablet-landscape">
+          <div class="clear-zone" title="右上角 50 点留给 UU 的圆形菜单按钮"></div>
+          <div class="uu-button">UU</div>
+          <div class="t-nav" style="padding-right: calc(var(--touch-space-margin) + var(--touch-layout-tablet-top-right-clear))"><span></span><b>屏幕设置</b><span class="t-nav-btn bold">完成</span></div>
+          <div class="t-pad t-scroll t-readable">
+            <div class="t-cap first">模式</div>
+            <div class="t-card">
+              <div class="t-model"><i class="sym lead" data-s="hand.tap"></i><div class="text"><b>触摸</b><small>单窗口铺满 · 触控手势 · 字号调节</small></div><i class="sym" data-s="checkmark"></i></div>
+              <div class="t-model"><i class="sym lead" data-s="macwindow.on.rectangle"></i><div class="text"><b>桌面</b><small>多窗口排布 · 如同外接显示器</small></div></div>
+            </div>
+            <div class="t-foot"><span class="link">两种模式有什么不同？</span></div>
+            <div class="t-cap">显示</div>
+            <div class="t-card">
+              <div class="t-row"><span class="label">型号</span><span class="value">iPad（第 10 代）</span><i class="sym chev" data-s="chevron.right"></i></div>
+              <div class="t-row"><span class="label">分辨率</span><span class="value">默认</span><i class="sym chev" data-s="chevron.right"></i></div>
+            </div>
+            <div class="t-card t-gap"><div class="t-row"><span class="label danger">退出此屏幕</span></div></div>
+            <div class="t-foot">窗口将还原，下次远程连接时恢复此屏幕</div>
+          </div>
+          <div class="t-home"><i></i></div>
+        </div>
+      </div>
+      <figcaption><b>平板横屏 · 屏幕设置</b>宽屏上内容收在中间一栏（最宽 600 点），行不会拉得太长。「完成」照样让开右上角的 UU 按钮。</figcaption>
     </figure>
 
   </div>
@@ -737,9 +987,16 @@
               <span class="value">默认</span>
               <span class="button">调整…</span>
             </div>
+            <div class="row plain">
+              <div class="text">模式<span class="detail">单窗口铺满 · 触控手势 · 字号调节<span class="help-anchor own-line"><button class="foot-link">有什么不同？</button></span></span></div>
+              <span class="segmented">
+                <span aria-selected="true"><i class="sym" data-s="hand.tap"></i>触摸</span>
+                <span><i class="sym" data-s="macwindow.on.rectangle"></i>桌面</span>
+              </span>
+            </div>
           </div>
-          <p class="group-note">改型号、分辨率当场生效，不用重连。方向添加后不能改。</p>
-          <div class="actions"><span class="button borderless danger">删除这块屏…</span><span class="spacer"></span><span class="button prominent">完成</span></div>
+          <p class="group-note">型号、分辨率与模式即时生效，无需重新连接；名字下次远程连接时生效，方向添加后不可更改</p>
+          <div class="actions"><span class="button borderless danger">删除此屏幕…</span><span class="spacer"></span><span class="button prominent">完成</span></div>
         </div>
       </div>
       <figcaption><b>Mac · 屏幕详情</b>方向下面多一行「分辨率」，标出现在的值（没调过写「默认」，调过写点数）。点「调整…」打开右边的调整窗口。手机、平板屏才有这一行；电脑屏本来就按它自己的分辨率，不加。</figcaption>
@@ -775,40 +1032,6 @@
       <figcaption><b>Mac · 调整分辨率（iPad 第 10 代，横）</b>点「调整…」打开一个大窗口，预览占满窗口，整块屏按选中的点数排版后等比缩进来：往右拉，字变小，一屏装下的行和列变多。底栏左边是点数和清晰度（比屏幕像素少时写「画面略软」和百分比，到「最清晰」正好一个像素对一个像素，再往右只多装内容），中间是滑块，最右约是默认的 2 倍；调过了右边多一个「恢复默认」。Esc 取消、回车应用。没在远程时「应用」只存下来，下次连上生效。</figcaption>
     </figure>
 
-    <!-- 手机 · 型号页多一节 -->
-    <figure class="frame">
-      <div class="screen-outer">
-        <div class="touch phone-portrait">
-          <div class="t-nav"><span></span><b>型号</b><span class="t-nav-btn bold">完成</span></div>
-          <div class="t-pad t-scroll">
-            <div class="t-search"><i class="sym" data-s="magnifyingglass"></i>搜索型号</div>
-            <div class="t-cap">当前 · 这块屏按它调整比例</div>
-            <div class="t-card t-current">
-              <i class="sym" data-s="iphone"></i>
-              <div class="text"><b>iPhone 17 Pro Max</b><small>1320 × 2868</small></div>
-            </div>
-            <div class="t-cap">分辨率</div>
-            <div class="t-card t-link">
-              <div class="text"><b>默认</b><small>540 × 950 点 · 画面略软</small></div>
-              <i class="sym" data-s="chevron.right"></i>
-            </div>
-            <div class="t-cap">自定义</div>
-            <div class="t-card t-custom">
-              <div class="t-fields"><span class="t-field">宽</span><span class="times">×</span><span class="t-field">高</span><span class="t-pill gray">使用</span></div>
-              <small>填分辨率或比例都行，如 1320 × 2868 或 9 × 19.5</small>
-            </div>
-            <div class="t-cap">Apple</div>
-            <div class="t-card">
-              <div class="t-model"><div class="text"><b>iPhone 17 Pro Max</b><small>1320 × 2868</small></div><i class="sym" data-s="checkmark"></i></div>
-              <div class="t-model"><div class="text"><b>iPhone 17 Pro</b><small>1206 × 2622</small></div></div>
-            </div>
-          </div>
-          <div class="t-home"><i></i></div>
-        </div>
-      </div>
-      <figcaption><b>手机 · 型号页</b>首页右上角的设备图标进来。「当前」下面多一节「分辨率」，写现在的值和清晰度，点进去调。</figcaption>
-    </figure>
-
     <!-- 手机 · 分辨率页 -->
     <figure class="frame">
       <div class="screen-outer">
@@ -835,7 +1058,7 @@
           <div class="t-home"><i></i></div>
         </div>
       </div>
-      <figcaption><b>手机 · 调整分辨率（iPhone 17 Pro Max，竖）</b>手机上本来就是整屏一页，和 Mac 上同一套：预览、点数、清晰度、滑块，预览尽量放大。拖的时候屏幕不动，手指下的滑块不会跟着缩放；点「应用」回到首页，整屏写「正在调整屏幕」直到换好；「取消」回到型号页。调宽后 App 资源库的面板在手机上跟着变小（660 点宽时约小 18%），底部小横条、手势手感不变。横屏左右两栏：左边预览，右边读数和滑块。</figcaption>
+      <figcaption><b>手机 · 调整分辨率（iPhone 17 Pro Max，竖）</b>手机上本来就是整屏一页，和 Mac 上同一套：预览、点数、清晰度、滑块，预览尽量放大。拖的时候屏幕不动，手指下的滑块不会跟着缩放；点「应用」回到首页，整屏写「正在调整屏幕」直到换好；「取消」回到屏幕设置。调宽后 App 资源库的面板在手机上跟着变小（660 点宽时约小 18%），底部小横条、手势手感不变。横屏左右两栏：左边预览，右边读数和滑块。</figcaption>
     </figure>
 
   </div>
@@ -915,7 +1138,7 @@ document.querySelectorAll('[data-res]').forEach((el) => {
       note.textContent = `画面略软 · 像素为屏幕的 ${pct}%`;
     } else {
       note.className = 'res-note ok';
-      note.innerHTML = '<i class="sym" data-s="checkmark.circle.fill"></i>' + (w === native ? '最清晰 · 像素与屏幕一致' : '最清晰 · 再往右只增加空间');
+      note.innerHTML = '<i class="sym" data-s="checkmark.circle.fill"></i>' + (w === native ? '最清晰 · 像素与屏幕一致' : '最清晰 · 继续右移仅增加显示空间');
     }
     if (reset) reset.style.visibility = w === min ? 'hidden' : 'visible';
   };

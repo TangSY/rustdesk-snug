@@ -93,7 +93,7 @@ struct DeskTests {
     func workDuringPull() async throws {
         let rig = try Rig()
         await rig.ready()
-        var works: [Desk.Work?] = []
+        var works: [DeskWork?] = []
         rig.desk.onChange = { state in
             if works.last != .some(state.work) { works.append(state.work) }
         }
@@ -110,7 +110,7 @@ struct DeskTests {
         rig.windows.blockMoves()
         rig.desk.putBack()
         await rig.desk.idle()
-        #expect(rig.desk.state.placed == Desk.Placed(window: ghostty, zoom: 0))
+        #expect(rig.desk.state.placed == DeskState.Placed(window: ghostty, zoom: 0))
         #expect(rig.desk.state.notice == .windowUnresponsive(app: "Ghostty"))
         #expect(rig.desk.state.listVisible)
         #expect(rig.record?.zoom == 0)
@@ -189,7 +189,7 @@ struct DeskTests {
         rig.desk.putBack()
         await rig.desk.idle()
         #expect(rig.journal.all.isEmpty)
-        #expect(rig.desk.state.placed == Desk.Placed(window: ghostty, zoom: 2))
+        #expect(rig.desk.state.placed == DeskState.Placed(window: ghostty, zoom: 2))
         #expect(rig.desk.state.notice == .windowUnresponsive(app: "Ghostty"))
         #expect(rig.record?.zoom == 2)
     }
@@ -203,7 +203,7 @@ struct DeskTests {
         rig.journal.clear()
         await rig.pull(finder)
         #expect(rig.journal.all.isEmpty)
-        #expect(rig.desk.state.placed == Desk.Placed(window: ghostty, zoom: 2))
+        #expect(rig.desk.state.placed == DeskState.Placed(window: ghostty, zoom: 2))
         #expect(rig.desk.state.notice == .windowGone(app: "Finder"))
     }
 
@@ -244,7 +244,7 @@ struct DeskTests {
         await rig.desk.idle()
         #expect(rig.desk.state.placed?.zoom == ZoomBook.range.upperBound)
         rig.journal.clear()
-        var works: [Desk.Work?] = []
+        var works: [DeskWork?] = []
         rig.desk.onChange = { works.append($0.work) }
         rig.desk.zoom(by: 1)
         await rig.desk.idle()
@@ -323,7 +323,7 @@ struct DeskTests {
         #expect(rig.journal.all.last == "zoom 7 +3 ✎")
         // 记在 zoom.json 里，重启也在
         let saved = JSONFile<ZoomBook>(url: rig.paths.zoomBook).loadOrQuarantine()
-        #expect(saved?.steps(for: ghostty.bundleID, default: 0) == 3)
+        #expect(saved?.steps(for: ghostty.bundleID, in: .phone, default: 0) == 3)
     }
 
     @Test("名单外的 App 点字大：什么都不做")
@@ -564,13 +564,60 @@ struct DeskTests {
         #expect(rig.desk.state.screen == .ready(101))
     }
 
-    @Test("设置里改默认级数：各 App 记住的级数清掉，以新的为准")
+    @Test("平板那一档：默认不放大；设了平板的默认级数按它放大，手机的默认级数不管它")
+    func tabletDefaultZoom() async throws {
+        let rig = try Rig()
+        rig.desk.setZoomGroup(.tablet)
+        await rig.ready()
+        await rig.pull(ghostty)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("zoom") })
+        rig.desk.setDefaultZoom(4, for: .phone)
+        rig.desk.setDefaultZoom(1, for: .tablet)
+        await rig.pull(finder)
+        rig.journal.clear()
+        await rig.pull(ghostty)
+        #expect(rig.journal.all.last == "zoom 7 +1 ✎")
+    }
+
+    @Test("两档各记各的：手机上调大的不连带平板，平板上调的记在平板名下、不改手机上记住的")
+    func zoomMemoryPerGroup() async throws {
+        let rig = try Rig()
+        await rig.ready()
+        await rig.pull(ghostty)
+        rig.desk.zoom(by: 1)
+        await rig.desk.idle()
+        await rig.pull(finder)
+        rig.desk.setZoomGroup(.tablet)
+        await rig.desk.idle()
+        rig.journal.clear()
+        await rig.pull(ghostty)
+        #expect(!rig.journal.all.contains { $0.hasPrefix("zoom") })
+        rig.desk.zoom(by: 1)
+        await rig.desk.idle()
+        await rig.pull(finder)
+        rig.journal.clear()
+        await rig.pull(ghostty)
+        #expect(rig.journal.all.last == "zoom 7 +1 ✎")
+        await rig.pull(finder)
+        rig.desk.setZoomGroup(.phone)
+        await rig.desk.idle()
+        rig.journal.clear()
+        await rig.pull(ghostty)
+        #expect(rig.journal.all.last == "zoom 7 +3 ✎")
+    }
+
+    @Test("设置里改一档的默认级数：这一档各 App 记住的级数清掉，以新的为准；另一档记住的不动")
     func defaultZoomResetsMemory() async throws {
         let rig = try Rig()
         await rig.ready()
         await rig.pull(ghostty)
         rig.desk.zoom(by: 1)
         await rig.desk.idle()
+        rig.desk.setDefaultZoom(1, for: .tablet)
+        await rig.pull(finder)
+        rig.journal.clear()
+        await rig.pull(ghostty)
+        #expect(rig.journal.all.last == "zoom 7 +3 ✎")
         rig.desk.setDefaultZoom(1)
         await rig.pull(finder)
         rig.journal.clear()
@@ -784,7 +831,7 @@ struct DeskTests {
         await rig.pull(finder)
         rig.desk.showList()
         await rig.desk.idle()
-        var works: [Desk.Work?] = []
+        var works: [DeskWork?] = []
         rig.desk.onChange = { state in
             if works.last != .some(state.work) { works.append(state.work) }
         }

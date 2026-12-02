@@ -1,6 +1,6 @@
 // 一块屏此刻该在，以及它该是什么样：ScreenPlan 按配置和会话算出来交给 DeskSet，
-// ScreenSet 按身份和比例建撤、在线换比例，Desk 按行为参数放窗口。
-// 谁也不认手机、平板、电脑：类别到行为的映射只在 ScreenPlan 里（见 docs/development.md「代码结构」）
+// ScreenSet 按身份和比例建撤、在线换比例，DeskSet 按模式建 TouchDesk 或 DesktopDesk。
+// 谁也不认手机、平板、电脑：类别到模式、字号档的映射在 ScreenPlan（字号档见 DeviceKind.zoomGroup，见 docs/development.md「代码结构」）
 import CoreGraphics
 import Foundation
 
@@ -39,25 +39,14 @@ public struct ScreenSpec: Equatable, Sendable {
     }
 }
 
-/// 一块屏上的行为，ScreenPlan 按型号的类别给；下游只认它，不认类别
-public struct ScreenBehavior: Equatable, Sendable {
-    /// 触屏用的屏（手机、平板）：屏上有 App 资源库和小横条，翻译手势（设置里开着时），放上来的窗口铺满整块屏、
-    /// 按窗口换档、放大字号。电脑屏的 App 资源库是左边缘的小竖条加浮层，窗口只挪过来，大小、字号不动
-    public var touch: Bool
-
-    public init(touch: Bool) {
-        self.touch = touch
-    }
-
-    public static let touchScreen = ScreenBehavior(touch: true)
-    public static let computer = ScreenBehavior(touch: false)
-}
-
 public struct ScreenWish: Equatable, Sendable {
     public let id: ScreenID
     public var spec: ScreenSpec
     public var fit: ScreenFit
+    /// 屏幕模式，ScreenPlan 按开关给（没拨过按类别）；下游只认它，不认类别
     public var behavior: ScreenBehavior
+    /// 触摸模式下字号按哪一档记，ScreenPlan 按类别给
+    public var zoomGroup: ZoomGroup
     /// 建好后设为主屏、撤之前设回原来的主屏（最多一块，见 docs/how-it-works.md「设为主屏」）
     public var main: Bool
     /// 提前准备的屏（设置里「提前准备虚拟屏」）：没人远程也在，给不随时认屏的远控（在它认屏之前就在）
@@ -65,11 +54,13 @@ public struct ScreenWish: Equatable, Sendable {
     /// 在手机上退出时只还原窗口、屏留着（见 DeskSet.dismissScreen）
     public var staysOnDismiss: Bool
 
-    public init(id: ScreenID, spec: ScreenSpec, fit: ScreenFit, behavior: ScreenBehavior, main: Bool = false, prepared: Bool = false) {
+    public init(id: ScreenID, spec: ScreenSpec, fit: ScreenFit, behavior: ScreenBehavior, zoomGroup: ZoomGroup = .phone,
+                main: Bool = false, prepared: Bool = false) {
         self.id = id
         self.spec = spec
         self.fit = fit
         self.behavior = behavior
+        self.zoomGroup = zoomGroup
         self.main = main
         self.prepared = prepared
         staysOnDismiss = false

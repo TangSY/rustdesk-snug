@@ -1,9 +1,9 @@
-// rustdesk-snug 自己的屏上用的面板：不激活 rustdesk-snug、第一下点击就生效。手机、平板屏（ScreenWindows）和电脑屏（ComputerLibrary）共用
+// rustdesk-snug 自己的屏上用的面板：不激活 RustDeskSnug、第一下点击就生效。触摸模式（ScreenWindows）和桌面模式（DesktopLibrary）共用
 import AppKit
 import SwiftUI
 
-/// 不抢焦点、所有桌面和全屏空间里都在的面板，盖住菜单栏。手机、平板屏的资源库、小横条、截图浮层，电脑屏的小竖条和资源库浮层都用它。
-/// 截图的浮层、电脑屏的两样是圆角的，面板透明（opaque 传 false）；电脑屏的不盖菜单栏，层级另设
+/// 不抢焦点、所有桌面和全屏空间里都在的面板，盖住菜单栏。触摸模式的资源库、小横条、截图浮层，桌面模式的小竖条和资源库浮层都用它。
+/// 截图的浮层、桌面模式的两样是圆角的，面板透明（opaque 传 false）；桌面模式的不盖菜单栏，层级另设
 final class ScreenPanel: NSPanel {
     init(content: NSView, opaque: Bool = true) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

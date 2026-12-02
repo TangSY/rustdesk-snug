@@ -10,12 +10,12 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var mainScreen: ScreenID?
     /// 下一块新加的屏至少用哪一段序列号（只增不减：删掉的屏的号也不回收，免得系统把旧屏的记忆套到新屏上）
     public var nextSerialBlock = 0
-    /// 手机、平板屏上把远控发来的单指操作翻译成 iPhone 的手势
+    /// 触摸模式的屏上把远控发来的单指操作翻译成 iPhone 的手势
     public var gestures = true
-    /// 手机、平板屏底部小横条左边放相机键：截当前窗口到剪贴板。要另授「录屏与系统录音」权限，默认关
+    /// 触摸模式的屏底部小横条左边放相机键：截当前窗口到剪贴板。要另授「录屏与系统录音」权限，默认关
     public var screenshot = false
-    /// 窗口放上手机、平板屏时，字号默认放大几级（每个 App 改过之后按它自己记住的级数）
-    public var zoomSteps = 2
+    /// 窗口铺满触摸模式的屏时，字号默认放大几级，手机、平板各一档（每个 App 改过之后按它自己在这一档记住的级数）
+    public var zoomSteps = ZoomSteps()
     /// 是否已看过首次启动的欢迎页
     public var welcomed = false
     /// 从哪检查和下载更新。UU远程 的用户基本在国内，默认腾讯云
@@ -23,7 +23,6 @@ public struct AppConfig: Codable, Equatable, Sendable {
     /// 上次运行的版本：和这次不一样说明刚换了版本，启动时弹「关于 rustdesk-snug」
     public var lastVersion: Version?
 
-    public static let zoomStepsRange = 0...4
     /// 新加的屏的序列号从这里起，每块一段（主号加两个备用）。和 2.5 以前手机屏的 200_000_108 起的那组、实验用的 999_000_xxx 都不重
     static let serialBase: UInt32 = 200_100_000
     /// 段号的下限按分钟数（从这一刻起）往后走：降级到 2.5 跑过一次，2.5 写盘时丢掉它不认的屏幕列表和计数器，
@@ -85,7 +84,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case screens, keepScreensReady, mainScreen, nextSerialBlock, phoneScreen, gestures, screenshot, zoomSteps, phone, welcomed, updateSource, lastVersion
+        case screens, keepScreensReady, mainScreen, nextSerialBlock, phoneScreen, gestures, screenshot, zoomSteps, tabletZoomSteps, phone, welcomed
+        case updateSource, lastVersion
     }
 
     // 每一项都有默认值：以后加字段、或者手改漏了某项，都不会让整份配置被判为损坏
@@ -120,7 +120,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
         nextSerialBlock = ((try? c.decodeIfPresent(Int.self, forKey: .nextSerialBlock)) ?? 0).clamped(to: 0...Self.maxSerialBlock)
         gestures = try c.decodeIfPresent(Bool.self, forKey: .gestures) ?? d.gestures
         screenshot = try c.decodeIfPresent(Bool.self, forKey: .screenshot) ?? d.screenshot
-        zoomSteps = try c.decodeIfPresent(Int.self, forKey: .zoomSteps).map { $0.clamped(to: Self.zoomStepsRange) } ?? d.zoomSteps
+        // zoomSteps 是手机那一档：2.11 及以前只有它一个、不分档，升级上来算手机的，平板从默认的不放大起
+        zoomSteps[.phone] = try c.decodeIfPresent(Int.self, forKey: .zoomSteps) ?? d.zoomSteps[.phone]
+        zoomSteps[.tablet] = try c.decodeIfPresent(Int.self, forKey: .tabletZoomSteps) ?? d.zoomSteps[.tablet]
         welcomed = try c.decodeIfPresent(Bool.self, forKey: .welcomed) ?? d.welcomed
         // 不认识的更新源（更新的版本加的、降级回来）用默认值
         updateSource = (try? c.decodeIfPresent(UpdateSource.self, forKey: .updateSource)) ?? d.updateSource
@@ -150,7 +152,9 @@ extension AppConfig {
         try c.encode(legacy?.device ?? .standard, forKey: .phone)
         try c.encode(gestures, forKey: .gestures)
         try c.encode(screenshot, forKey: .screenshot)
-        try c.encode(zoomSteps, forKey: .zoomSteps)
+        // 降级回 2.11 及以前只读 zoomSteps：手机的照旧，平板也按它放大
+        try c.encode(zoomSteps[.phone], forKey: .zoomSteps)
+        try c.encode(zoomSteps[.tablet], forKey: .tabletZoomSteps)
         try c.encode(welcomed, forKey: .welcomed)
         try c.encode(updateSource, forKey: .updateSource)
         try c.encodeIfPresent(lastVersion, forKey: .lastVersion)

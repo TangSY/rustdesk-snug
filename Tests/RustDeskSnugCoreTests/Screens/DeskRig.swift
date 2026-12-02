@@ -76,10 +76,10 @@ let phoneSpec = ScreenPlan.spec(of: ScreenConfig.legacyPhone(.standard, enabled:
 final class OneScreen {
     struct State: Equatable {
         var screen = ScreenSet.State.off
-        var placed: Desk.Placed?
+        var placed: DeskState.Placed?
         var listVisible = true
-        var work: Desk.Work?
-        var notice: Desk.Notice?
+        var work: DeskWork?
+        var notice: DeskNotice?
         var quitting: Set<Int32> = []
         var closing: Set<WindowKey> = []
         var dismissed = false
@@ -90,6 +90,7 @@ final class OneScreen {
     let desks: DeskSet
     let id = ScreenID.phone
     private(set) var fit = ScreenFit.standard
+    private(set) var zoomGroup = ZoomGroup.phone
     private var wanted = false
     private var last = State()
 
@@ -116,12 +117,13 @@ final class OneScreen {
 
     var state: State {
         let s = desks.state
-        let d = s.desks[id] ?? Desk.State()
-        return State(screen: d.screen, placed: d.placed, listVisible: d.listVisible, work: d.work, notice: d.notice,
-                     quitting: s.quitting, closing: s.closing, dismissed: s.dismissed.contains(id), closeButton: d.closeButton)
+        let d = s.desks[id] ?? DeskState()
+        let touch = d.touch ?? DeskState.Touch()
+        return State(screen: d.screen, placed: touch.placed, listVisible: touch.listVisible, work: d.work, notice: d.notice,
+                     quitting: s.quitting, closing: s.closing, dismissed: s.dismissed.contains(id), closeButton: touch.closeButton)
     }
 
-    var wish: ScreenWish { ScreenWish(id: id, spec: phoneSpec, fit: fit, behavior: .touchScreen) }
+    var wish: ScreenWish { ScreenWish(id: id, spec: phoneSpec, fit: fit, behavior: .touch, zoomGroup: zoomGroup) }
 
     func setWanted(_ on: Bool) {
         wanted = on
@@ -130,6 +132,12 @@ final class OneScreen {
 
     func setFit(_ fit: ScreenFit) {
         self.fit = fit
+        if wanted { desks.setWishes([wish]) }
+    }
+
+    /// 换了型号、字号改按另一档记（手机换成平板）
+    func setZoomGroup(_ group: ZoomGroup) {
+        zoomGroup = group
         if wanted { desks.setWishes([wish]) }
     }
 
@@ -146,7 +154,7 @@ final class OneScreen {
     func putBack() { desks.putBack(on: id) }
     func zoom(by delta: Int) { desks.zoom(by: delta, on: id) }
     func dismissScreen() { desks.dismissScreen(id) }
-    func setDefaultZoom(_ steps: Int) { desks.setDefaultZoom(steps) }
+    func setDefaultZoom(_ steps: Int, for group: ZoomGroup = .phone) { desks.setDefaultZoom(steps, for: group) }
     func displaysChanged() { desks.displaysChanged() }
     func verifyPlacement() { desks.verifyPlacement() }
     func setRemote(_ on: Bool) { desks.setRemote(on) }

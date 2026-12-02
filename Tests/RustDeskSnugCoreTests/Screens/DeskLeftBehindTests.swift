@@ -174,7 +174,7 @@ struct DeskLeftBehindTests {
         await rig.ready()
         await rig.pull(clash)
         rig.windows.withdraw(clash.key)
-        rig.windows.vanish(clash.key, at: rig.timeline.now + Desk.unshownConfirm / 2)
+        rig.windows.vanish(clash.key, at: rig.timeline.now + DeskCore.unshownConfirm / 2)
         rig.desk.verifyPlacement()
         await rig.desk.idle()
         #expect(rig.desk.state.placed == nil)
@@ -323,7 +323,7 @@ struct DeskLeftBehindTests {
         #expect(alone.desk.state.notice == nil)
         #expect(alone.leftBehind.first?.record.zoom == 2)
         alone.journal.clear()
-        alone.timeline.advance(Desk.replaceWait + 1)   // 过了跟随换窗口的时间，单看缩回
+        alone.timeline.advance(TouchDesk.replaceWait + 1)   // 过了跟随换窗口的时间，单看缩回
         alone.windows.add(zedOther.key, frame: clashHome, info: zedOther)
         await alone.checkReturns()
         #expect(alone.journal.all == ["zoom 33 -2 ∅"])
@@ -435,7 +435,7 @@ struct DeskLeftBehindTests {
         await rig.ready()
         await rig.pull(chat)
         await rig.vanishPlaced(chat)
-        rig.timeline.advance(Desk.replaceWait + 1)
+        rig.timeline.advance(TouchDesk.replaceWait + 1)
         let next = WindowInfo(key: WindowKey(pid: 23, id: 51), app: chat.app, bundleID: chat.bundleID, title: "ChatGPT")
         rig.windows.add(next.key, frame: CGRect(x: 486, y: 33, width: 540, height: 886), info: next)
         await rig.checkReturns()

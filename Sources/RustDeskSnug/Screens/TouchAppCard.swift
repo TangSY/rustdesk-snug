@@ -1,34 +1,27 @@
-// 「运行中」页的一张 App 卡片：头上是 App（点它同点 Dock 图标；右边新建窗口、退出），下面是它的各个窗口
-// （点一下放上这块屏，右边关掉）。放在这块屏上的那个窗口排第一、写明在这块屏上，紧跟一行字号和还原。
-// 退出、关窗口都要再点一下确认，同一时刻只有一处在等确认（见 TouchHomeView.Confirm）
+// 「运行中」页的一张 App 卡片：头上是 App（点它同点 Dock 图标；右边「新窗口」「退出」），下面是它的各个窗口
+// （点一下放上这块屏，右边关掉）。放在这块屏上的那个窗口排第一、标「正在显示」，紧跟一行字号和还原；
+// 调不了字号的 App 那里写明原因和自己怎么调，点进「调整字号」页（TouchZoomPage）。
+// 退出、关窗口都要再点一下确认，「取消 / 退出」原地换掉原来的键、不跳；同一时刻只有一处在等确认（见 TouchHomeView.Confirm）
 import AppKit
 import RustDeskSnugCore
 import SwiftUI
-
-/// 放在这块屏上的那个窗口怎么标：图标跟着屏的类别和方向，字样竖屏手机沿用「在手机屏上」（和 2.5 一样）
-struct OnScreen {
-    let text: String
-    let symbol: String
-
-    init(_ screen: ScreenConfig?) {
-        text = screen.map { $0.device.kind == .phone && $0.orientation == .portrait } == true ? "在手机屏上" : "在这块屏上"
-        symbol = screen?.symbol ?? "iphone"
-    }
-}
 
 struct AppCard: View {
     /// 窗口按要显示的顺序（放在这块屏上的排第一，见 AppCatalog.app(of:)）
     let app: RunningApp
     let panel: PanelState
-    let onScreen: OnScreen
+    /// 放在这块屏上的那个窗口的图标：跟着屏的类别和方向
+    let screenSymbol: String
     @Binding var confirming: TouchHomeView.Confirm?
     let icon: NSImage
     let intents: any TouchIntents
+    /// 调不了字号的 App：点那两行说明，进「调整字号」页
+    let explainZoom: () -> Void
 
     private var quitting: Bool { panel.quitting.contains(app.pid) }
     private var askingQuit: Bool { confirming == .quit(app.pid) }
     /// 这个 App 放在这块屏上的窗口
-    private var placed: Desk.Placed? { panel.placed.flatMap { $0.window.key.pid == app.pid ? $0 : nil } }
+    private var placed: DeskState.Placed? { panel.placed.flatMap { $0.window.key.pid == app.pid ? $0 : nil } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,10 +29,10 @@ struct AppCard: View {
             ForEach(app.windows) { window in
                 let isPlaced = window.key == placed?.window.key
                 Divider().padding(.leading, AppRowLabel.textInset)
-                WindowRow(window: window, isPlaced: isPlaced, onScreen: onScreen, closing: panel.closing.contains(window.key),
+                WindowRow(window: window, isPlaced: isPlaced, screenSymbol: screenSymbol, closing: panel.closing.contains(window.key),
                           confirming: $confirming, intents: intents)
                 if isPlaced, let placed {
-                    PlacedControls(placed: placed, work: panel.work, intents: intents)
+                    PlacedControls(placed: placed, work: panel.work, intents: intents, explainZoom: explainZoom)
                 }
             }
             .disabled(quitting)
@@ -74,9 +67,9 @@ struct AppCard: View {
             ConfirmButtons(title: "退出", confirming: $confirming) { intents.quit(app) }
         } else {
             HStack(spacing: TouchTokens.Space.s) {
-                RoundButton(symbol: "macwindow.badge.plus", label: "新建窗口") { intents.newWindow(app) }
+                PillButton(title: "新窗口") { intents.newWindow(app) }
                 if AppList.canQuit(app.app) {
-                    RoundButton(symbol: "xmark.app", label: "退出") { confirming = .quit(app.pid) }
+                    PillButton(title: "退出") { confirming = .quit(app.pid) }
                 }
             }
         }
@@ -87,7 +80,7 @@ struct AppCard: View {
 private struct WindowRow: View {
     let window: WindowInfo
     let isPlaced: Bool
-    let onScreen: OnScreen
+    let screenSymbol: String
     let closing: Bool
     @Binding var confirming: TouchHomeView.Confirm?
     let intents: any TouchIntents
@@ -98,7 +91,7 @@ private struct WindowRow: View {
         HStack(spacing: TouchTokens.Space.s) {
             Button { isPlaced ? intents.returnToPlaced() : intents.pull(window) } label: {
                 HStack(spacing: TouchTokens.Space.l) {
-                    Image(systemName: isPlaced ? onScreen.symbol : "macwindow")
+                    Image(systemName: isPlaced ? screenSymbol : "macwindow")
                         .font(TouchTokens.Font.headline.font.weight(.regular))
                         .foregroundStyle(isPlaced ? TouchTokens.Color.tint : .secondary)
                         .frame(width: TouchTokens.Size.listIcon)
@@ -108,7 +101,7 @@ private struct WindowRow: View {
                         .lineLimit(1)
                     Spacer(minLength: 0)
                     if !askingClose {
-                        if isPlaced { Tag(text: onScreen.text, color: TouchTokens.Color.tint) }
+                        if isPlaced { Tag(text: "正在显示", color: TouchTokens.Color.tint) }
                         if window.minimized { Tag(text: "已最小化", color: .secondary) }
                     }
                 }
@@ -145,7 +138,7 @@ private struct WindowRow: View {
     }
 }
 
-/// 窗口行右边的小标签：在这块屏上、已最小化
+/// 窗口行右边的小标签：正在显示、已最小化
 private struct Tag: View {
     let text: String
     let color: Color
@@ -160,11 +153,12 @@ private struct Tag: View {
     }
 }
 
-/// 放在这块屏上那个窗口的字号和还原，排在它下面一行、和标题对齐。这个 App 调不了字号时只有还原
+/// 放在这块屏上那个窗口的字号和还原，排在它下面一行、和标题对齐。这个 App 调不了字号时，字号的位置写明原因和自己怎么调
 private struct PlacedControls: View {
-    let placed: Desk.Placed
-    let work: Desk.Work?
+    let placed: DeskState.Placed
+    let work: DeskWork?
     let intents: any TouchIntents
+    let explainZoom: () -> Void
 
     var body: some View {
         HStack(spacing: TouchTokens.Space.m) {
@@ -178,6 +172,19 @@ private struct PlacedControls: View {
                     .contentTransition(.numericText())
                 RoundButton(symbol: "textformat.size.larger", label: "放大字号") { intents.zoom(by: 1) }
                     .disabled(placed.zoom >= ZoomBook.range.upperBound)
+            } else {
+                // 两行整块可点（点中的高度不小于 touchTarget），末尾的「为什么？」是提示
+                Button(action: explainZoom) {
+                    VStack(alignment: .leading, spacing: TouchTokens.Space.xxs) {
+                        Text("字号调整仅支持\(ZoomBook.appKinds)")
+                        Text("可在 App 中按 ⌘+ / ⌘− 缩放 ") + Text("为什么？").foregroundStyle(TouchTokens.Color.tint)
+                    }
+                    .font(TouchTokens.Font.label.font.weight(.regular))
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: TouchTokens.Size.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
             }
             Spacer(minLength: TouchTokens.Space.s)
             Button { intents.putBack() } label: {

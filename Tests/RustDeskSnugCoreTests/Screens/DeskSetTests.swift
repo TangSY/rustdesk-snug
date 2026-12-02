@@ -7,30 +7,34 @@ import Testing
 private let second = ScreenID("second")
 private let secondSpec = ScreenSpec(name: "rustdesk-snug 第二块", productID: ScreenSpec.portraitProductID,
                                     serials: [200_100_000, 200_100_001, 200_100_002], maxPixels: ScreenFit.portraitPixels)
-private let computer = ScreenBehavior.computer
+
+/// 第三块屏：和别的事一起加进来，用来在 ScreenSet 建屏的那一下插事
+private let third = ScreenID("third")
+private let thirdSpec = ScreenSpec(name: "RustDeskSnug 第三块", productID: ScreenSpec.portraitProductID,
+                                   serials: [200_200_000, 200_200_001, 200_200_002], maxPixels: ScreenFit.portraitPixels)
 
 @MainActor
 private extension Rig {
-    func secondWish(_ behavior: ScreenBehavior = .touchScreen) -> ScreenWish {
+    func secondWish(_ behavior: ScreenBehavior = .touch) -> ScreenWish {
         ScreenWish(id: second, spec: secondSpec, fit: .standard, behavior: behavior)
     }
 
     /// 两块屏都建好，流水账清空
-    func readyTwo(_ behavior: ScreenBehavior = .touchScreen) async {
+    func readyTwo(_ behavior: ScreenBehavior = .touch) async {
         set.setWishes([desk.wish, secondWish(behavior)])
         await set.idle()
         journal.clear()
     }
 
-    func placed(on id: ScreenID) -> WindowInfo? { set.state.desks[id]?.placed?.window }
+    func placed(on id: ScreenID) -> WindowInfo? { set.state.desks[id]?.touch?.placed?.window }
     func record(of id: ScreenID) -> PlacedRecord? { RestoreRecord<PlacedRecord>(url: paths.placedRecord(for: id)).pending() }
-    /// 电脑屏上挪过来的这个窗口的那份账
+    /// 桌面模式的屏上挪过来的这个窗口的那份账
     func brought(_ w: WindowInfo, on id: ScreenID) -> PlacedRecord? {
         RestoreRecord<PlacedRecord>(url: paths.broughtRecord(for: id, window: w.key)).pending()
     }
-    /// 电脑屏上挪过来、能还原的窗口
-    func broughtKeys(on id: ScreenID) -> Set<WindowKey>? { set.state.desks[id]?.brought }
-    /// 电脑屏的可放区域里居中（挪过来的样子）
+    /// 桌面模式的屏上挪过来、能还原的窗口
+    func broughtKeys(on id: ScreenID) -> Set<WindowKey>? { set.state.desks[id]?.desktop?.brought }
+    /// 桌面模式的屏的可放区域里居中（挪过来的样子）
     func centeredOnSecond(_ size: CGSize) throws -> CGRect {
         try #require(displays.windowArea(102, withHomeBar: false)).centered(size)
     }
@@ -77,7 +81,7 @@ struct DeskSetTests {
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
         #expect(rig.placed(on: .phone) == nil)
-        #expect(rig.set.state.desks[.phone]?.listVisible == true)
+        #expect(rig.set.state.desks[.phone]?.touch?.listVisible == true)
         #expect(rig.placed(on: second) == ghostty)
         #expect(rig.windows.window(ghostty.key)?.frame == rig.secondArea)
         #expect(!rig.journal.all.contains("move 7 \(ghosttyHome.short)"))
@@ -103,7 +107,7 @@ struct DeskSetTests {
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
         #expect(rig.placed(on: .phone) == ghostty)
-        #expect(rig.set.state.desks[.phone]?.listVisible == false)
+        #expect(rig.set.state.desks[.phone]?.touch?.listVisible == false)
         #expect(rig.windows.window(ghostty.key)?.frame == phoneArea)
         #expect(rig.record(of: .phone) == before)
         #expect(rig.set.state.desks[second]?.notice == .windowUnresponsive(app: finder.app))
@@ -129,10 +133,10 @@ struct DeskSetTests {
         #expect(rig.windows.window(ghostty.key)?.frame == ghosttyHome)
     }
 
-    @Test("挪到电脑屏：先在手机屏上放回原位、缩回字号，再挪到电脑屏居中，不铺满")
+    @Test("挪到桌面模式的屏：先在手机屏上放回原位、缩回字号，再挪到桌面模式的屏居中，不铺满")
     func transferToComputer() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         await rig.pull(ghostty)
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
@@ -142,6 +146,36 @@ struct DeskSetTests {
         #expect(rig.windows.window(ghostty.key)?.frame == area.centered(ghosttyHome.size))
         #expect(rig.record(of: .phone) == nil)
         #expect(rig.record(of: second) == nil)
+    }
+
+    @Test("一块屏在换模式时拨了另一块，那块轮到之前又拨回来：不换，「正在切换」收掉，不一直卡着")
+    func switchAnotherMidway() async throws {
+        let rig = try Rig()
+        await rig.readyTwo()
+        var phoneWish = rig.desk.wish
+        phoneWish.behavior = .desktop
+        let thirdWish = ScreenWish(id: third, spec: thirdSpec, fit: .standard, behavior: .touch)
+        // 手机屏换完、放回窗口的那一下（这一轮已经按开头的要求决定了换谁），把第二块拨到桌面
+        var armed = true
+        rig.desk.onChange = { state in
+            guard armed, state.work == nil else { return }
+            armed = false
+            rig.set.setWishes([phoneWish, rig.secondWish(.desktop), thirdWish])
+        }
+        // 这一轮建第三块屏的时候（换模式、收号都过了），又把第二块拨回触摸
+        var armedBack = true
+        rig.displays.onCreate = {
+            guard armedBack, !armed else { return }
+            armedBack = false
+            rig.set.setWishes([phoneWish, rig.secondWish(.touch), thirdWish])
+        }
+        rig.set.setWishes([phoneWish, rig.secondWish(.touch), thirdWish])
+        await rig.set.idle()
+        #expect(!armed && !armedBack)
+        #expect(rig.set.state.desks[.phone]?.behavior == .desktop)
+        #expect(rig.set.state.desks[second]?.behavior == .touch)
+        #expect(rig.set.state.desks[second]?.work == nil)
+        #expect(rig.set.state.desks[third]?.screen == .ready(103))
     }
 
     @Test("撤一块屏，另一块不动：撤的那块按账放回，留下的那块照旧放着")
@@ -167,7 +201,7 @@ struct DeskSetTests {
     @Test("撤屏前清场：用户在这块屏上直接开的窗口挪到主屏居中，大小不超过主屏；最小化的、别的屏上的不动")
     func clearsBeforeRetire() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         let memo = WindowInfo(key: WindowKey(pid: 30, id: 40), app: "备忘录", bundleID: "com.apple.Notes", title: "新开的")
         let huge = WindowInfo(key: WindowKey(pid: 31, id: 41), app: "预览", bundleID: "com.apple.Preview", title: "大图")
         let memoFrame = CGRect(x: rig.secondArea.minX + 50, y: 100, width: 600, height: 400)
@@ -289,7 +323,7 @@ struct DeskSetTests {
         rig.displays.failuresLeft = .max
         rig.set.setWishes([rig.desk.wish, rig.secondWish()])
         var renamed = rig.secondWish()
-        renamed.behavior = computer
+        renamed.behavior = .desktop
         rig.set.setWishes([rig.desk.wish, renamed])
         await rig.set.idle()
         // 头一次加三次重试，一共 4 次
@@ -300,8 +334,8 @@ struct DeskSetTests {
     @Test("加屏时 macOS 把留着的 rustdesk-snug 屏也挪开了：那块屏上的窗口按它挪过的距离放回，不推回旧坐标")
     func followsNudgedVirtualScreen() async throws {
         let rig = try Rig()
-        let computerWish = ScreenWish(id: rig.desk.wish.id, spec: rig.desk.wish.spec, fit: .standard, behavior: computer)
-        rig.set.setWishes([computerWish])
+        let desktopWish = ScreenWish(id: rig.desk.wish.id, spec: rig.desk.wish.spec, fit: .standard, behavior: .desktop)
+        rig.set.setWishes([desktopWish])
         await rig.set.idle()
         let screen = try #require(rig.displays.bounds(101))
         let safari = WindowInfo(key: WindowKey(pid: 31, id: 51), app: "Safari", bundleID: "com.apple.Safari", title: "rustdesk-snug")
@@ -311,7 +345,7 @@ struct DeskSetTests {
             displays.nudged[101] = CGVector(dx: 1180, dy: 0)
             windows.setFrame(safari.key, FakeDisplays.main)      // 系统挪屏时把窗口挪乱了
         }
-        rig.set.setWishes([computerWish, rig.secondWish()])
+        rig.set.setWishes([desktopWish, rig.secondWish()])
         await rig.set.idle()
         #expect(rig.windows.window(safari.key)?.frame == frame.offsetBy(dx: 1180, dy: 0))
     }
@@ -340,12 +374,12 @@ struct DeskSetTests {
         #expect(rig.windows.window(memo.key)?.frame == home)
     }
 
-    // MARK: 电脑屏的还原
+    // MARK: 桌面模式的屏的还原
 
-    @Test("挪到电脑屏：先记账（一个窗口一份），资源库里还原就放回原处、销掉这一份；别的照旧在屏上")
+    @Test("挪到桌面模式的屏：先记账（一个窗口一份），资源库里还原就放回原处、销掉这一份；别的照旧在屏上")
     func bringRecordsAndPutsBack() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         rig.set.pull(finder, on: second)
         await rig.set.idle()
@@ -361,10 +395,10 @@ struct DeskSetTests {
         #expect(rig.windows.window(finder.key)?.frame == (try rig.centeredOnSecond(finderHome.size)))
     }
 
-    @Test("电脑屏的「切换」：这块屏上的窗口原地提到前面，全屏的保持全屏，不挪、不记账")
+    @Test("桌面模式的屏的「切换」：这块屏上的窗口原地提到前面，全屏的保持全屏，不挪、不记账")
     func focusRaisesInPlace() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         let bounds = try #require(rig.displays.bounds(102))
         rig.windows.add(safari.key, frame: bounds, fullScreen: true, info: safari)
         rig.set.focus(safari, on: second)
@@ -375,10 +409,10 @@ struct DeskSetTests {
         #expect(rig.brought(safari, on: second) == nil)
     }
 
-    @Test("「切换」时窗口已经离开这块屏（被挪走、最小化了）：照「放到这块屏」放过来、记账，不是点了没反应")
+    @Test("「切换」时窗口已经离开这块屏（被挪走、最小化了）：照「移到此屏幕」移过来、记账，不是点了没反应")
     func focusFallsBackToPull() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.focus(ghostty, on: second)
         await rig.set.idle()
         #expect(rig.windows.window(ghostty.key)?.frame == (try rig.centeredOnSecond(ghosttyHome.size)))
@@ -388,7 +422,7 @@ struct DeskSetTests {
     @Test("「切换」时窗口已经关了：出「窗口已关闭」，什么都不动；下一个动作开始时提示清掉")
     func focusGoneWindow() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.windows.vanish(ghostty.key)
         rig.set.focus(ghostty, on: second)
         await rig.set.idle()
@@ -399,10 +433,10 @@ struct DeskSetTests {
         #expect(rig.set.state.desks[second]?.notice == nil)
     }
 
-    @Test("撤电脑屏：挪过来的窗口按账放回原处（不挪到主屏正中），账销掉")
+    @Test("撤桌面模式的屏：挪过来的窗口按账放回原处（不挪到主屏正中），账销掉")
     func retireComputerPutsBroughtBack() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         rig.set.pull(finder, on: second)
         await rig.set.idle()
@@ -415,10 +449,10 @@ struct DeskSetTests {
         #expect(rig.brought(finder, on: second) == nil)
     }
 
-    @Test("原来全屏的窗口挪到电脑屏：原位按退出全屏后的位置记，还原时恢复全屏")
+    @Test("原来全屏的窗口挪到桌面模式的屏：原位按退出全屏后的位置记，还原时恢复全屏")
     func bringFullScreenRestoresIt() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(safari, on: second)
         await rig.set.idle()
         let record = try #require(rig.brought(safari, on: second))
@@ -433,7 +467,7 @@ struct DeskSetTests {
     @Test("挪过来的窗口在这块屏上被点成了全屏（资源库在全屏空间里也打得开）：「还原」先退出全屏再按账放回，不是挪不动还销了账")
     func putBackExitsFullScreenFirst() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
         await rig.windows.setFullScreen(ghostty.key, true)
@@ -452,7 +486,7 @@ struct DeskSetTests {
     @Test("挪过来的窗口被用户挪去了别的屏：定期核对时销账，撤屏时不拽回来")
     func movedAwayIsLeftAlone() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
         let moved = CGRect(x: FakeDisplays.main.minX + 40, y: FakeDisplays.main.minY + 40, width: 800, height: 600)
@@ -469,7 +503,7 @@ struct DeskSetTests {
     @Test("定期核对：挪过来的窗口挪去了别的屏、或在 rustdesk-snug 之外关了，销账，不再算能还原；最小化的照旧算")
     func verifySettlesBrought() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         rig.set.pull(finder, on: second)
         rig.set.pull(notes, on: second)
@@ -488,7 +522,7 @@ struct DeskSetTests {
     @Test("定期核对：挪过来的窗口被 App 收起来了（飞书、微信点关闭），算在 rustdesk-snug 之外关了，销账")
     func verifySettlesWithdrawnBrought() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(finder, on: second)
         await rig.set.idle()
         rig.windows.withdraw(finder.key)
@@ -498,12 +532,12 @@ struct DeskSetTests {
         #expect(rig.broughtKeys(on: second)?.isEmpty == true)
     }
 
-    @Test("rustdesk-snug 崩溃后再启动：电脑屏挪过来的窗口按各自的账放回原处")
+    @Test("rustdesk-snug 崩溃后再启动：桌面模式的屏挪过来的窗口按各自的账放回原处")
     func recoverBrought() async throws {
         let tmp = try TempDir()
         do {
             let rig = try Rig(dataDirectory: tmp.url)
-            await rig.readyTwo(computer)
+            await rig.readyTwo(.desktop)
             rig.set.pull(ghostty, on: second)
             rig.set.pull(finder, on: second)
             await rig.set.idle()
@@ -519,13 +553,13 @@ struct DeskSetTests {
         #expect(rig.brought(finder, on: second) == nil)
     }
 
-    @Test("设着主屏时从外接屏挪到电脑屏的窗口：撤屏时先设回主屏（系统把新主屏上的窗口换回原主屏），照样按账放回外接屏")
+    @Test("设着主屏时从外接屏挪到桌面模式的屏的窗口：撤屏时先设回主屏（系统把新主屏上的窗口换回原主屏），照样按账放回外接屏")
     func broughtWhileMainReturnsHome() async throws {
         let rig = try Rig()
         let home = CGRect(x: -1800, y: 100, width: 800, height: 600)
         let xcode = WindowInfo(key: WindowKey(pid: 30, id: 50), app: "Xcode", bundleID: "com.apple.dt.Xcode", title: "rustdesk-snug")
         rig.windows.add(xcode.key, frame: home, info: xcode)
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -544,10 +578,10 @@ struct DeskSetTests {
         #expect(rig.brought(xcode, on: second) == nil)
     }
 
-    @Test("从电脑屏转到手机屏：原位记录跟着走，电脑屏那份销掉；在手机上还原回到当初的原处")
+    @Test("从桌面模式的屏转到手机屏：原位记录跟着走，桌面模式的屏那份销掉；在手机上还原回到当初的原处")
     func transferFromComputer() async throws {
         let rig = try Rig()
-        await rig.readyTwo(computer)
+        await rig.readyTwo(.desktop)
         rig.set.pull(ghostty, on: second)
         await rig.set.idle()
         await rig.pull(ghostty)
@@ -565,7 +599,7 @@ struct DeskSetTests {
     @Test("设为主屏：建好、善后之后设主屏；原主屏上的窗口跟着搬过去，不放回")
     func claimsMain() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -576,7 +610,7 @@ struct DeskSetTests {
     @Test("撤设成主屏的那块：先设回原主屏（窗口跟着回去），再清场、再撤")
     func releasesMainBeforeClearing() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -596,11 +630,11 @@ struct DeskSetTests {
         rig.displays.onCreate = { [unowned arrangement = rig.arrangement] in
             arrangement.origins_ = [1: CGPoint(x: -1512, y: 0), 101: .zero]
         }
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([wish])
         await rig.set.idle()
-        rig.set.setWishes([rig.secondWish(computer)])
+        rig.set.setWishes([rig.secondWish(.desktop)])
         await rig.set.idle()
         #expect(rig.arrangement.main == 1)
         #expect(rig.arrangement.origins()[101] == CGPoint(x: 1512, y: 0))
@@ -612,7 +646,7 @@ struct DeskSetTests {
         let home = CGRect(x: -1800, y: 100, width: 800, height: 600)
         let xcode = WindowInfo(key: WindowKey(pid: 30, id: 50), app: "Xcode", bundleID: "com.apple.dt.Xcode", title: "rustdesk-snug")
         rig.windows.add(xcode.key, frame: home, info: xcode)
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -633,7 +667,7 @@ struct DeskSetTests {
     func swapWhileMainKeepsHomeMainWindowsOnMain() async throws {
         let rig = try Rig()
         rig.displays.others[1] = ScreenMode(ioModeID: 1, width: 1512, height: 982, pixelWidth: 3024, pixelHeight: 1964, refreshRate: 120)
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -675,12 +709,12 @@ struct DeskSetTests {
     @Test("屏留着、只是不再当主屏：设回原主屏，屏不撤")
     func unsetMainKeepsScreen() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([wish])
         await rig.set.idle()
         rig.journal.clear()
-        rig.set.setWishes([rig.secondWish(computer)])
+        rig.set.setWishes([rig.secondWish(.desktop)])
         await rig.set.idle()
         #expect(rig.journal.all.filter { $0.hasPrefix("arrange") }.count == 1)
         #expect(!rig.journal.all.contains { $0.hasPrefix("retire") })
@@ -690,7 +724,7 @@ struct DeskSetTests {
     @Test("同样的要求重复给：不重复设主屏")
     func claimsOnce() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([wish])
         await rig.set.idle()
@@ -703,13 +737,13 @@ struct DeskSetTests {
     func mainFails() async throws {
         let rig = try Rig()
         rig.arrangement.fails = true
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([wish])
         await rig.set.idle()
         #expect(rig.set.state.desks[second]?.screen == .ready(101))
         rig.arrangement.fails = false
-        rig.set.setWishes([rig.secondWish(computer)])
+        rig.set.setWishes([rig.secondWish(.desktop)])
         await rig.set.idle()
         #expect(!rig.journal.all.contains { $0.hasPrefix("arrange") })
     }
@@ -720,7 +754,7 @@ struct DeskSetTests {
         let home = CGRect(x: -1512, y: 0, width: 1512, height: 982)
         rig.displays.others[1] = ScreenMode(ioModeID: 1, width: 1512, height: 982, pixelWidth: 3024, pixelHeight: 1964, refreshRate: 120)
         rig.displays.otherBounds[1] = home
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([rig.desk.wish, wish])
         await rig.set.idle()
@@ -739,7 +773,7 @@ struct DeskSetTests {
     @Test("不再当主屏时摆不回去：原来的排布留着，再设主屏、再设回时摆回设主屏之前")
     func restoreFailsKeepsSavedOrigins() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.set.setWishes([wish])
         await rig.set.idle()
@@ -966,10 +1000,10 @@ struct DeskSetTests {
         #expect(rig.windows.window(ghostty.key)?.frame == rig.displays.windowArea(102, withHomeBar: true))
     }
 
-    @Test("远程中取消主屏、电脑屏留着：挪过来的窗口被系统换走，挪回电脑屏，账照旧；之后定期核对不当成用户自己挪走")
+    @Test("远程中取消主屏、桌面模式的屏留着：挪过来的窗口被系统换走，挪回桌面模式的屏，账照旧；之后定期核对不当成用户自己挪走")
     func releaseMainReclaimsBrought() async throws {
         let rig = try Rig()
-        var wish = rig.secondWish(computer)
+        var wish = rig.secondWish(.desktop)
         wish.main = true
         rig.desk.setRemote(true)
         rig.set.setWishes([rig.desk.wish, wish])

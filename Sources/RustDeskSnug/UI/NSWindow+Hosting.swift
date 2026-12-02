@@ -22,7 +22,7 @@ extension NSWindow {
         setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: area.midY - frame.height / 2))
     }
 
-    /// 从菜单栏打开时摆到点的那块屏上：在电脑屏的菜单栏点，远端的人才看得见。已经在这块屏上就不动，还在用户拖到的地方
+    /// 从菜单栏打开时摆到点的那块屏上：在桌面模式的屏的菜单栏点，远端的人才看得见。已经在这块屏上就不动，还在用户拖到的地方
     func bring(to display: DisplayID?) {
         guard let display, let screen = Screens.screen(for: display),
               !screen.frame.contains(NSPoint(x: frame.midX, y: frame.midY)) else { return }

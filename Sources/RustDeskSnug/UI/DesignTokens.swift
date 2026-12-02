@@ -50,7 +50,7 @@ enum MacTokens {
         static let screenshot = TileToken(color: SwiftUI.Color(nsColor: .systemPink), symbol: "camera.viewfinder")
         static let update = TileToken(color: SwiftUI.Color(nsColor: .systemBlue), symbol: "arrow.down")
         static let updateSource = TileToken(color: SwiftUI.Color(nsColor: .systemGray), symbol: "server.rack")
-        static let zoom = TileToken(color: SwiftUI.Color(nsColor: .systemGreen), symbol: "textformat.size")
+        static func zoom(symbol: String) -> TileToken { TileToken(color: SwiftUI.Color(nsColor: .systemGreen), symbol: symbol) }
     }
     enum Radius {
         static let control: CGFloat = 6
@@ -170,6 +170,7 @@ enum TouchTokens {
         static let pill: CGFloat = 999
     }
     enum Size {
+        static let capsule: CGFloat = 44
         static let circleButton: CGFloat = 56
         static let gridIcon: CGFloat = 58
         enum HomeIndicator {
@@ -178,6 +179,7 @@ enum TouchTokens {
             static let width: CGFloat = 160
         }
         static let listIcon: CGFloat = 48
+        static let readableWidth: CGFloat = 600
         enum Slider {
             static let thumb: CGFloat = 28
             static let track: CGFloat = 6

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跟上新窗口 · 现状与统一草案</title>
+<style>
+  :root {
+    --ink: #1c1c1e; --muted: #6b6b72; --faint: #9a9aa1; --line: #dcdce1; --bg: #fafaf8; --card: #ffffff;
+    --user: #2563eb; --app: #b45309; --auto: #0f766e; --bad: #dc2626; --bad-bg: #fef2f2; --ok: #15803d; --ok-bg: #f0fdf4;
+    --warn-bg: #fffbeb; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 28px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .01em; }
+  h2 { font-size: 19px; margin: 52px 0 6px; }
+  h2 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 8px; }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .meta { color: var(--faint); font-size: 12.5px; }
+  code, .ref { font-family: var(--mono); font-size: 12px; color: #3f3f46; background: #f1f1f3; padding: 1px 5px; border-radius: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 22px; height: 0; border-top: 2px solid; display: inline-block; }
+  .sw.u { border-color: var(--user); } .sw.a { border-color: var(--app); } .sw.t { border-color: var(--auto); }
+  .sw.d { border-color: var(--auto); border-top-style: dashed; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .diagram { padding: 10px 6px 4px; overflow-x: auto; }
+  svg.sm { display: block; width: 100%; min-width: 980px; height: auto; }
+  .sm .st rect { fill: #fff; stroke: #c4c4cb; stroke-width: 1.4; }
+  .sm .st.watch rect { stroke: var(--auto); stroke-width: 1.8; }
+  .sm .st.quiet rect { fill: #f6f6f4; stroke-dasharray: 5 4; }
+  .sm .st-t { font-size: 16px; font-weight: 600; fill: var(--ink); }
+  .sm .st-s { font-size: 12.5px; fill: var(--muted); }
+  .sm .st-n { font-size: 12px; font-weight: 600; fill: var(--auto); }
+  .sm .st.quiet .st-n { fill: var(--faint); }
+  .sm .a { fill: none; stroke-width: 1.8; }
+  .sm .a.u { stroke: var(--user); } .sm .a.p { stroke: var(--app); } .sm .a.t { stroke: var(--auto); }
+  .sm .a.d { stroke: var(--auto); stroke-dasharray: 5 4; stroke-width: 1.4; }
+  .sm .hu { fill: var(--user); } .sm .hp { fill: var(--app); } .sm .ht { fill: var(--auto); }
+  .sm .l { font-size: 12.5px; } .sm .l.u { fill: var(--user); } .sm .l.p { fill: var(--app); } .sm .l.t { fill: var(--auto); }
+  .sm .l.m { fill: var(--muted); font-size: 11.5px; }
+  .sm .bad rect, .sm .bad circle { fill: var(--bad); } .sm .bad text { fill: #fff; font-size: 11.5px; font-weight: 600; }
+  .band { margin-top: 10px; display: grid; gap: 8px; }
+  .band div { background: #f3f3f1; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .band b { margin-right: 6px; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+
+  .flow { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+  .flow li { display: grid; grid-template-columns: 34px 1fr 330px; align-items: start; gap: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .flow .n { width: 24px; height: 24px; border-radius: 12px; background: #ececef; display: flex; align-items: center;
+    justify-content: center; font-size: 12.5px; font-weight: 600; margin-top: 1px; }
+  .flow .gate .n { background: var(--ink); color: #fff; }
+  .flow .go .n { background: var(--auto); color: #fff; }
+  .flow em { font-style: normal; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .flow .exit { color: var(--muted); font-size: 13px; border-left: 2px solid var(--line); padding-left: 12px; }
+  .flow .exit.t { color: var(--auto); border-color: var(--auto); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .two h3 { font-size: 15px; margin: 0 0 8px; }
+  .two ul { margin: 0; padding-left: 18px; } .two li { margin: 4px 0; }
+
+  .cases { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .case { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .case.bad { border-color: #f3c4c4; background: var(--bad-bg); }
+  .case.ok { border-color: #bfe5cb; background: var(--ok-bg); }
+  .case.gap { border-color: #f1dca7; background: var(--warn-bg); }
+  .case h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: #fff; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.real { color: var(--ok); border-color: #bfe5cb; } .tag.test { color: var(--ok); border-color: #bfe5cb; }
+  .tag.code { color: var(--ink); } .tag.guess { color: var(--bad); border-color: #f3c4c4; }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: 13px; }
+  .scr { padding: 2px 9px; border-radius: 6px; background: #fff; border: 1px solid var(--line); font-weight: 600; font-size: 12.5px; }
+  .route .arr { color: var(--faint); }
+  .case p { margin: 4px 0 0; font-size: 13px; color: #3f3f46; }
+
+  .issues { counter-reset: none; list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+  .issues li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px; }
+  .issues .pill { margin-top: 2px; }
+  .issues b { display: block; margin-bottom: 2px; }
+  .issues .ev { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .root { margin-top: 14px; border-left: 3px solid var(--ink); padding: 4px 0 4px 16px; }
+  .root ol { margin: 6px 0 0; padding-left: 20px; } .root li { margin: 4px 0; }
+  .fact { margin-top: 12px; background: #eef6f5; border-radius: 10px; padding: 12px 16px; font-size: 13.5px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #ececef; vertical-align: top; }
+  th { background: #f4f4f2; font-weight: 600; color: #3f3f46; }
+  tr:last-child td { border-bottom: 0; }
+  .new { font-size: 11px; font-weight: 700; color: var(--auto); border: 1px solid var(--auto); border-radius: 5px; padding: 0 4px; margin-left: 6px; }
+  .sites { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, auto); grid-auto-flow: column; column-gap: 28px; margin: 14px 0 0; padding-left: 0; list-style: none; font-size: 13px; }
+  .sites li { margin: 0 0 6px; }
+  nav.toc { display: flex; gap: 10px; margin: 18px 0 0; flex-wrap: wrap; }
+  nav.toc a { font-size: 13px; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 4px 12px; }
+  .part { margin: 72px 0 0; padding-top: 18px; border-top: 2px solid var(--ink); font-size: 22px; font-weight: 700; }
+  .part small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+  .rule { margin: 18px 0 0; font-size: 18px; font-weight: 600; background: #eef6f5; border-radius: 12px; padding: 16px 20px; color: #134e4a; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .three .card h3 { font-size: 15px; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+  .three .card p { margin: 0; font-size: 13.5px; color: #3f3f46; }
+  .num { width: 22px; height: 22px; border-radius: 11px; background: var(--auto); color: #fff; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; }
+  .fix li .ev b { display: inline; color: var(--ink); }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .vs .card h3 { font-size: 15px; margin: 0 0 8px; }
+  .vs .card ul { margin: 0; padding-left: 18px; } .vs .card li { margin: 4px 0; }
+  .todo li { margin: 6px 0; }
+  footer { margin-top: 56px; color: var(--faint); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>跟上新窗口 · 现状与统一草案</h1>
+  <p class="lead">借 PR #76 看一遍：现状把全部 Snug 屏画进来，再给一套手机、平板、电脑屏共用的规矩。</p>
+  <div class="meta">现状基准：PR #76 分支 head <code>0c78b2d</code>（2026-12-01），由代码读出 · 标「推断」的按代码走得通、没实测 · 草案部分全部未实现、未验证</div>
+  <div class="legend">
+    <span><i class="sw u"></i>用户动作</span>
+    <span><i class="sw a"></i>App 动作</span>
+    <span><i class="sw t"></i>Snug 自动</span>
+    <span><i class="sw d"></i>原有的自动放窗口</span>
+    <span><i class="pill">1</i>状态问题编号，见下文</span>
+  </div>
+  <nav class="toc"><a href="#now">一 · 现状（PR #76）</a><a href="#draft">二 · 统一草案</a><a href="#appendix">附录</a></nav>
+
+  <div class="part" id="now">一 · 现状（PR #76）<small>手机、平板有完整的状态机；电脑屏不参与，只在「这个窗口归谁」上和触屏打交道</small></div>
+
+  <h2>一块触屏（手机、平板）<small>每块屏各一份，互不知道</small></h2>
+  <div class="card diagram">
+    <svg class="sm" viewBox="0 0 1140 730" role="img" aria-label="触屏的跟上新窗口状态机">
+      <defs>
+        <marker id="mu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="hu" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="hp" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ht" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+
+      <!-- 状态 -->
+      <g class="st" transform="translate(30,320)">
+        <rect width="220" height="110" rx="14"/>
+        <text x="18" y="34" class="st-t">A 资源库</text>
+        <text x="18" y="58" class="st-s">屏上空着，露着 App 资源库</text>
+        <text x="18" y="88" class="st-n" style="fill:#9a9aa1">不看</text>
+      </g>
+      <g class="st watch" transform="translate(380,80)">
+        <rect width="240" height="110" rx="14"/>
+        <text x="18" y="34" class="st-t">B 露着窗口</text>
+        <text x="18" y="58" class="st-s">放着 W，足迹空</text>
+        <text x="18" y="88" class="st-n">↻ 每 0.5 秒检测 W 的 App</text>
+      </g>
+      <g class="st watch" transform="translate(820,80)">
+        <rect width="270" height="110" rx="14"/>
+        <text x="18" y="34" class="st-t">C 露着跟上来的窗口</text>
+        <text x="18" y="58" class="st-s">放着 W′，足迹 [W, …]</text>
+        <text x="18" y="88" class="st-n">↻ 每 0.5 秒检测 W′ 的 App</text>
+      </g>
+      <g class="st quiet" transform="translate(380,500)">
+        <rect width="240" height="120" rx="14"/>
+        <text x="18" y="34" class="st-t">D 资源库盖着窗口</text>
+        <text x="18" y="58" class="st-s">从 B、C 点小横条进来</text>
+        <text x="18" y="78" class="st-s">返回键回到原处，足迹原样</text>
+        <text x="18" y="104" class="st-n">只记不跟</text>
+      </g>
+      <g class="st quiet" transform="translate(820,500)">
+        <rect width="270" height="120" rx="14"/>
+        <text x="18" y="34" class="st-t">E 在问「要存储吗」</text>
+        <text x="18" y="58" class="st-s">App 的对话框放在屏上</text>
+        <text x="18" y="78" class="st-s">点了取消也仍算在问</text>
+        <text x="18" y="104" class="st-n">只记不跟</text>
+      </g>
+
+      <!-- A ↔ B -->
+      <path class="a u" d="M200 320 C230 200 300 140 378 130" marker-end="url(#mu)"/>
+      <path class="a d" d="M182 320 C206 226 284 168 378 156" marker-end="url(#mt)"/>
+      <text x="222" y="190" text-anchor="end" class="l u">点卡片 · 打开 App</text>
+      <text x="222" y="209" text-anchor="end" class="l t">原有：10 秒内换上、重开的窗口</text>
+      <g class="bad"><circle cx="18" cy="205" r="9"/><text x="18" y="209" text-anchor="middle">6</text></g>
+      <path class="a p" d="M410 192 C380 262 320 322 254 352" marker-end="url(#mp)"/>
+      <text x="356" y="252" class="l p">屏上窗口在 Snug 之外关了</text>
+
+      <!-- B ↔ C -->
+      <path class="a p" d="M622 105 L818 105" marker-end="url(#mp)"/>
+      <text x="720" y="94" text-anchor="middle" class="l p">App 开出没见过的标准窗口</text>
+      <text x="720" y="124" text-anchor="middle" class="l m">W 放回原位 · 压进足迹</text>
+      <g class="bad"><rect x="672" y="134" width="96" height="19" rx="9.5"/><text x="720" y="148" text-anchor="middle">问题 1 2 3 4</text></g>
+      <path class="a p" d="M818 165 L622 165" marker-end="url(#mp)"/>
+      <text x="720" y="184" text-anchor="middle" class="l p">跟上来的窗口关了 → 退回一层</text>
+      <text x="720" y="200" text-anchor="middle" class="l m">Snug 之外关 · 被收起来 · 手机上点关闭</text>
+      <text x="720" y="215" text-anchor="middle" class="l m">（还有层数就仍在 C）</text>
+
+      <!-- C 自环 -->
+      <path class="a p" d="M905 80 C905 32 1005 32 1005 78" marker-end="url(#mp)"/>
+      <text x="955" y="26" text-anchor="middle" class="l p">又开出一个：再压一层</text>
+
+      <!-- C → A -->
+      <path class="a t" d="M850 192 C760 330 420 330 254 395" marker-end="url(#mt)"/>
+      <text x="410" y="398" text-anchor="middle" class="l t">跟上来的窗口关了，但</text>
+      <text x="410" y="415" text-anchor="middle" class="l t">要回到的都关了 · 归别的屏管 · App 在退出</text>
+      <text x="410" y="432" text-anchor="middle" class="l m">→ 资源库，清足迹</text>
+
+      <!-- B ↔ D -->
+      <path class="a u" d="M575 192 L575 498" marker-end="url(#mu)"/>
+      <text x="567" y="446" text-anchor="end" class="l u">点小横条</text>
+      <text x="567" y="462" text-anchor="end" class="l m">（C 也一样）</text>
+      <path class="a u" d="M605 498 L605 192" marker-end="url(#mu)"/>
+      <text x="613" y="436" class="l u">点了别的窗口</text>
+      <text x="613" y="452" class="l m">放成了才清足迹</text>
+
+      <!-- D → A -->
+      <path class="a p" d="M378 560 C280 560 180 520 160 434" marker-end="url(#mp)"/>
+      <text x="372" y="478" text-anchor="end" class="l p">屏上那个在 Snug 之外关了</text>
+      <text x="372" y="494" text-anchor="end" class="l u">或在资源库里关掉它</text>
+      <text x="372" y="510" text-anchor="end" class="l m">→ 清足迹，不退回</text>
+
+      <!-- C ↔ E -->
+      <path class="a u" d="M900 192 L900 498" marker-end="url(#mu)"/>
+      <text x="892" y="300" text-anchor="end" class="l u">手机上点它的关闭按钮</text>
+      <text x="892" y="316" text-anchor="end" class="l p">App 问「要存储吗」</text>
+      <text x="892" y="332" text-anchor="end" class="l m">对话框放上屏，足迹保留</text>
+      <path class="a u" d="M990 498 L990 192" marker-end="url(#mu)"/>
+      <text x="998" y="330" class="l u">答完、关上</text>
+      <text x="998" y="346" class="l m">退回一层</text>
+      <text x="998" y="362" class="l m">（只剩一层就回到 B）</text>
+
+      <!-- D → E -->
+      <path class="a p" d="M622 560 L818 560" marker-end="url(#mp)"/>
+      <text x="720" y="548" text-anchor="middle" class="l p">别的事弹出的对话框</text>
+      <text x="720" y="578" text-anchor="middle" class="l m">退出 App · 在资源库里关别的文档</text>
+      <text x="720" y="594" text-anchor="middle" class="l m">放上屏，清足迹（B、C 时也一样）</text>
+
+      <!-- E → A -->
+      <path class="a t" d="M955 622 C955 740 60 740 70 434" marker-end="url(#mt)"/>
+      <text x="509" y="712" text-anchor="middle" class="l t">答完关上、足迹已空（或是别的事问的）→ 资源库</text>
+    </svg>
+  </div>
+  <div class="band">
+    <div><b>从任何状态回到 A，清足迹</b>小横条「还原」· 退出这个 App · 窗口转到别的屏 · 撤屏 · 远程结束（常驻的屏还放着窗口，但不再看） <span class="pill">5</span></div>
+    <div><b>有动作在做时</b>正在放、关、还原、调字号、换比例：这一拍不看，也不记</div>
+  </div>
+  <p class="note">节拍：检测新窗口每 0.5 秒一次；「在 Snug 之外关了」靠每 2 秒的核对发现，所以这条退回最慢约 2 秒；手机上点关闭的那条在关上后立刻退回。</p>
+
+  <h2>每拍检测做的事<small>B、C 里那个 ↻，每块触屏各跑一遍</small></h2>
+  <ol class="flow">
+    <li class="gate"><span class="n">闸</span><div>远程中 · 是触屏 · 屏还要 · 放着窗口 · 没在做别的</div><div class="exit">不满足：这一拍不看，也不记 <span class="pill">7</span></div></li>
+    <li><span class="n">1</span><div>问窗口服务器：W 的 App 此刻露着哪些窗口<em>快，App 卡住也不慢</em></div><div class="exit">只看露着的：别的桌面空间里的看不到</div></li>
+    <li><span class="n">2</span><div>上一拍露着、这一拍不见了的：真关了或被收起来 → 从「见过」里删</div><div class="exit">只是换了桌面空间、最小化：留在「见过」里</div></li>
+    <li><span class="n">3</span><div>没见过的 = 露着的 − 见过的 − 有主的 <span class="pill">2</span> <span class="pill">4</span></div><div class="exit">有主 = 别的屏放着的、电脑屏挪过去的</div></li>
+    <li><span class="n">4</span><div>没有没见过的，或露着资源库，或在问</div><div class="exit">全部记成见过，退避清零 → 结束（之后也不补跟）</div></li>
+    <li><span class="n">5</span><div>还在退避期</div><div class="exit">→ 结束</div></li>
+    <li><span class="n">6</span><div>问辅助功能（慢，App 卡住要等 1 秒）：读数里连 W 都没有</div><div class="exit">App 卡住：隔 1、2、4、8 秒再问 → 结束</div></li>
+    <li><span class="n">7</span><div>应答了，但没给出某个没见过的窗口</div><div class="exit">记一拍；连着 4 拍都不给 → 当面板、浮窗，记成见过</div></li>
+    <li class="go"><span class="n">8</span><div>给出了没见过的标准窗口 → 跟上 <span class="pill">1</span> <span class="pill">3</span></div><div class="exit t">几块触屏按屏幕列表的顺序轮，先轮到的先跟</div></li>
+  </ol>
+
+  <h2>电脑屏<small>不参与跟上，只在「归谁」上和触屏打交道</small></h2>
+  <div class="two">
+    <div class="card">
+      <h3>它自己的状态</h3>
+      <ul>
+        <li>左边缘小竖条，点开是资源库浮层</li>
+        <li>可以挪过去好几个窗口，不铺满、不调字号；一个窗口一份原位账</li>
+        <li>动作：挪过来、切换、还原</li>
+        <li>每 2 秒核对：挪过去的窗口关了、被收起来、被挪去别的屏 → 销账，不再记着</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>和跟上新窗口的关系</h3>
+      <ul>
+        <li>电脑屏上的 App 弹出新窗口：<b>不管</b>，照旧落在 Mac 原屏 <span class="pill">7</span></li>
+        <li>挪过去的窗口算有主，触屏不会抢走</li>
+        <li>远端在电脑屏上自己打开的窗口（没经过 Snug）<b>不算有主</b> <span class="pill">2</span></li>
+        <li>窗口从电脑屏转到触屏：原位账跟着走，中间不还原</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>放进多块屏里走一遍<small>同一时间可以有 Mac 原屏、几块触屏、几块电脑屏</small></h2>
+  <div class="cases">
+    <div class="case ok">
+      <h4>手机屏放着微信，点开图片 <span class="tag real">实测</span></h4>
+      <div class="route"><span class="scr">Mac 原屏</span><span>开在这</span><span class="arr">→</span><span class="scr">手机屏</span><span>跟上</span></div>
+      <p>关掉回到微信。PR 里的真机日志：跟上约 0.7 秒，退回 0.4～1 秒。</p>
+    </div>
+    <div class="case ok">
+      <h4>电脑屏挪过去的窗口 <span class="tag test">测试覆盖</span></h4>
+      <div class="route"><span class="scr">电脑屏</span><span>挪过去的</span><span class="arr">→</span><span>手机屏不抢</span></div>
+      <p>有主的窗口不算新开的。<span class="ref">DeskFollowTests.swift:202</span></p>
+    </div>
+    <div class="case bad">
+      <h4><span class="pill">1</span> 远端切到 Mac 原屏用访达 <span class="tag guess">推断</span></h4>
+      <div class="route"><span class="scr">Mac 原屏</span><span>⌘N 开出 F2</span><span class="arr">→</span><span class="scr">手机屏</span><span>F2 被拽走</span></div>
+      <p>手机屏上放着访达 F1。远端正看着原屏：眼前 F2 消失，F1 冒出来（放回原位）。手机屏没人在看。</p>
+    </div>
+    <div class="case bad">
+      <h4><span class="pill">2</span> 电脑屏上直接开的 Chrome <span class="tag guess">推断</span></h4>
+      <div class="route"><span class="scr">电脑屏</span><span>⌘N</span><span class="arr">→</span><span class="scr">手机屏</span><span>被拽走</span></div>
+      <p>手机屏放着 Chrome 的另一个窗口。电脑屏上那个没经过 Snug，不算有主，新窗口照样被手机屏收走。</p>
+    </div>
+    <div class="case bad">
+      <h4><span class="pill">3</span> 手机、平板都放着微信 <span class="tag code">代码确定</span></h4>
+      <div class="route"><span class="scr">Mac 原屏</span><span>新窗口</span><span class="arr">→</span><span>屏幕列表里排前面的那块</span></div>
+      <p>不看远端在看哪块。<span class="ref">DeskSet.swift:603</span></p>
+    </div>
+    <div class="case bad">
+      <h4><span class="pill">4</span> 别的桌面空间里的同 App 窗口 <span class="tag guess">推断</span></h4>
+      <div class="route"><span class="scr">别的桌面空间</span><span>换回来</span><span class="arr">→</span><span class="scr">手机屏</span><span>当成新开的跟上</span></div>
+      <p>放上来那一刻它不在眼前，没记进「见过」。测试只覆盖了放上来时露着、后来才换走的窗口。</p>
+    </div>
+    <div class="case gap">
+      <h4><span class="pill">7</span> 电脑屏放着微信，点开图片 <span class="tag code">代码确定</span></h4>
+      <div class="route"><span class="scr">Mac 原屏</span><span>开在这</span><span class="arr">→</span><span>不动，远端看不到</span></div>
+      <p>电脑屏不在看。<span class="ref">Desk.swift:794</span></p>
+    </div>
+  </div>
+
+  <h2>状态问题</h2>
+  <ol class="issues">
+    <li><span class="pill">1</span><div><b>不知道远端在看哪块屏</b>只要远程中、触屏露着窗口就跟。远端切到 Mac 原屏或电脑屏干活时，那里开的同 App 窗口会被拽到没人看的触屏。<div class="ev">代码确定会这么走（<span class="ref">DeskSet.swift:600–609</span> 只判断远程中）；场景没实测。</div></div></li>
+    <li><span class="pill">2</span><div><b>「有主」只认 Snug 放上去、挪过去的窗口</b>没经过 Snug 出现在别的屏上的窗口都不算有主，触屏会从那里抢。<div class="ev"><span class="ref">DeskSet.swift:612–617</span>；推断，没实测。</div></div></li>
+    <li><span class="pill">3</span><div><b>两块触屏放着同一个 App 时按屏序抢</b>新窗口给屏幕列表里排前面的那块。<div class="ev"><span class="ref">DeskSet.swift:603</span>；代码确定。</div></div></li>
+    <li><span class="pill">4</span><div><b>「见过」只从放上来那一刻记起</b>那时在别的桌面空间的窗口没记上；换过别的 App 再换回来，也从头记（只带最近一个 App 的）。<div class="ev"><span class="ref">Desk.swift:308、313、847</span>；推断，没有测试覆盖。</div></div></li>
+    <li><span class="pill">5</span><div><b>足迹什么时候清，散在 13 处</b>每条放窗口的路都要自己记得清或不清。以后新加一条路忘了，就会关掉一个窗口后跳回很早以前那个。<div class="ev">Desk 8 处、DeskSet 5 处，清单见文末；结构问题。</div></div></li>
+    <li><span class="pill">6</span><div><b>自动放窗口有四条路，各记各的「新窗口」</b>10 秒内换上的（known）、重开的窗口还账（留下的账）、跟上新窗口（seen）、沿足迹退回（trail）；打开 App 等窗口还有自己的 before。几条叠在一起时，要推演才知道谁先动。<div class="ev">结构问题。</div></div></li>
+    <li><span class="pill">7</span><div><b>电脑屏完全不跟</b>电脑屏上的 App 弹出新窗口，照旧落在 Mac 原屏，远端看不到。<div class="ev"><span class="ref">Desk.swift:794</span> 要求是触屏；代码确定。</div></div></li>
+  </ol>
+  <div class="root">
+    <b>根子上是两件事</b>
+    <ol>
+      <li>用「同一个 App、没见过的窗口」猜「用户想在这块屏上看它」，却不知道人在看哪块屏（问题 1、3）。</li>
+      <li>「这个窗口归谁」没有一处统一的说法：每块屏的放着、挪过去，现算的有主，见过、足迹、known、留下的账，各管一段（问题 2、4、5、6）。</li>
+    </ol>
+  </div>
+  <div class="fact"><b>讨论时用得上的事实</b>　Snug 已经知道远端此刻在看哪块屏：<code>RemoteObservation.streamedDisplay</code> → <code>AppState.watchedScreen</code>。UU、连连控报得出，CrossDesk 报不出（nil，当作「在看」）。UU 切屏、换手时推流有 0.5～0.7 秒空档。</div>
+
+  <h2>上次那两个提议放进来会怎样</h2>
+  <div class="two">
+    <div class="card">
+      <h3>提议一：电脑屏盯露在上面的所有 App</h3>
+      <ul>
+        <li>「露在哪块屏」跟着窗口位置变：远端拖窗口跨屏、换主屏时系统互换窗口、进出全屏动画里约 0.5 秒不属于任何桌面空间，归属会抖</li>
+        <li>电脑屏同时露着好几个 App：「见过」要按 App 各记一份，问题 5、6 的状态跟着翻倍</li>
+        <li>同一个 App 在电脑屏和触屏上都有窗口：两块屏都认领，问题 3 从触屏之间扩到所有屏</li>
+        <li>能解决问题 2 的一部分，但等于换了一套「有主」的算法，和现有的放着、挪过去并存</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>提议二：同一个 App 在两块屏上，给远端在看的那块</h3>
+      <ul>
+        <li>CrossDesk 报不出在看哪块：得留一套退路（按屏序或不跟），同一个功能两种行为</li>
+        <li>切屏、换手的 0.5～0.7 秒空档里开出的窗口，归谁说不准</li>
+        <li>远端看的那块没放这个 App（比如在看 Mac 原屏）：跟不跟、跟到哪，还要再定一条规矩</li>
+        <li>能解决问题 1、3，但只在报得出在看哪块的远控上成立</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="part" id="draft">二 · 统一草案：所有 Snug 屏一个规矩<small>还没实现，也还没验证；下面「待验证」那几条不成立，这套就立不住</small></div>
+  <div class="rule">新窗口跟着打开它的窗口走；关了，回到打开它的那个。手机、平板、电脑屏用同一套判断，只差最后怎么摆。</div>
+
+  <h2>三个概念</h2>
+  <div class="three">
+    <div class="card"><h3><span class="num">1</span>打开者</h3><p>新窗口出现前一拍的焦点窗口。用户在哪个窗口里点了一下，新窗口就算它开的。最前面的 App 系统直接给，它最上层的普通窗口问窗口服务器，不经辅助功能，App 卡住也不慢。</p></div>
+    <div class="card"><h3><span class="num">2</span>屏上的窗口</h3><p>触屏只露一个，铺满；电脑屏可以好几个，原样大小。两种屏只差这一点，判断全部共用。Snug 的面板都不抢焦点（<code>ScreenPanel</code> 是 nonactivating），焦点一直在 App 的窗口上。</p></div>
+    <div class="card"><h3><span class="num">3</span>回去的路挂在窗口上</h3><p>跟上来的窗口记着自己的打开者，一层套一层就记一串。只在它关掉、且关的那一刻正露在屏上时才用。屏上做了别的事，不用去清。</p></div>
+  </div>
+
+  <h2>一块 Snug 屏<small>画的是触屏；电脑屏只剩「空着」「有窗口」两个状态，转换相同</small></h2>
+  <div class="card diagram">
+    <svg class="sm" viewBox="0 0 1140 545" role="img" aria-label="统一草案下一块 Snug 屏的状态机">
+      <defs>
+        <marker id="mu2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="hu" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="mp2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="hp" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="mt2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ht" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <g class="st" transform="translate(30,210)">
+        <rect width="220" height="100" rx="14"/>
+        <text x="18" y="34" class="st-t">A 空着</text>
+        <text x="18" y="58" class="st-s">露着 App 资源库</text>
+        <text x="18" y="84" class="st-n" style="fill:#9a9aa1">不跟</text>
+      </g>
+      <g class="st watch" transform="translate(440,70)">
+        <rect width="300" height="120" rx="14"/>
+        <text x="18" y="34" class="st-t">B 露着窗口</text>
+        <text x="18" y="58" class="st-s">触屏一个，电脑屏好几个</text>
+        <text x="18" y="78" class="st-s">跟上来的窗口各自记着打开者</text>
+        <text x="18" y="104" class="st-n">↻ 每拍看焦点换到了哪</text>
+      </g>
+      <g class="st quiet" transform="translate(440,380)">
+        <rect width="300" height="110" rx="14"/>
+        <text x="18" y="34" class="st-t">D 资源库盖着窗口</text>
+        <text x="18" y="58" class="st-s">只有触屏有；返回键回到原处</text>
+        <text x="18" y="90" class="st-n">不跟</text>
+      </g>
+      <g class="st quiet" transform="translate(860,210)">
+        <rect width="250" height="110" rx="14"/>
+        <text x="18" y="34" class="st-t">E 在问「要存储吗」</text>
+        <text x="18" y="58" class="st-s">App 的对话框放在屏上</text>
+        <text x="18" y="90" class="st-n">不跟</text>
+      </g>
+
+      <path class="a u" d="M250 235 C320 160 370 135 438 125" marker-end="url(#mu2)"/>
+      <text x="318" y="140" text-anchor="end" class="l u">点卡片 · 打开 App</text>
+      <path class="a t" d="M440 175 C380 215 320 250 252 270" marker-end="url(#mt2)"/>
+      <text x="380" y="280" text-anchor="middle" class="l t">关了，没有可回的打开者</text>
+
+      <path class="a p" d="M500 70 C500 18 590 18 590 68" marker-end="url(#mp2)"/>
+      <text x="545" y="14" text-anchor="middle" class="l p">新窗口跟上：记下打开者</text>
+      <path class="a t" d="M640 70 C640 18 720 18 720 68" marker-end="url(#mt2)"/>
+      <text x="688" y="30" text-anchor="start" class="l t">关了：回到打开者</text>
+
+      <path class="a u" d="M560 192 L560 378" marker-end="url(#mu2)"/>
+      <text x="552" y="292" text-anchor="end" class="l u">点小横条</text>
+      <path class="a u" d="M620 378 L620 192" marker-end="url(#mu2)"/>
+      <text x="628" y="292" class="l u">返回键</text>
+      <text x="628" y="308" class="l u">点了别的窗口</text>
+
+      <path class="a p" d="M440 440 C340 440 200 400 150 312" marker-end="url(#mp2)"/>
+      <text x="262" y="356" class="l p">屏上那个关了 · 在资源库里关掉它</text>
+      <text x="262" y="372" class="l m">露着资源库时关的不回</text>
+
+      <path class="a p" d="M742 110 C800 110 850 160 880 208" marker-end="url(#mp2)"/>
+      <text x="800" y="98" class="l p">App 问「要存储吗」</text>
+      <path class="a t" d="M860 290 C800 280 770 230 742 170" marker-end="url(#mt2)"/>
+      <text x="772" y="246" text-anchor="end" class="l t">答完关上</text>
+      <text x="772" y="262" text-anchor="end" class="l m">回到打开者（有的话）</text>
+
+      <path class="a t" d="M985 322 C985 560 120 560 100 312" marker-end="url(#mt2)"/>
+      <text x="545" y="530" text-anchor="middle" class="l t">答完关上、没有可回的 → 空着</text>
+    </svg>
+  </div>
+  <div class="band">
+    <div><b>从任何状态回到 A</b>小横条「还原」· 退出这个 App · 窗口转到别的屏 · 撤屏 · 远程结束。没有「清足迹」这一步：回去的路到用的那一刻才判断要不要用。</div>
+  </div>
+
+  <h2>新窗口出现时<small>每 0.5 秒一次，所有屏共用一遍，不再每块屏各跑一遍</small></h2>
+  <ol class="flow">
+    <li class="gate"><span class="n">闸</span><div>远程中</div><div class="exit">常驻的屏远程结束后归本机的人用，不跟</div></li>
+    <li><span class="n">1</span><div>读这一拍的焦点窗口 F 和露着的窗口<em>一次窗口服务器查询，几块屏共用</em></div><div class="exit">记下来给下一拍比</div></li>
+    <li><span class="n">2</span><div>F 换了，而且上一拍 F 还没露出来<em>新开的、收起来又拿出来的都算</em></div><div class="exit">本来就露着、只是被点了一下的：不动</div></li>
+    <li><span class="n">3</span><div>F 和上一拍的焦点窗口 P 是同一个 App</div><div class="exit">不是：不动（跨 App 待拍板）</div></li>
+    <li><span class="n">4</span><div>P 在某块 Snug 屏 S 上</div><div class="exit">P 在 Mac 原屏：不动，人在那边</div></li>
+    <li><span class="n">5</span><div>远端在看的就是 S</div><div class="exit">报得出的远控才核（UU、连连控）；CrossDesk 报不出，跳过这步</div></li>
+    <li><span class="n">6</span><div>S 闲着，没露着资源库</div><div class="exit">否则不动：用户在干别的</div></li>
+    <li><span class="n">7</span><div>F 不在别的 Snug 屏上</div><div class="exit">在：不动，归那块屏</div></li>
+    <li class="go"><span class="n">8</span><div>摆到 S 上，F 记下打开者 P（P 自己有打开者就接成一串）</div><div class="exit t">触屏：P 放回原位，F 铺满 · 电脑屏：F 挪过来，P 不动 · 辅助功能够不着（App 卡住）：记成待摆，几秒内再试</div></li>
+  </ol>
+
+  <h2>窗口关了时<small>在 Snug 之外关、被收起来、在屏上点关闭，都走这里</small></h2>
+  <ol class="flow">
+    <li><span class="n">1</span><div>关的那一刻，它正露在某块 Snug 屏 S 上</div><div class="exit">否（已换成别的、露着资源库）：不管</div></li>
+    <li><span class="n">2</span><div>远程中、S 还要、关之后 S 上没有新动作<em>比对屏上已有的动作号（Desk 的 Ticket）</em></div><div class="exit">否：不回</div></li>
+    <li><span class="n">3</span><div>从它的打开者那串里往回找：还开着、不在别的 Snug 屏上、App 没在退出的第一个</div><div class="exit">都不行：触屏回资源库，电脑屏不用做什么</div></li>
+    <li class="go"><span class="n">4</span><div>回去</div><div class="exit t">触屏：把它放回屏上 · 电脑屏：它还在 S 上就提到前面</div></li>
+  </ol>
+  <p class="note">「要存储吗」不用再分谁问的：问的是跟上来的那个窗口自己，它关上时照常回到打开者；别的窗口问的，没有打开者，自然回资源库。现在为此传来传去的 keepTrail 用不着了。</p>
+
+  <h2>两种屏只差两步</h2>
+  <table>
+    <tr><th style="width:230px"></th><th>手机、平板</th><th>电脑屏</th></tr>
+    <tr><td>屏上的窗口</td><td>一个，铺满</td><td>好几个，原样大小</td></tr>
+    <tr><td>新窗口跟上</td><td>打开者放回原位，新窗口铺满</td><td>新窗口挪过来，打开者不动</td></tr>
+    <tr><td>关了回去</td><td>把打开者放回屏上</td><td>打开者还在就提到前面</td></tr>
+    <tr><td>谁开的、去哪块屏、什么时候不跟、什么时候不回</td><td colspan="2">同一套</td></tr>
+  </table>
+
+  <h2>七个问题各怎么落</h2>
+  <ol class="issues fix">
+    <li><span class="pill">1</span><div><b>不知道远端在看哪块屏</b>看打开者在哪：用户是在打开者里点的，人就在那块屏上；报得出在看哪块的远控再核一次。<div class="ev"><b>残留</b>：App 不经用户点击自己弹窗、远端又刚切走没点任何东西时，只能靠第 5 步核；CrossDesk 核不了。</div></div></li>
+    <li><span class="pill">2</span><div><b>「有主」只认 Snug 放的</b>不再靠「有主」挡：只有焦点从 S 上的窗口换走，才会往 S 搬；新窗口已经在别的 Snug 屏上就不动。<div class="ev"><b>残留</b>：无。</div></div></li>
+    <li><span class="pill">3</span><div><b>两块触屏按屏序抢</b>打开者只在一块屏上，没有抢。<div class="ev"><b>残留</b>：无。</div></div></li>
+    <li><span class="pill">4</span><div><b>别的桌面空间的窗口换回来被当成新开的</b>不再记「见过」；只认焦点换过去的那一个。<div class="ev"><b>残留</b>：系统切桌面空间时顺带把焦点给了那个窗口，仍会误跟。待验证。</div></div></li>
+    <li><span class="pill">5</span><div><b>13 处清足迹</b>没有足迹了。回去的路挂在窗口上，关的那一刻按 3 个条件判断用不用。<div class="ev"><b>残留</b>：无。</div></div></li>
+    <li><span class="pill">6</span><div><b>四条自动放窗口的路</b>跟上新窗口和沿足迹退回合成一条。「10 秒内换上的新窗口」（ChatGPT 冷启动换掉第一个窗口）也是焦点从 S 上的窗口换到同 App 的新窗口，可以并进来。重开的窗口还账是另一回事，不动。<div class="ev"><b>残留</b>：并不并 10 秒那条待拍板。</div></div></li>
+    <li><span class="pill">7</span><div><b>电脑屏不跟</b>同一套判断，只是最后挪过来、不铺满。<div class="ev"><b>残留</b>：无。</div></div></li>
+  </ol>
+
+  <h2>记着的东西</h2>
+  <div class="vs">
+    <div class="card">
+      <h3>现状（PR #76）</h3>
+      <ul>
+        <li>每块触屏、跟着放着的那个窗口：seen、lastShown、unresolved、readBackoff、readRetryAt、seenApp、trail、trailDue，共 8 个</li>
+        <li>足迹 13 处清空，keepTrail 一路往下传</li>
+        <li>每块触屏每拍各查一次窗口服务器；有没见过的窗口就问辅助功能，App 卡住要退避</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>草案</h3>
+      <ul>
+        <li>全局 3 个：上一拍的焦点窗口、上一拍露着的窗口、待摆的窗口（App 卡住时等几秒）</li>
+        <li>每个跟上来的窗口 1 个：打开者那串</li>
+        <li>复用已有的：每块屏的动作号（Desk 的 Ticket）</li>
+        <li>没有要清的东西；每拍一次窗口服务器查询，辅助功能只在真要摆的那一刻问</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>待验证<small>这套规矩立不立得住看这几条，都还没测</small></h2>
+  <ol class="todo">
+    <li>用户在窗口里点了一下、App 开出新窗口，焦点落到新窗口上。要逐个 App 试：微信看图、访达 ⌘N、Chrome 新窗口、VS Code、飞书。焦点不落过去的 App，这套跟不上。</li>
+    <li>最前面那个 App 最上层的普通窗口，就是焦点窗口；接着几块屏时也对。</li>
+    <li>换桌面空间、进出全屏时，焦点会不会跳到「刚露出来」的窗口上，造成误跟。</li>
+    <li>远端在手机、电脑屏上点窗口，焦点确实给到那个窗口。</li>
+  </ol>
+  <p class="note">验证方法：草稿区写个小程序，每 0.1 秒记一次焦点窗口和露着的窗口，挨个 App 操作一遍对记录。前三条在本机就能测，但要切 App、开窗口，会抢焦点；第 4 条要远程连上测。</p>
+
+  <h2>待拍板</h2>
+  <ol class="todo">
+    <li><b>跨 App 跟不跟</b>：在手机上的微信里点链接，Chrome 在 Mac 原屏开出新窗口，远端一样看不到。规矩上只是去掉第 3 步，但误跟的面大很多。建议先只跟同一个 App。</li>
+    <li><b>「10 秒内换上的新窗口」并不并进来</b>：并进来少一条路，行为要重新实测。建议并，放在第二步做。</li>
+    <li><b>关了要回去时，「用户动过」怎么算</b>：整块屏上的任何动作都算（简单、能查），还是只算点卡片。建议任何动作都算。</li>
+  </ol>
+
+  <div class="part" id="appendix">附录<small>现状的明细，对照用</small></div>
+
+  <h2>现状记着的东西<small>标「新」的是 PR #76 加的，共 8 个</small></h2>
+  <table>
+    <tr><th style="width:230px">记的东西</th><th style="width:130px">在哪</th><th>记什么</th><th style="width:260px">什么时候变、什么时候清</th></tr>
+    <tr><td>placement</td><td>每块触屏</td><td>放着的窗口 W 和它的原位账</td><td>放回、换窗口、关掉</td></tr>
+    <tr><td>seen 见过的<span class="new">新</span></td><td>placement 里</td><td>W 的 App 见过的窗口</td><td>真关了、收起来时删；换窗口时重算</td></tr>
+    <tr><td>lastShown<span class="new">新</span></td><td>placement 里</td><td>上一拍露着的窗口</td><td>每拍覆盖</td></tr>
+    <tr><td>unresolved<span class="new">新</span></td><td>placement 里</td><td>辅助功能没给出的窗口各问了几拍</td><td>给出、放弃、没有要问的时</td></tr>
+    <tr><td>readBackoff / readRetryAt<span class="new">新</span></td><td>placement 里</td><td>App 卡住时隔多久、什么时候再问</td><td>应答了、没有要问的时</td></tr>
+    <tr><td>asking</td><td>placement 里</td><td>放着的是在问用户的窗口</td><td>换窗口</td></tr>
+    <tr><td>known</td><td>placement 里</td><td>放上来时 App 已开着的窗口（当前桌面空间）</td><td>换窗口</td></tr>
+    <tr><td>seenApp<span class="new">新</span></td><td>每块触屏</td><td>最近放上来那个 App 的「见过」，接着放同一个 App 时带过去</td><td>换了 App 被覆盖</td></tr>
+    <tr><td>trail 足迹<span class="new">新</span></td><td>每块触屏</td><td>跟上之前的窗口，一层一层</td><td>跟上时压、关了时取；13 处清空</td></tr>
+    <tr><td>trailDue<span class="new">新</span></td><td>每块触屏</td><td>跟上来的窗口在 Snug 之外关了，等着退回</td><td>退回时、清足迹时</td></tr>
+    <tr><td>replaced</td><td>每块触屏</td><td>刚没了的窗口的 App：10 秒内开出的新窗口接着放</td><td>放上了、超时、换了窗口</td></tr>
+    <tr><td>brought</td><td>每块电脑屏</td><td>挪过去的窗口和各自的原位账</td><td>还原、关了、被挪走</td></tr>
+    <tr><td>claimed 有主的</td><td>DeskSet，现算</td><td>所有屏的 placement 加 brought</td><td>不存，每次现算</td></tr>
+    <tr><td>quitting</td><td>DeskSet</td><td>正在退出的 App</td><td>退完、远程结束</td></tr>
+  </table>
+
+  <h2>现状足迹清空的 13 处 <span class="pill">5</span><small>行号指 PR 分支 0c78b2d</small></h2>
+  <ul class="sites">
+    <li><span class="ref">Desk.swift:255</span> 放窗口没放成、屏上已空（不是跟上或退回时）</li>
+    <li><span class="ref">Desk.swift:269</span> 放窗口放成了（不是跟上或退回时）</li>
+    <li><span class="ref">Desk.swift:425</span> 窗口转到别的屏</li>
+    <li><span class="ref">Desk.swift:573</span> 小横条「还原」</li>
+    <li><span class="ref">Desk.swift:583</span> 远程结束、屏留着</li>
+    <li><span class="ref">Desk.swift:594</span> 撤屏</li>
+    <li><span class="ref">Desk.swift:717</span> 屏上那个在 Snug 之外关了，但露着资源库或足迹本来就空</li>
+    <li><span class="ref">Desk.swift:880</span> 要退回时这块屏已经不要了</li>
+    <li><span class="ref">DeskSet.swift:361</span> 退出这个 App</li>
+    <li><span class="ref">DeskSet.swift:637</span> 要退回时有动作在做，或远程已结束</li>
+    <li><span class="ref">DeskSet.swift:640</span> 要回到的 App 正在退出</li>
+    <li><span class="ref">DeskSet.swift:644</span> 要回到的窗口归别的屏管</li>
+    <li><span class="ref">DeskSet.swift:671</span> 远程结束</li>
+  </ul>
+
+  <footer>zephyr4123/snug PR #76「手机、平板屏跟上 App 新开的窗口，关了回到原来的窗口」，分支 feat/follow-new-window，head 0c78b2d。现状的状态和转换按 Desk.swift、DeskSet.swift 读出；场景标「推断」的按代码走得通、没在真机上试过。统一草案没有实现，待验证几条都还没测。</footer>
+</main>
+</body>
+</html>
