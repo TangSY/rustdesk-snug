@@ -1,10 +1,10 @@
 # Windows 被控端的 RustDesk 视口协商
 
-适配版 RustDesk 将控制端画布尺寸传给 Windows 伴侣，用于创建和调整虚拟屏。控制端和 Windows 被控端均需应用此补丁。组件安装和实机验收见 [Windows 被控端](../README.md)。
+适配版 RustDesk 将控制端画布尺寸传给 Windows 伴侣，用于创建和调整虚拟屏。自动建屏要求控制端和 Windows 被控端均支持 Snug 视口协议 v1。协商依据是协议能力，RustDesk 应用版本号不参与判断。组件安装和实机验收见 [Windows 被控端](../README.md)。
 
 ## 应用补丁与构建
 
-`viewport-1.5.3.patch` 对应 RustDesk 的 `1.5.3` 提交 `95cca3f661f635b3cc85c04935fe8d96d8f432ef`。在该提交的干净源码目录运行：
+`viewport-1.5.3.patch` 的构建基线为 RustDesk `1.5.3`，对应提交 `95cca3f661f635b3cc85c04935fe8d96d8f432ef`。在该提交的干净源码目录运行：
 
 ```bash
 git apply --check /path/to/rustdesk-snug/windows/rustdesk/viewport-1.5.3.patch

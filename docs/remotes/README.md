@@ -5,7 +5,7 @@ rustdesk-snug 安装在被控端。先按被控端的操作系统选择指南，
 | 被控端 | 使用与兼容性 | 开发与验证 |
 | --- | --- | --- |
 | macOS 14+ | [原版 RustDesk 使用说明](rustdesk.md) · [已知限制](../limitations.md#macos) | [工作原理](../how-it-works.md) · [端到端测试](../end-to-end.md) · [构建与发布](../development.md) |
-| Windows 11 x64 开发版 | [组件安装与实机验收](../../windows/README.md) · [已知限制](../limitations.md#windows) | [视口协议与 RustDesk 1.5.3 补丁](../../windows/rustdesk/README.md) |
+| Windows 11 x64 开发版 | [组件安装与实机验收](../../windows/README.md) · [已知限制](../limitations.md#windows) | [视口协议与 RustDesk 补丁](../../windows/rustdesk/README.md) |
 
 ## 维护资料
 

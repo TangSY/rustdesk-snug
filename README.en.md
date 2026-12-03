@@ -17,7 +17,7 @@ Connect from a phone, tablet, or computer. Select the rustdesk-snug display in t
 | Host | RustDesk requirements | Displays and windows |
 | --- | --- | --- |
 | **macOS 14+** · Apple Silicon / Intel | Stock RustDesk on the controller and host | Creates virtual displays from presets after connection approval. Supports Touch and Desktop modes, window switching, and screenshots in Touch mode. |
-| **Windows 11 x64** · Development build | Patched RustDesk 1.5.3 on both ends, plus the companion and IddCx driver on the host | Implements display sizing from the controller viewport, resizing on rotation, and moving running windows. Driver loading and video output on a phone still need Windows end-to-end testing. |
+| **Windows 11 x64** · Development build | RustDesk with Snug viewport support on both ends, plus the companion and IddCx driver on the host | Implements display sizing from the controller viewport, resizing on rotation, and moving running windows. Driver loading and video output on a phone still need Windows end-to-end testing. |
 
 <h2 id="download">Download and install</h2>
 

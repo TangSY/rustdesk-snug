@@ -1,6 +1,6 @@
 # RustDesk Windows 11 x64 被控端
 
-**开发版，待 Windows 实机验收。** Windows 端由 rustdesk-snug 伴侣、独立 IddCx 虚拟显示器驱动和适配版 RustDesk 1.5.3 组成。控制端也需安装适配版 RustDesk。
+**开发版，待 Windows 实机验收。** Windows 端由 rustdesk-snug 伴侣、独立 IddCx 虚拟显示器驱动和支持 Snug 视口协议的 RustDesk 组成。控制端与被控端均需支持该协议。现有补丁的构建基线为 RustDesk 1.5.3，其他版本的补丁移植和兼容性待验证。
 
 已验证伴侣和驱动 DLL 的交叉构建、视口协议及 Flutter 画布计算。驱动签名和加载、手机出画、转向及断线归位仍需实机验证。[Windows 伴侣构建](../.github/workflows/windows.yml)产出 `rustdesk-snug-windows-x64.zip` 测试包，内含伴侣程序。驱动和适配版 RustDesk 分别构建和安装。
 
