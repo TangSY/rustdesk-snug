@@ -57,15 +57,16 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 [macOS 构建与发布](../.github/workflows/release.yml)在 `TangSY/rustdesk-snug` 运行。先在 Actions 页面手动运行一次，可执行完整门禁并下载 `rustdesk-snug-ad-hoc` 测试产物。测试产物使用 ad-hoc 签名，供构建验收使用。
 
-正式发布前，在仓库 Settings → Environments 创建 `release-signing`，将部署来源限制为发布标签 `v*`。在该环境配置以下 Actions secrets，并在仓库的 Actions variables 配置 `APPLE_DEVELOPER_TEAM_ID`。已经分发过本项目安装包时，后续更新须沿用原签名团队。
+正式发布前，在仓库 **Settings → Environments → `release-signing`** 将部署来源限制为发布标签 `v*`，并配置下列环境 Secrets。在仓库的 **Settings → Secrets and variables → Actions → Variables** 配置 `APPLE_DEVELOPER_TEAM_ID`，值为签名证书所属团队的 Team ID。已经分发过本项目安装包时，后续更新须沿用原签名团队。
 
 | Actions secret | 内容 |
 | :--- | :--- |
 | `APPLE_DEVELOPER_ID_P12_BASE64` | 含 Developer ID Application 证书和私钥的 `.p12`，以 Base64 编码 |
-| `APPLE_DEVELOPER_ID_P12_PASSWORD` | 导出 `.p12` 时使用的密码 |
-| `APPLE_NOTARY_KEY_P8_BASE64` | 有权提交公证的 App Store Connect 团队 API 私钥 `.p8`，以 Base64 编码 |
-| `APPLE_NOTARY_KEY_ID` | 团队 API Key ID |
-| `APPLE_NOTARY_ISSUER_ID` | 团队 API Issuer ID |
+| `APPLE_DEVELOPER_ID_P12_PASSWORD` | 可选。填写导出 `.p12` 时使用的密码。空密码导出的 `.p12` 可以省略此项 |
+| `APPLE_ID` | 有权为该团队提交公证的 Apple 账号登录邮箱 |
+| `APPLE_APP_SPECIFIC_PASSWORD` | 在该 Apple 账号的「登录与安全 → App 专用密码」中生成的密码 |
+
+签名任务将 `.p12` 导入临时钥匙串，用 Apple 账号、App 专用密码和 Team ID 创建公证档案。打包时先签名，再提交公证。任务结束后删除临时钥匙串及其中的档案。
 
 1. 在本地与 `origin` 核对候选版本号是否已被使用，再更新仓库根目录的 `VERSION`，将对应提交合入 `main`。本仓库继承的 `v2.11.0` 指向上游 Snug，保留该历史标签。可用 `git tag --list v2.12.0` 和 `git ls-remote --exit-code --tags origin refs/tags/v2.12.0` 核对示例版本。本地无输出且远端查询返回 2，表示双方均无此标签。
 2. 在该提交打附注标签并推送到 `origin`，例如 `git tag -a v2.12.0 -m "rustdesk-snug 2.12.0：更新说明"` 和 `git push origin v2.12.0`。标签必须与提交内的 `VERSION` 一致。Release 正文与 App 内的更新日志都取自标签说明，App 会从标题去掉「rustdesk-snug <版本>：」前缀并省略「安装」一节。
