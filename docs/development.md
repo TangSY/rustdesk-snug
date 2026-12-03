@@ -66,7 +66,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 | `APPLE_ID` | 有权为该团队提交公证的 Apple 账号登录邮箱 |
 | `APPLE_APP_SPECIFIC_PASSWORD` | 在该 Apple 账号的「登录与安全 → App 专用密码」中生成的密码 |
 
-签名任务将 `.p12` 导入临时钥匙串，用 Apple 账号、App 专用密码和 Team ID 创建公证档案。打包时先签名，再提交公证。任务结束后删除临时钥匙串及其中的档案。
+签名任务将 `.p12` 导入临时钥匙串。空密码的 `.p12` 会先用运行器临时生成的密码重新封装。任务使用 Apple 账号、App 专用密码和 Team ID 创建公证档案，打包时先签名，再提交公证。任务结束后删除临时钥匙串及其中的档案。
 
 1. 在本地与 `origin` 核对候选版本号是否已被使用，再更新仓库根目录的 `VERSION`，将对应提交合入 `main`。本仓库继承的 `v2.11.0` 指向上游 Snug，保留该历史标签。可用 `git tag --list v2.12.0` 和 `git ls-remote --exit-code --tags origin refs/tags/v2.12.0` 核对示例版本。本地无输出且远端查询返回 2，表示双方均无此标签。
 2. 在该提交打附注标签并推送到 `origin`，例如 `git tag -a v2.12.0 -m "rustdesk-snug 2.12.0：更新说明"` 和 `git push origin v2.12.0`。标签必须与提交内的 `VERSION` 一致。Release 正文与 App 内的更新日志都取自标签说明，App 会从标题去掉「rustdesk-snug <版本>：」前缀并省略「安装」一节。
