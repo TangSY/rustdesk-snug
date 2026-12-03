@@ -60,6 +60,11 @@ extension AppController: AppIntents {
         applyPlan()
     }
 
+    func setKeepDockOff(_ on: Bool) {
+        guard changeConfig("程序坞不移入 Snug 屏幕 → \(on ? "开" : "关")", { $0.keepDockOff = on }) else { return }
+        syncDock()
+    }
+
     func setMainScreen(_ id: ScreenID?) {
         let name = id.flatMap { state.screen($0)?.name }
         guard changeConfig("设为主屏 → \(name.map { "「\($0)」" } ?? "不改")", { $0.mainScreen = id }) else { return }

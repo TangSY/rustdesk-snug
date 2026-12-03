@@ -34,6 +34,8 @@ macOS のインストーラーが公開されたら、[GitHub Releases](https://
 
 Mac アプリ内では RustDesk の入力操作を使用します。スマートフォンが 3 本指のスクロール操作を取得する場合は、RustDesk をマウスモードに切り替え、仮想マウスのスクロール矢印を使います。画面の設定、トラブルシューティング、権限は [macOS 利用・互換性ガイド](docs/remotes/rustdesk.md)（中国語）を参照してください。
 
+「設定 → 画面」で「Dock を Snug 画面に移動させない」をオンにすると、Dock を Mac 本体に残せます。Dock が左右にある場合は仮想ディスプレイの配置を調整します。メインディスプレイに設定した仮想画面には引き続き Dock が表示されます。
+
 <h2 id="windows">Windows 開発版</h2>
 
 操作端末と Windows ホストにパッチ適用済みの RustDesk を使います。デスクトップ操作の承認後、操作端末が画面の表示領域を通知し、コンパニオンアプリが IddCx ドライバーを使って仮想ディスプレイを作成または調整します。RustDesk のツールバーで画面を選び、App ライブラリから実行中のウィンドウを移動します。
@@ -64,5 +66,7 @@ cd rustdesk-snug
 <h2 id="license">謝辞とライセンス</h2>
 
 [zephyr4123/snug](https://github.com/zephyr4123/snug) がベースです。Windows ドライバーは [Microsoft の Indirect Display Driver サンプル](windows/README.md#驱动源码)を元にしています。
+
+上流プロジェクトでは本プロジェクトをコミュニティ移植版として紹介しています。Dock 対応を提供した Nexmoe に感謝します。
 
 [MIT](LICENSE) © 2026 AoyamaShou, © 2026 zephyr4123

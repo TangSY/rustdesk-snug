@@ -42,6 +42,7 @@ enum MacTokens {
     }
     enum IconTile {
         static let accessibility = TileToken(color: SwiftUI.Color(nsColor: .systemIndigo), symbol: "hand.raised.fill")
+        static let dock = TileToken(color: SwiftUI.Color(nsColor: .systemIndigo), symbol: "dock.rectangle")
         static let gestures = TileToken(color: SwiftUI.Color(nsColor: .systemOrange), symbol: "hand.tap.fill")
         static let launchAtLogin = TileToken(color: SwiftUI.Color(nsColor: .systemGray), symbol: "power")
         static let mainScreen = TileToken(color: SwiftUI.Color(nsColor: .systemIndigo), symbol: "menubar.rectangle")

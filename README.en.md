@@ -34,6 +34,8 @@ To capture the current window, enable screenshots in 「触控」 (Touch), grant
 
 Mac apps use RustDesk input. If your phone intercepts the three-finger scroll gesture, switch RustDesk to Mouse mode, show the virtual mouse, and use its scroll arrows. See the [macOS usage and compatibility guide](docs/remotes/rustdesk.md) (Chinese) for display settings, troubleshooting, and permissions.
 
+Enable “Keep the Dock off Snug screens” in Settings → Screens to keep the Dock on your Mac. If the Dock is on the left or right, the app adjusts the virtual display layout. A virtual display set as the main display can still show the Dock.
+
 <h2 id="windows">Windows development build</h2>
 
 Use patched RustDesk on the controller and Windows host. After desktop control is approved, the controller reports its viewport dimensions. The companion uses the IddCx driver to create or resize the virtual display. Select it in the RustDesk toolbar and move running windows from the App Library.
@@ -64,5 +66,7 @@ Quit rustdesk-snug from the menu bar so it can restore windows and remove virtua
 <h2 id="license">Credits and license</h2>
 
 Based on [zephyr4123/snug](https://github.com/zephyr4123/snug). The Windows driver derives from the [Microsoft Indirect Display Driver sample](windows/README.md#驱动源码).
+
+Upstream lists this project as a community port. Thanks to Nexmoe for the Dock integration.
 
 [MIT](LICENSE) © 2026 AoyamaShou, © 2026 zephyr4123

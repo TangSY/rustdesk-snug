@@ -1,7 +1,9 @@
 // AppController：把远控的观测、会话层和屏幕调度接在一起。
 // 每 0.5 秒一拍：适配器给出观测 → 会话层判断连没连、是不是同一次远程 → ScreenPlan 按配置算出要哪些屏，交给 DeskSet。
-// 要翻译手势的屏在时开手势翻译，范围跟着那几块屏走。全仓唯一写配置的地方；界面只读 state，意图见 AppController+Intents
+// 要翻译手势的屏在时开手势翻译，开着「程序坞不移入 Snug 屏幕」时不让程序坞落到 Snug 屏上，范围都跟着那几块屏走。
+// 全仓唯一写配置的地方；界面只读 state，意图见 AppController+Intents
 import AppKit
+import DockSystem
 import RustDeskSnugCore
 import RustDeskSnugSystem
 
@@ -30,6 +32,7 @@ final class AppController: Sendable {
     private let remotes = Remotes.all.map { $0.adapter.init() }
     private var session = RemoteSession()
     private let touch: TouchTap
+    private let dock: DockKeeper
     private var watcher: DisplayWatcher?
     private var tickTimer: Timer?
     private var lastTickAt: Date?
@@ -46,8 +49,10 @@ final class AppController: Sendable {
         let helper = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
         let windows = WindowService()
         let apps = AppService()
+        let arrangement = DisplayArrangementService()
         desks = DeskSet(displays: VirtualDisplayService(helper: helper), windows: windows, apps: apps,
-                        arrangement: DisplayArrangementService(), paths: paths, defaultZoom: store.config.zoomSteps)
+                        arrangement: arrangement, paths: paths, defaultZoom: store.config.zoomSteps)
+        dock = DockKeeper(arrangement: arrangement)
         catalog = AppCatalog(apps: apps, windows: windows, excluding: Set(remotes.flatMap(\.identity.bundleIDs)))
         touch = TouchTap(remotes: remotes.map(\.identity))
         state.config = store.config
@@ -105,6 +110,7 @@ final class AppController: Sendable {
         let watcher = DisplayWatcher { [weak self] in
             self?.desks.displaysChanged()
             self?.syncGestures()
+            self?.syncDock()
         }
         watcher.start()
         self.watcher = watcher
@@ -254,6 +260,7 @@ final class AppController: Sendable {
         screenshots.dismiss(outside: Set(desks.desks.compactMap { $0.value.display == nil ? nil : $0.key }))
         screenshots.viewingChanged(isWatching: state.watching)
         syncGestures()
+        syncDock()
     }
 
     private func screenshotChanged(_ overlay: ScreenshotOverlay?) {
@@ -284,6 +291,12 @@ final class AppController: Sendable {
             }
         }
         state.update(\.gesturesFailed, !touch.setRegions(covered.map(\.region), clickTarget: clickTarget))
+    }
+
+    /// 开着「程序坞不移入 Snug 屏幕」时不让程序坞落到 Snug 屏上（主屏那块除外，怎么拦见 DockSystem）。
+    /// 跟着屏走：建撤时从 desksChanged、换档和屏幕重排（含设主屏）时从 DisplayWatcher 调到这里；程序坞换边由它自己盯
+    func syncDock() {
+        dock.keep(store.config.keepDockOff ? state.desks.desks.values.compactMap(\.display) : [])
     }
 
     private func screenName(_ id: ScreenID) -> String {

@@ -144,6 +144,7 @@ protocol AppIntents: AnyObject, Sendable {
     func setScreenBehavior(_ id: ScreenID, _ behavior: ScreenBehavior)
     func renameScreen(_ id: ScreenID, _ name: String)
     func setKeepScreensReady(_ on: Bool)
+    func setKeepDockOff(_ on: Bool)
     /// 设为主屏的那块（常驻）；nil 不改主屏
     func setMainScreen(_ id: ScreenID?)
     func setGestures(_ on: Bool)

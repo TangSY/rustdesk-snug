@@ -142,6 +142,7 @@ RustDesk 更新后，连接 Mac 并切到 rustdesk-snug 屏，再运行 `rustdes
 | `RustDeskSnugSystem` | macOS 建屏撤屏、显示器配置、辅助功能、窗口与输入事件、截图 |
 | `RemoteRustDesk` | RustDesk 会话和捕获信号的映射、兼容自检的纯逻辑 |
 | `RemoteRustDeskSystem` | 核验 RustDesk 进程，读取本机 IPC 和捕获日志 |
+| `Dock`、`DockSystem` | 程序坞限制与屏幕排列，由 App 调用，`DockTests` 覆盖底边与侧边布局 |
 | `RustDeskSnug` | 设置、App 资源库、触摸模式和桌面模式界面、应用内更新 |
 
 `RustDeskSnug/App/Remotes.swift` 接入 RustDesk 适配器。`RustDeskSnugRelease` 和应用共用 `RustDeskSnugCore` 的更新包实现。`RustDeskSnugCoreTests` 覆盖核心逻辑，`RemoteRustDeskTests` 覆盖 IPC、会话与捕获日志回放，`RemoteContractTests` 覆盖适配器承诺的行为。

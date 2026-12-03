@@ -466,7 +466,7 @@ final class FakeArrangement: DisplayArrangement {
         return true
     }
 
-    func restore(_ saved: [DisplayID: CGPoint]) async -> Bool {
+    func place(_ saved: [DisplayID: CGPoint]) async -> Bool {
         journal.add("arrange \(saved.keys.sorted().map { "#\($0)" }.joined(separator: ","))")
         guard !fails else { return false }
         let online = origins()

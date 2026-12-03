@@ -107,6 +107,7 @@
       "about": "设置行左边的彩色小方块，里面是白色 SF Symbol。一种颜色只表示一类东西。没写 symbol 的只定颜色，图标由代码按状态给",
       "screen":         { "ref": "palette.blue", "note": "屏幕列表、屏幕详情：图标跟着这块屏的类别和方向（DeviceKind.symbol）" },
       "mainScreen":     { "ref": "palette.indigo", "symbol": "menubar.rectangle" },
+      "dock":           { "ref": "palette.indigo", "symbol": "dock.rectangle" },
       "gestures":       { "ref": "palette.orange", "symbol": "hand.tap.fill" },
       "zoom":           { "ref": "palette.green",  "note": "字号放大：手机、平板各一行，图标是那一档的设备（ZoomGroup.symbol）" },
       "screenshot":     { "ref": "palette.pink",   "symbol": "camera.viewfinder" },

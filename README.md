@@ -34,6 +34,8 @@ macOS 安装包发布后可在 [GitHub Releases](https://github.com/TangSY/rustd
 
 Mac 应用内沿用 RustDesk 的输入。遇到手机系统占用三指手势时，切换到 RustDesk「鼠标模式」，开启「显示虚拟鼠标」，用悬浮滚轮的上下箭头滚动。屏幕配置、选屏排查和权限说明见 [macOS 使用与兼容性](docs/remotes/rustdesk.md)。
 
+在「设置 → 屏幕」开启「程序坞不移入 Snug 屏幕」，可让程序坞留在 Mac 上。程序坞位于左侧或右侧时，应用会调整虚拟屏排列。设为主屏的虚拟屏仍可显示程序坞。
+
 <h2 id="windows">Windows 开发版</h2>
 
 使用适配版 RustDesk 的控制端和 Windows 被控端。批准桌面控制后，控制端上报远程画布尺寸，Windows 伴侣通过 IddCx 驱动建立或调整虚拟屏。用户在 RustDesk 工具栏选屏，再从 App 资源库移入运行中的窗口。
@@ -64,5 +66,7 @@ cd rustdesk-snug
 <h2 id="license">致谢与许可证</h2>
 
 基于上游 [zephyr4123/snug](https://github.com/zephyr4123/snug)。Windows 驱动源自 [Microsoft Indirect Display Driver 样例](windows/README.md#驱动源码)。
+
+上游已将本项目收录到社区移植名单。感谢 Nexmoe 提供程序坞适配。
 
 [MIT](LICENSE) © 2026 AoyamaShou，© 2026 zephyr4123

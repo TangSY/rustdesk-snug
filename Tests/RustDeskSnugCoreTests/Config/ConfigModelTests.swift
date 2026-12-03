@@ -22,6 +22,18 @@ struct ConfigModelTests {
         try JSONDecoder().decode(AppConfig.self, from: Data(json.utf8))
     }
 
+    @Test("程序坞不移入 Snug 屏幕：旧配置里没有就是关，只在开着时写进配置；类型写错按关读，不把整份配置判为损坏")
+    func keepDockOff() throws {
+        #expect(try !decode(#"{"gestures":false}"#).keepDockOff)
+        let on = try decode(#"{"keepDockOff":true}"#)
+        #expect(on.keepDockOff)
+        let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(on)) as? [String: Any]
+        #expect(saved?["keepDockOff"] as? Bool == true)
+        let off = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AppConfig())) as? [String: Any]
+        #expect(off?["keepDockOff"] == nil)
+        #expect(try !decode(#"{"keepDockOff":"yes"}"#).keepDockOff)
+    }
+
     @Test("2.5 的配置迁成一块竖屏手机屏：名字、身份不变，开关沿用总开关，型号沿用（没写类别的都是手机）")
     func migratesLegacyPhone() throws {
         let c = try decode(#"{"phoneScreen":false,"phone":{"model":"华为 Mate 70 Pro","screen":{"width":1260,"height":2832}},"zoomSteps":3}"#)

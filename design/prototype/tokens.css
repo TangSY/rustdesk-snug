@@ -156,6 +156,7 @@
   --mac-preview-text: #D6D6D6;
   --mac-tile-screen: var(--palette-blue);
   --mac-tile-main-screen: var(--palette-indigo);
+  --mac-tile-dock: var(--palette-indigo);
   --mac-tile-gestures: var(--palette-orange);
   --mac-tile-zoom: var(--palette-green);
   --mac-tile-screenshot: var(--palette-pink);

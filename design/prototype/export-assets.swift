@@ -11,7 +11,7 @@ try? FileManager.default.createDirectory(at: appsDir, withIntermediateDirectorie
 
 let symbols = [
     // Mac 端
-    "iphone", "ipad.landscape", "ipad", "laptopcomputer", "menubar.rectangle", "hand.tap.fill",
+    "iphone", "ipad.landscape", "ipad", "laptopcomputer", "menubar.rectangle", "dock.rectangle", "hand.tap.fill",
     "camera.viewfinder", "power", "hand.raised.fill", "record.circle", "arrow.down", "server.rack",
     "iphone.radiowaves.left.and.right", "iphone.slash", "exclamationmark.triangle.fill", "checkmark.circle.fill",
     "rectangle.on.rectangle", "hand.point.up.left", "gearshape", "gearshape.fill", "info.circle", "plus", "minus",

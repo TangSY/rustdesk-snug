@@ -5,7 +5,7 @@
 - [iOS skill 路由](skill-routing-ios.md) — SwiftUI 视图、iOS 验证闭环用哪个 skill
 - [项目定位](project-positioning.md) — RustDesk 的 macOS 和 Windows 被控端、上游来源与适配状态
 - [双平台文档](../docs/remotes/README.md) — 使用、开发与验收入口。Windows 开发版的驱动、客户端和实机清单见 [Windows 指南](../windows/README.md)
-- [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、屏幕模式与设备解耦（每块屏一个开关，上游 2.12.0）、字号分手机平板两档、一块屏不换方向、资源库、截图、按机型定比例、边界扩到电脑；移植和 macOS 13 不合进来
+- [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、程序坞留在本机（底部拦截、侧边挪屏）、屏幕模式与设备解耦（每块屏一个开关，上游 2.12.0）、字号分手机平板两档、一块屏不换方向、资源库、截图、按机型定比例、边界扩到电脑；移植和 macOS 13 不合进来
 - [Mac 实测注意](../docs/remotes/rustdesk.md) — 会话批准、捕获屏归属、权限、资源库输入和截图的验证记录
 - [命令行](project-cli.md) — rustdesk-snug <分组> <命令>（dev、release、ops、self）；新步骤加成分组命令、不另起脚本；生成的都在 .rustdesk-snug/；self link 只放软链
 - [发版](project-release.md) — 本项目发布到 TangSY/rustdesk-snug。签名、公证与可选国内源见开发文档。上游记录了测试包原地重打后旧进程的签名问题。

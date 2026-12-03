@@ -147,7 +147,7 @@ final class ScreenProbe: NSObject, NSApplicationDelegate {
             panels.values.forEach { $0.close() }
             panels = [:]
             if let saved = savedOrigins {
-                let ok = await arrangement.restore(saved)
+                let ok = await arrangement.place(saved)
                 say("排布摆回设主屏之前：\(ok ? "成功" : "失败（见日志）")，屏幕：\(Self.allDisplays())")
                 try? await Task.sleep(for: .seconds(1))
             }

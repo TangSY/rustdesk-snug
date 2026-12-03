@@ -70,6 +70,7 @@ final class RenderStub: AppIntents, TouchIntents, Navigation {
     func setScreenBehavior(_ id: ScreenID, _ behavior: ScreenBehavior) {}
     func renameScreen(_ id: ScreenID, _ name: String) {}
     func setKeepScreensReady(_ on: Bool) {}
+    func setKeepDockOff(_ on: Bool) {}
     func setMainScreen(_ id: ScreenID?) {}
     func setGestures(_ on: Bool) {}
     func setZoomSteps(_ steps: Int, for group: ZoomGroup) {}

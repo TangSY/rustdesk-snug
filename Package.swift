@@ -24,12 +24,16 @@ let package = Package(
         // RustDesk 会话与捕获判定在 Logic，本机 IPC 和日志读取在 System。
         .target(name: "RemoteRustDesk", dependencies: ["RustDeskSnugCore"], path: "Sources/Remotes/RustDesk/Logic"),
         .target(name: "RemoteRustDeskSystem", dependencies: ["RemoteRustDesk", "RustDeskSnugCore", "RustDeskSnugSystem"], path: "Sources/Remotes/RustDesk/System"),
+        // 程序坞功能由 App 接线，核心与系统层无需依赖。
+        .target(name: "Dock", dependencies: ["RustDeskSnugCore"], path: "Sources/Dock/Logic"),
+        .target(name: "DockSystem", dependencies: ["Dock", "RustDeskSnugCore"], path: "Sources/Dock/System"),
         .executableTarget(
             name: "RustDeskSnug",
             dependencies: [
                 "RustDeskSnugCore",
                 "RustDeskSnugSystem",
                 "RemoteRustDeskSystem",
+                "DockSystem",
                 .product(name: "PermissionFlow", package: "PermissionFlow"),
             ]
         ),
@@ -37,6 +41,7 @@ let package = Package(
         .executableTarget(name: "RustDeskSnugRelease", dependencies: ["RustDeskSnugCore"]),
         .testTarget(name: "RustDeskSnugCoreTests", dependencies: ["RustDeskSnugCore"]),
         .testTarget(name: "RemoteRustDeskTests", dependencies: ["RemoteRustDesk", "RemoteRustDeskSystem", "RustDeskSnugCore"], path: "Tests/Remotes/RustDesk", resources: [.copy("Fixtures")]),
+        .testTarget(name: "DockTests", dependencies: ["Dock", "RustDeskSnugCore"], path: "Tests/Dock"),
         .testTarget(name: "RemoteContractTests", dependencies: ["RustDeskSnugCore", "RemoteRustDesk"]),
     ]
 )

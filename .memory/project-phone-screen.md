@@ -38,6 +38,8 @@ metadata:
 - 每个新身份第一次上线多一份 ICC，测完列给主人清
 - 运行 `--probe-screens` 前按 RustDesk 诊断文档核对有没有远程会话。实验屏会让 macOS 重排显示器，等会话结束后再测。
 
+**程序坞搬家实测**（12-02，结论在 how-it-works「程序坞不移入」）：合成 `mouseMoved` 投 HID 层、停在屏最下面一行就能复现，约 0.27 秒搬过去，不用真手机。程序坞在哪块屏看 Dock 进程第 20 层那扇铺满整屏的窗口，`CoreDockGetRect` 会给旧值。在外接屏左下角压不动，推测是触发区只在程序坞那一段宽度内，不代表没有触发条件。改程序坞位置要 `killall Dock`，重启后它可能落到别的屏；测完 `defaults delete com.apple.dock orientation`，再把它搬回来。设主屏的实测要主人点头（会把主屏上的窗口换到 Snug 屏）：先列窗口，测试配置里写 `mainScreen` 加 `keepScreensReady` 直接起测试版，不过确认框；退出测试版时 Snug 自己摆回排布、撤屏，测完对一遍窗口（12-03 这样测过，全部复原）。**侧边**（12-03）：程序坞放左右两侧时落在紧贴主屏那条侧边的屏上（上下错开也算；主屏上下方的、隔空当的接不走），2.12.1 当时漏看了「改到左侧后程序坞已在 Snug 屏上」。换方向用 `CoreDockSetOrientationAndPinning`（同系统设置、不重启程序坞）；`UserDefaults(suiteName: "com.apple.dock")` 的 KVO 收得到别的进程改方向，要先读一次再订阅。CG 摆屏只在叠上时改位置，留空当照样接受。zsh 里 `$var` 不按空格拆参数，传坐标用 `${=var}`
+
 **ColorSync**：每块屏用固定身份（`ScreenConfig.serials`，新屏从 `AppConfig.serialBase` 起），实验屏用 999_000_001 起。colorsyncd 占 CPU 时先数 `/Library/ColorSync/Profiles/Displays/` 下 Snug 的 ICC 有没有变多。删 `.icc` 只给清单和命令，主人自己 sudo
 
 **屏幕与 App 实测**

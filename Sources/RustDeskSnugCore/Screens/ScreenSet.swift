@@ -343,7 +343,7 @@ public final class ScreenSet {
     private func restoreArrangement(because reason: String) async {
         guard let saved = savedOrigins else { return }
         onTopologyChange?()
-        if await arrangement.restore(saved) {
+        if await arrangement.place(saved) {
             Log.info("\(reason)，排布摆回设主屏之前（\(Self.describe(saved))）")
             savedOrigins = nil
             claimed = nil

@@ -143,13 +143,13 @@ public enum ScreenError: Error, CustomStringConvertible {
     }
 }
 
-/// 屏幕排布：设主屏、按记下的原点摆回去。主屏就是原点在 (0, 0) 的那块屏；只对本次登录生效
+/// 屏幕排布：设主屏、按给的原点摆屏。主屏就是原点在 (0, 0) 的那块屏；只对本次登录生效
 @MainActor
 public protocol DisplayArrangement: AnyObject {
     /// 每块在线屏此刻的原点（全局坐标，左上原点）
     func origins() -> [DisplayID: CGPoint]
     /// 把这块屏设成主屏：挪到原点，别的屏跟着平移，相对位置不变
     func makeMain(_ id: DisplayID) async -> Bool
-    /// 按记下的原点摆回去；记下之后才出现、或已经不在的屏不动
-    func restore(_ origins: [DisplayID: CGPoint]) async -> Bool
+    /// 按给的原点摆这几块屏，已经不在的不动：摆回设主屏之前的排布、给侧边的程序坞挪开 Snug 屏（DockSystem）都用它
+    func place(_ origins: [DisplayID: CGPoint]) async -> Bool
 }
