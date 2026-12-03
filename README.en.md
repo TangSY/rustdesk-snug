@@ -42,7 +42,7 @@ Use patched RustDesk on the controller and Windows host. After desktop control i
 
 The development build targets x64 editions of Windows 10 version 2004 or later and Windows 11. The companion checks the active display mode before moving windows and can restore their placement on startup after an unexpected exit. Driver loading, video on a phone, and window restoration still need end-to-end testing on both Windows versions.
 
-Tagged builds publish the companion ZIP and its SHA-256 checksum on the same [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases). Prepare the patched RustDesk clients separately. A verified signed driver package can be included in the same release. See the [Windows build and acceptance guide](windows/README.md) (Chinese).
+Tagged builds publish the companion ZIP and its SHA-256 checksum on the same [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases). Prepare the patched RustDesk clients separately. The same release can include an IddCx driver signed with the project development certificate, which test machines must trust as described in the installation guide. See the [Windows build and acceptance guide](windows/README.md) (Chinese).
 
 <h2 id="development">Development and testing</h2>
 

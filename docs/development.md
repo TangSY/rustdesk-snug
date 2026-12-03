@@ -72,7 +72,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 2. 在该提交打附注标签并推送到 `origin`，例如 `git tag -a v2.12.0 -m "rustdesk-snug 2.12.0：更新说明"` 和 `git push origin v2.12.0`。标签必须与提交内的 `VERSION` 一致。Release 正文与 App 内的更新日志都取自标签说明，App 会从标题去掉「rustdesk-snug <版本>：」前缀并省略「安装」一节。
 3. 发版门禁通过后，流水线在 `macos-15` 上用 Xcode 26.3 构建并公证 arm64/x86_64 通用 App 和 DMG，同时在 `windows-2025` 上测试并打包 Windows x64 伴侣。两边成功后，发布任务校验签名、公证票据及所有附件的 SHA-256，再公开同一个 GitHub Release，并核对下载地址和更新包的 HTTP 字节范围请求。写权限只交给发布任务。
 
-GitHub Release 提供 macOS 的 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg.sha256`、`rustdesk-snug-<版本>.pack`、`update.json`，以及 Windows 的 `rustdesk-snug-windows-x64.zip` 和 `rustdesk-snug-windows-x64.zip.sha256`。Windows 附件为伴侣开发版。构建时会逐项核对 ZIP 内容与原文件，签名驱动可用 `./windows/build.ps1 -SignedDriverDirectory <目录>` 验证和打包。若配置了 [签名驱动的输入地址和摘要](../windows/README.md#构建与打包)，Windows 工作流会核对输入摘要、签名和驱动 INF 的版本与日期，并把驱动 ZIP 和摘要随同一 Release 发布。组件依赖和系统要求见 [Windows 指南](../windows/README.md#系统要求)。若最后一步失败，在 Actions 选择 **Re-run failed jobs** 复用已构建的产物。草稿中已有内容相同的附件会复用。补传前后都核对完整附件清单和服务端摘要，通过后才公开。已公开的版本禁止覆盖。
+GitHub Release 提供 macOS 的 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg.sha256`、`rustdesk-snug-<版本>.pack`、`update.json`，以及 Windows 的 `rustdesk-snug-windows-x64.zip` 和 `rustdesk-snug-windows-x64.zip.sha256`。Windows 附件为伴侣开发版。启用 [Windows 驱动发布配置](../windows/README.md#构建与打包) 后，工作流会同时提供 `rustdesk-snug-iddcx-x64.zip` 和对应摘要，可使用项目开发证书在流水线签名，或校验已有的外部生产签名包。组件依赖和系统要求见 [Windows 指南](../windows/README.md#系统要求)。若最后一步失败，在 Actions 选择 **Re-run failed jobs** 复用已构建的产物。草稿中已有内容相同的附件会复用。补传前后都核对完整附件清单和服务端摘要，通过后才公开。已公开的版本禁止覆盖。
 
 多个标签可并行构建和签名，公开草稿按 GitHub Actions 发布队列依次执行。新草稿直接使用创建接口返回的 Release ID 上传附件、核对摘要和公开版本，无需等待按标签查询的列表更新。旧标签较晚完成时，仍可从该版本的 Release 下载，固定的「最新版」下载和更新地址继续指向较新的版本。
 

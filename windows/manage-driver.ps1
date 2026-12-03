@@ -3,7 +3,8 @@ param(
     [ValidateSet('Status', 'ReadStamp', 'CheckInf', 'Verify', 'Install')]
     [string]$Action = 'Status',
     [string]$PackageDirectory = (Join-Path $PSScriptRoot 'driver'),
-    [string]$SignTool = 'signtool.exe'
+    [string]$SignTool = 'signtool.exe',
+    [switch]$DevelopmentCertificate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,10 +71,21 @@ function Confirm-Package {
         $Reader.Dispose()
     }
     $Tool = (Get-Command $SignTool -CommandType Application).Source
-    & $Tool verify /kp /v $Cat
-    if ($LASTEXITCODE -ne 0) { throw 'Windows driver policy did not accept the catalog signature' }
+    $Policy = '/kp'
+    if ($DevelopmentCertificate) {
+        $Certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
+            (Join-Path $Folder 'RustDeskSnugIdd.cer')
+        )
+        $Signature = Get-AuthenticodeSignature -LiteralPath $Cat
+        if ($Signature.SignerCertificate.Thumbprint -ne $Certificate.Thumbprint) {
+            throw 'The catalog signer does not match the bundled development certificate'
+        }
+        $Policy = '/pa'
+    }
+    & $Tool verify $Policy /v $Cat
+    if ($LASTEXITCODE -ne 0) { throw "SignTool policy $Policy did not accept the catalog signature" }
     foreach ($Name in @('RustDeskSnugIdd.inf', 'RustDeskSnugIdd.dll')) {
-        & $Tool verify /kp /v /c $Cat (Join-Path $Folder $Name)
+        & $Tool verify $Policy /v /c $Cat (Join-Path $Folder $Name)
         if ($LASTEXITCODE -ne 0) { throw "$Name failed verification against the signed catalog" }
     }
 }

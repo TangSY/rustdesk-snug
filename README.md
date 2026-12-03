@@ -42,7 +42,7 @@ Mac 应用内沿用 RustDesk 的输入。遇到手机系统占用三指手势时
 
 开发版面向 Windows 10 2004 及以上和 Windows 11 x64。伴侣先确认 Windows 显示模式生效，再开放移入窗口。异常退出后可由伴侣重新启动时归位。驱动加载、手机出画和归位待两代 Windows 实机验收。
 
-带版本标签的构建会在同一个 [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases) 提供伴侣 ZIP 和 SHA-256 校验文件。适配版 RustDesk 需单独准备。签名驱动通过验证后可随同一版本发布。参见 [Windows 构建与验收](windows/README.md)。
+带版本标签的构建会在同一个 [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases) 提供伴侣 ZIP 和 SHA-256 校验文件。适配版 RustDesk 需单独准备。同一版本可提供 IddCx 开发签名驱动，测试机需按安装指南信任项目证书。参见 [Windows 构建与验收](windows/README.md)。
 
 <h2 id="development">开发与验收</h2>
 

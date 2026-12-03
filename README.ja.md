@@ -42,7 +42,7 @@ Mac アプリ内では RustDesk の入力操作を使用します。スマート
 
 開発版は Windows 10 バージョン 2004 以降と Windows 11 の x64 版を対象としています。コンパニオンアプリは表示モードの反映を確認してからウィンドウを移動し、異常終了後は次回起動時に元の位置へ戻せます。ドライバーの読み込み、スマートフォンでの表示、ウィンドウの復元は両 OS で実機検証が必要です。
 
-タグ付きのビルドでは、同じ [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases) にコンパニオンアプリの ZIP と SHA-256 チェックサムを掲載します。パッチ適用済みの RustDesk は別途用意します。検証済みの署名済みドライバーは同じリリースに含められます。[Windows ビルド・検証ガイド](windows/README.md)（中国語）を参照してください。
+タグ付きのビルドでは、同じ [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases) にコンパニオンアプリの ZIP と SHA-256 チェックサムを掲載します。パッチ適用済みの RustDesk は別途用意します。同じリリースでプロジェクトの開発用証明書で署名した IddCx ドライバーを配布できます。テスト機ではインストール手順に従って証明書を信頼してください。[Windows ビルド・検証ガイド](windows/README.md)（中国語）を参照してください。
 
 <h2 id="development">開発と検証</h2>
 

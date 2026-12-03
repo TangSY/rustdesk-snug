@@ -195,6 +195,11 @@ jobs:
         with:
           name: rustdesk-snug-windows-x64
           path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: needs.windows.outputs.development_driver == 'true'
+        with:
+          name: rustdesk-snug-iddcx-x64
+          path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
       - name: 校验产物、创建并公开 Release
         env:
           GH_TOKEN: ${{ github.token }}
