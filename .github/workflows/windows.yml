@@ -8,10 +8,6 @@ on:
         description: 校验配置的签名驱动并加入版本产物
         type: boolean
         default: false
-    outputs:
-      development_driver:
-        description: 是否已上传项目开发证书签名的驱动
-        value: ${{ jobs.sign_driver.outputs.packaged }}
   push:
     branches: [main]
     paths:
@@ -76,63 +72,6 @@ jobs:
           path: |
             .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip
             .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip.sha256
-            .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip
-            .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip.sha256
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 14
-
-  sign_driver:
-    name: 构建并签名 Windows IddCx 开发版
-    if: >-
-      github.repository == 'TangSY/rustdesk-snug' &&
-      ((inputs.include_signed_driver && github.ref_type == 'tag') ||
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
-      vars.RUSTDESK_SNUG_WINDOWS_DEV_SIGNING == 'true' &&
-      vars.RUSTDESK_SNUG_WINDOWS_DRIVER_URL == '' &&
-      vars.RUSTDESK_SNUG_WINDOWS_DRIVER_SHA256 == ''
-    # 使用带 VS 2022 WDK 扩展的镜像，避免 VS 2026 将项目按普通 C++ DLL 构建。
-    runs-on: windows-2022
-    timeout-minutes: 25
-    environment: windows-driver-signing
-    outputs:
-      packaged: ${{ steps.upload.outputs.artifact-id != '' }}
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: 签名 DLL 和 CAT
-        shell: pwsh
-        env:
-          DRIVER_PFX: ${{ secrets.WINDOWS_DRIVER_PFX_BASE64 }}
-          DRIVER_PASSWORD: ${{ secrets.WINDOWS_DRIVER_PFX_PASSWORD }}
-        run: |
-          if (-not $env:DRIVER_PFX -or -not $env:DRIVER_PASSWORD) {
-              throw 'Configure both Windows development signing secrets in windows-driver-signing'
-          }
-          $Pfx = Join-Path $env:RUNNER_TEMP 'driver-signing.pfx'
-          try {
-              [IO.File]::WriteAllBytes($Pfx, [Convert]::FromBase64String($env:DRIVER_PFX))
-              $Password = ConvertTo-SecureString $env:DRIVER_PASSWORD -AsPlainText -Force
-              $Signer = Import-PfxCertificate -FilePath $Pfx -Password $Password -CertStoreLocation 'Cert:\CurrentUser\My'
-              if (@($Signer).Count -ne 1 -or -not $Signer.HasPrivateKey) { throw 'Expected one signing certificate with a private key' }
-              $Public = Join-Path $env:RUNNER_TEMP 'driver-signing.cer'
-              Export-Certificate -Cert $Signer -FilePath $Public | Out-Null
-              # 只在一次性构建机建立开发证书信任。
-              Import-Certificate -FilePath $Public -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
-              Import-Certificate -FilePath $Public -CertStoreLocation 'Cert:\LocalMachine\TrustedPublisher' | Out-Null
-          } finally {
-              if (Test-Path -LiteralPath $Pfx) { Remove-Item -LiteralPath $Pfx -Force }
-              Remove-Item Env:DRIVER_PFX, Env:DRIVER_PASSWORD
-          }
-          ./windows/build.ps1 -Driver -DriverOnly -DriverSigningThumbprint $Signer.Thumbprint
-      - name: 保存开发版驱动和校验文件
-        id: upload
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: rustdesk-snug-iddcx-x64
-          path: |
             .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip
             .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip.sha256
           if-no-files-found: error

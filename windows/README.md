@@ -42,7 +42,7 @@ Windows 端由 rustdesk-snug 伴侣、独立 IddCx 虚拟显示器驱动和支�
 - 构建驱动需要 Windows SDK、WDK 和带 WDK 集成的 Visual Studio 开发者终端。使用 `./windows/build.ps1 -Driver` 获取驱动构建产物。脚本将仓库 INF 的 `DriverVer` 日期和版本传给 StampInf，并核对生成的 x64 INF、设备标识和 CAT 文件名。使用这份生成的 INF 制作目录并签名。 [StampInf 文档](https://learn.microsoft.com/windows-hardware/drivers/devtest/stampinf-command-options)
 - 将签名后的 INF、CAT 和 DLL 放在同一目录。运行 `./windows/build.ps1 -SignedDriverDirectory 'C:\path\to\signed-driver'` 生成独立的 `rustdesk-snug-iddcx-x64.zip` 和 SHA-256。`-SignTool` 可指定 WDK 签名工具路径。签名或文件校验失败时，构建会报错。
 - [Windows 伴侣构建](../.github/workflows/windows.yml)自动生成伴侣 ZIP 和摘要。[版本发布工作流](../.github/workflows/release.yml)将它们和 macOS 安装包放在同一 Release。
-- **项目开发签名**。在 GitHub 的 `windows-driver-signing` 环境配置 `WINDOWS_DRIVER_PFX_BASE64` 和 `WINDOWS_DRIVER_PFX_PASSWORD`，将环境限制到 `main` 和 `v*` 标签，并设置仓库变量 `RUSTDESK_SNUG_WINDOWS_DEV_SIGNING=true`。Windows 工作流构建 IddCx 驱动、签 DLL、按签名后的 DLL 生成 CAT 并签 CAT。验证签名和所有目录成员后，发布驱动 ZIP、公开证书和 ZIP 摘要，证书随 ZIP 提供。可从 `main` 手动运行 Windows 工作流核对这些产物。自签证书应保留到有效期内的后续发布；换证后测试机需重新建立信任。
+- **项目开发签名**。在 GitHub 的 `windows-driver-signing` 环境配置 `WINDOWS_DRIVER_PFX_BASE64` 和 `WINDOWS_DRIVER_PFX_PASSWORD`，将环境限制到 `main` 和 `v*` 标签，并设置仓库变量 `RUSTDESK_SNUG_WINDOWS_DEV_SIGNING=true`。Windows 工作流构建 IddCx 驱动、签 DLL、按签名后的 DLL 生成 CAT 并签 CAT。验证签名和所有目录成员后，发布驱动 ZIP、公开证书和 ZIP 摘要，证书随 ZIP 提供。可从 `main` 手动运行发布工作流并勾选「仅预检 Windows 开发签名驱动」来核对这些产物。自签证书应保留到有效期内的后续发布；换证后测试机需重新建立信任。
 - **外部生产签名**。在 GitHub Actions variables 同时设置 `RUSTDESK_SNUG_WINDOWS_DRIVER_URL` 与 `RUSTDESK_SNUG_WINDOWS_DRIVER_SHA256`。URL 使用 HTTPS，压缩包根目录包含签名后的 INF、CAT 和 DLL。此配置优先，工作流会核对下载摘要、按 Windows 驱动策略验签、核对目录成员和当前源码的驱动版本。两套配置均未启用时，只发布伴侣包。
 
 ## Windows 验收
