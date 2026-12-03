@@ -1,11 +1,11 @@
-# RustDesk 端到端验证
+# macOS 被控端验收
 
-在获准使用的 Mac 和安卓模拟器上测试原版 RustDesk。每次验收记下两端版本、当前显示器和结果。工具用法见 [实验台](../cli/lab/README.md)，已有记录见 [RustDesk 适配](remotes/rustdesk.md#153-联调)。
+在被控 Mac 与手机或安卓模拟器上测试原版 RustDesk。Windows 实机测试按 [Windows 验收](../windows/README.md#windows-验收)执行。每次验收记下两端版本、当前显示器和结果。工具用法见 [实验台](../cli/lab/README.md)，已有记录见 [RustDesk 适配](remotes/rustdesk.md#153-联调)。
 
 ## 准备
 
 1. 在 Mac 安装原版 RustDesk，启动 rustdesk-snug 开发版，授予辅助功能权限，启用一块测试手机屏。要测试截图时另行开启截图与录屏权限。
-2. 运行 `rustdesk-snug dev lab emu setup` 准备安卓模拟器。用 `rustdesk-snug dev lab emu install <apk>` 安装原版 RustDesk。需要配自建中继时，在模拟器内输入授权用于测试的配置。
+2. 控制端可用手机，使用安卓模拟器时先运行 `rustdesk-snug dev lab emu setup`。用 `rustdesk-snug dev lab emu install <apk>` 安装原版 RustDesk。需要配自建中继时，在模拟器内输入授权用于测试的配置。
 3. 可用 `rustdesk-snug dev lab events --user-data 100` 记录已核验的会话进程发来的输入样本。终端需要辅助功能或输入监控权限。手势会移动 Mac 的真实鼠标。
 
 ## 验证

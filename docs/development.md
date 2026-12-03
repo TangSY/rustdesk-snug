@@ -1,6 +1,6 @@
-# rustdesk-snug 开发
+# macOS 开发、构建与发布
 
-本地项目目录和 SwiftPM 包名为 `rustdesk-snug`。在仓库根目录使用 `./rustdesk-snug`。macOS 应用包和可执行文件分别为 `rustdesk-snug.app` 和 `rustdesk-snug`，SwiftPM 界面目标为 `RustDeskSnug`。
+本地项目目录和 SwiftPM 包名为 `rustdesk-snug`。在仓库根目录使用 `./rustdesk-snug`。macOS 应用包和可执行文件分别为 `rustdesk-snug.app` 和 `rustdesk-snug`，SwiftPM 界面目标为 `RustDeskSnug`。Windows 有独立构建和验收流程，见 [Windows 被控端](../windows/README.md)。
 
 本项目的 Git 远端 `origin` 和 GitHub 发布使用 [TangSY/rustdesk-snug](https://github.com/TangSY/rustdesk-snug)。`upstream` 用于对照 Snug 源码。
 
@@ -12,7 +12,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 | 命令 | 作用 |
 | :--- | :--- |
-| `rustdesk-snug dev check` | 门禁：先查远控适配层的边界（见「远控适配层」）与命令行自身（语法、各分组的帮助、模块变量的写法），再构建全部产物、运行全部测试（Swift Testing，以及 `cli/tools/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
+| `rustdesk-snug dev check` | 门禁。先查 [RustDesk 适配层边界](remotes/README.md#适配层边界)与命令行自身（语法、各分组的帮助、模块变量的写法），再构建全部产物、运行全部测试（Swift Testing，以及 `cli/tools/` 中的 Python 单测），任一步骤失败即以非零状态退出 |
 | `rustdesk-snug dev app` | 生成测试版 `.rustdesk-snug/build/rustdesk-snug.app`（通用二进制）并签名 |
 | `rustdesk-snug dev install` | 生成 App、安装至「应用程序」并打开；正在运行的 rustdesk-snug 会先正常退出，窗口先行归位 |
 | `rustdesk-snug dev remote-check rustdesk [小时]` | RustDesk 兼容自检（只读）。回看最近几小时的本机会话记录，默认 4 小时 |
@@ -103,7 +103,7 @@ GitHub Release 发布 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg
 | :--- | :--- | :--- |
 | `v<版本>/rustdesk-snug-<版本>.dmg`、`.sha256` | 各版本安装包，发布后不再更改 | 一年 |
 | `v<版本>/rustdesk-snug-<版本>.pack`、`update.json` | 应用内更新所用的分块包及其说明（见下文「应用内更新」） | 一年 |
-| `latest/rustdesk-snug.dmg` | 固定的最新版下载地址（README 与官网使用），只向更新的版本切换，下载文件名带版本号 | 5 分钟 |
+| `latest/rustdesk-snug.dmg` | 国内源的最新版下载地址，只向更新的版本切换，下载文件名带版本号 | 5 分钟 |
 | `latest/update.json` | App 启动时检查的地址，只向更新的版本切换 | 5 分钟 |
 | `media/<名称>.<指纹>.<后缀>` | README 的图片与视频，内容变化时地址随之变化 | 一年 |
 
@@ -116,7 +116,7 @@ GitHub Release 发布 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg
 - GitHub Release：只计 `.dmg`。`update.json`（App 检查更新）、`.sha256` 与 `.pack` 的下载数单独列出，不计入；每个版本扣除一次 `ship` 从下载地址的核对
 - 国内源：读取 CDN 访问日志，按「传输字节 ÷ 安装包大小」折算为完整下载次数，同一 IP 同一天最多计一次；`latest/rustdesk-snug.dmg` 按当时最新的版本折算
 - 每次运行先将下载域名的 CDN 访问日志（按小时分文件，国内与海外分开）同步到 `.rustdesk-snug/stats/logs/`，只下载未缓存或大小与 CDN 不一致的文件，需要腾讯云密钥。首次运行补齐 CDN 保留的 30 天，之后每次只下载新增的一两份；缓存长期保留，因此每月至少运行一次即可连续统计。日志含用户 IP，只存放在本机。日志最后一行超过 6 小时时会提示 CDN 日志延迟
-- 自测来源：每次运行记录的本机出口（只存 IP 的 sha256，位于 `.rustdesk-snug/stats/self-ips.json`），以及用 curl 拉取版本目录下 `update.json` 或 `.pack` 的来源（仅 `ship` / `mirror` 核对时如此）。用 curl 拉取 `media/` 或安装包的来源不视为自测：Linux 上的 curl、读取 README 的 AI 工具、替用户安装的 AI 助手都会这样请求
+- 自测来源：每次运行记录的本机出口（只存 IP 的 sha256，位于 `.rustdesk-snug/stats/self-ips.json`），以及用 curl 拉取版本目录下 `update.json` 或 `.pack` 的来源（仅 `ship` / `mirror` 核对时如此）。直接下载媒体或安装包的请求按常规访问统计
 
 ## 应用内更新
 
@@ -156,7 +156,7 @@ RustDesk 更新后，连接 Mac 并切到 rustdesk-snug 屏，再运行 `rustdes
 | `Desk`、`TouchDesk`、`DesktopDesk`、`DeskCore` | 一块屏上的事，按模式分两种，都实现协议 `Desk`：`TouchDesk` 铺满、换档、字号、换窗口（还原记录 `placed/<屏 id>.json`），`DesktopDesk` 只挪过来居中，可以好几个（挪过来的窗口一个一份）。两种共用的身份、状态（`DeskState`，`mode` 带各自的那部分）、排号（`DeskCore.Ticket`）、提示、按账放回在 `DeskCore`，各模式组合它、不继承。跨屏转交经 `lend` 交出 `Handover` |
 | `DeskSet` | 管所有 `Desk`：在同一条 `SerialLane` 上排队，处理跨屏的事（窗口从一块屏转到另一块、退出 App 时各屏归位、撤屏前清场、在手机上退出某块屏、换模式时先放回窗口再换一种 `Desk`）；只属于一种模式的动作才认具体是哪种；留下的账交给 `LeftBehindLedger`，盯退出和关窗交给 `RequestWatcher` |
 
-`AppController` 每拍把各家远控的观测交给会话层（`RemoteSession`），再按会话状态调 `ScreenPlan.wishes` 交给 `DeskSet.setWishes`（结论没变就什么都不做），界面只读 `AppState.desks`（每块屏的状态）。
+`AppController` 定期把 RustDesk 的观测交给会话层（`RemoteSession`），再按会话状态调 `ScreenPlan.wishes` 交给 `DeskSet.setWishes`（结论没变就什么都不做），界面只读 `AppState.desks`（每块屏的状态）。
 
 设计令牌：`design/design-tokens.json` 是界面数值的唯一来源。`Sources/RustDeskSnug/UI/DesignTokens.swift`（`MacTokens`、`TouchTokens`、`MotionTokens`）由测试生成，不手改；`DesignTokensTests` 校验两边一致。改了令牌后重新生成：
 
@@ -164,7 +164,7 @@ RustDesk 更新后，连接 Mac 并切到 rustdesk-snug 屏，再运行 `rustdes
 RUSTDESK_SNUG_WRITE_TOKENS=1 swift test --filter DesignTokensTests
 ```
 
-手势翻译分两半：`RustDeskSnugCore/Touch` 是纯状态机，一次手势只认一块范围 `TouchRegion`（位置与缩放倍数），不依赖哪块屏；`RustDeskSnugSystem` 中 `TouchTap` 负责监听线程，持有每块屏的范围，按下时按落点选定这次手势用哪一块，`TouchEvents` 负责读入与拼装事件。`AppController` 只决定范围：开着手势时，每块触摸模式的屏各一块范围，正在裁剪截图的那块除外。新增一种手势时，在状态机里加判定与 `TouchCommand`，在 `TouchEvents` 里拼装要补发的事件，再在 `TouchTap` 按命令分派处补上一支。
+手势翻译分两半：`RustDeskSnugCore/Touch` 是纯状态机，一次手势只认一块范围 `TouchRegion`（位置与缩放倍数），不依赖哪块屏；`RustDeskSnugSystem` 中 `TouchTap` 负责监听线程，持有每块屏的范围，按下时按落点选定这次手势用哪一块，`TouchEvents` 负责读入与拼装事件。`AppController` 只决定范围：开着手势时，在已确认捕获的触摸模式屏内设置手势范围。裁剪期间暂停该屏的手势翻译。新增一种手势时，在状态机里加判定与 `TouchCommand`，在 `TouchEvents` 里拼装要补发的事件，再在 `TouchTap` 按命令分派处补上一支。
 
 ## 启动参数
 
@@ -181,6 +181,8 @@ RUSTDESK_SNUG_WRITE_TOKENS=1 swift test --filter DesignTokensTests
 | `--restore-mode <屏幕编号> <模式编号> <宽> <高> <像素宽> <像素高> <刷新率> session\|permanent` | 辅助进程模式：将一块屏幕设回该模式后立即退出，只对当前登录生效或连同永久配置（供主程序内部调用：创建、移除 rustdesk-snug 的屏时被系统改变模式的屏幕） |
 
 ## 数据与日志
+
+卸载时先正常退出应用，再从「应用程序」移除 rustdesk-snug。需要清除个人设置和日志时，可在访达中定位下表路径，将应用数据目录与日志移入废纸篓。在系统设置中可移除应用的「辅助功能」（macOS 27 起为「设备控制和数据访问」）和录屏权限。
 
 | 位置 | 内容 |
 | :--- | :--- |

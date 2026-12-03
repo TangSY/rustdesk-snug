@@ -1,6 +1,6 @@
-# rustdesk-snug 设计说明
+# macOS 界面原型与设计令牌
 
-本地项目沿用上游 Snug 界面的设计令牌和原型。界面以这里的原型为准，产品定位见 [docs/PRODUCT.md](../docs/PRODUCT.md)。
+macOS 被控端沿用上游 Snug 的界面原型和设计令牌。产品范围见 [产品与交互约定](../docs/PRODUCT.md)。
 
 ```
 design/
@@ -23,7 +23,7 @@ swift design/prototype/export-assets.swift   # 第一次，或者加了新图标
 open design/prototype/index.html
 ```
 
-右上角可以切浅色、深色。原型的状态是 2026-11-17 主人确认过的版本，界面以它为准。
+原型右上角可切换浅色与深色外观。
 
 检查改动时用 Safari 的内核截图，别只用 Chrome 加本地服务器（Safari 直接打开本地文件时有自己的限制，比如 CSS 遮罩读不了本地图片）：
 

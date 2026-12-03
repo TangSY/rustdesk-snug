@@ -1,6 +1,6 @@
-# rustdesk-snug 实验台
+# macOS 被控端实验台
 
-适配远控时用来取证的工具：拿安卓模拟器当控制端，自动连接、选屏、做手势、截画面；同时录被控 Mac 这边的信号。入口是 `rustdesk-snug dev lab`，产物在 `.rustdesk-snug/lab`，安卓 SDK 装在 `.rustdesk-snug/android-sdk`，都不进 git。
+使用安卓模拟器操作 RustDesk 控制端，录制被控 Mac 的会话、显示器和输入证据。入口是 `rustdesk-snug dev lab`，产物在 `.rustdesk-snug/lab`，安卓 SDK 装在 `.rustdesk-snug/android-sdk`，都不进 git。
 
 闭环流程见 [端到端验证](../../docs/end-to-end.md)。实测记录见 [RustDesk 适配说明](../../docs/remotes/rustdesk.md)。
 
@@ -8,7 +8,7 @@
 
 ```bash
 rustdesk-snug dev lab emu setup          # 下载命令行工具、模拟器、Android 15 arm64 镜像（约 3 GB），建 AVD rustdesk-snug-controller
-rustdesk-snug dev lab emu boot --window  # 开窗口，人在里面装远控、登录（键盘已打开）
+rustdesk-snug dev lab emu boot --window  # 开启模拟器窗口，便于操作 RustDesk
 rustdesk-snug dev lab emu install <apk>
 ```
 
@@ -48,5 +48,5 @@ rustdesk-snug dev lab rec stop <名>
 ## 实测时的注意
 
 - 往远程画面上点按、滑动会变成 Mac 上真实的鼠标事件，和人手上的触控板抢同一个光标；测手势前确认主人不在用电脑。手势放在 `--probe-screens` 建的实验屏上做（铺满屏的图案窗口，点不到别的东西），手指别滑出画面范围
-- 每次换实验条件都要重新连接再看控制端的屏幕列表：有的远控列表只在连上时取一次，切屏、关开面板都不刷新
+- 记录每轮 RustDesk 两端版本、选中的显示器和当前渲染模式
 - 开发版 rustdesk-snug 建屏、挪窗口都是真的：用 `--probe-screens` 建的实验屏按 Ctrl-C（`pkill -INT`）撤

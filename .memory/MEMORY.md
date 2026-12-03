@@ -3,12 +3,13 @@
 - [前端 skill 路由](skill-routing-frontend.md) — 网页 UI、动效、手势交互用哪个 skill（impeccable 主导）
 - [通用 skill 路由](skill-routing-general.md) — 密钥、多仓、云运维、Multica、编排、长任务、去 AI 腔用哪个 skill
 - [iOS skill 路由](skill-routing-ios.md) — SwiftUI 视图、iOS 验证闭环用哪个 skill
-- [项目定位](project-positioning.md) — 本地项目 rustdesk-snug、上游 Snug、适配状态与历史记录
+- [项目定位](project-positioning.md) — RustDesk 的 macOS 和 Windows 被控端、上游来源与适配状态
+- [双平台文档](../docs/remotes/README.md) — 使用、开发与验收入口。Windows 开发版的驱动、客户端和实机清单见 [Windows 指南](../windows/README.md)
 - [产品](project-product.md) — 目标与已拍板的取舍：设主屏可选且常驻、屏幕模式与设备解耦（每块屏一个开关，上游 2.12.0）、字号分手机平板两档、一块屏不换方向、资源库、截图、按机型定比例、边界扩到电脑；移植和 macOS 13 不合进来
 - [Mac 实测注意](../docs/remotes/rustdesk.md) — 会话批准、捕获屏归属、权限、资源库输入和截图的验证记录
 - [命令行](project-cli.md) — rustdesk-snug <分组> <命令>（dev、release、ops、self）；新步骤加成分组命令、不另起脚本；生成的都在 .rustdesk-snug/；self link 只放软链
 - [发版](project-release.md) — 本项目发布到 TangSY/rustdesk-snug。签名、公证与可选国内源见开发文档。上游记录了测试包原地重打后旧进程的签名问题。
-- [国内源与 README](project-domestic-mirror.md) — 本项目可配置独立国内源与 CDN 日志同步。上游记录包括 dl.zephyrxiang.com/snug/、README 结构、截图规格与 camo 故障。
+- [国内源与 README](project-domestic-mirror.md) — 本项目可配置独立国内源与 CDN 日志同步。另存上游镜像及 GitHub 图片代理问题的维护记录。
 - [演示录制（进行中）](project-demo-recording.md) — 三块屏原画并排，正式素材和粗剪已就绪；全在 footage/（绝不进 git），主人说交接时才交给 kineto
 - [iPhone Duo 内屏比例](project-iphone-duo.md) — 上游 2.11.1（PR #73）：内屏按原生比例、外屏照常扣；#72 已回复，真机待作者验证
 - [无显示器的 Mac](project-headless-mac.md) — 虚拟屏可能替换系统生成的默认屏幕，详见已知限制
