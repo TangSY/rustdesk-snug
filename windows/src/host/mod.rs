@@ -1,13 +1,12 @@
 mod display;
 mod pipe;
+mod topology;
 mod windows;
+mod worker;
 
-use self::windows::{PlacedWindow, Window};
-use rustdesk_snug_windows::{
-    session::{DisplayAction, DisplaySession, SessionSample},
-    viewport::Viewport,
-};
-use std::{cell::RefCell, fs, io, os::windows::ffi::OsStrExt, path::PathBuf, ptr, time::Instant};
+pub use self::worker::diagnose;
+use self::worker::{Command, Worker};
+use std::{cell::RefCell, io, os::windows::ffi::OsStrExt, ptr};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::Gdi::{GetSysColorBrush, COLOR_WINDOW},
@@ -79,13 +78,12 @@ fn message_loop() -> io::Result<()> {
 }
 
 struct Panel {
-    rustdesk: PathBuf,
-    session: DisplaySession,
-    driver: Option<display::Driver>,
-    desired: Option<Viewport>,
+    worker: Worker,
     bounds: Option<RECT>,
-    placed: Option<PlacedWindow>,
-    running: Vec<Window>,
+    placed: bool,
+    ready: bool,
+    revision: u64,
+    items: Vec<usize>,
     status: HWND,
     list: HWND,
     library: HWND,
@@ -93,22 +91,13 @@ struct Panel {
 
 impl Panel {
     fn new() -> io::Result<Self> {
-        let installed = std::env::var_os("ProgramW6432")
-            .or_else(|| std::env::var_os("ProgramFiles"))
-            .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::NotFound, "Program Files is unavailable")
-            })?;
-        let rustdesk = PathBuf::from(installed)
-            .join("RustDesk")
-            .join("rustdesk.exe");
         Ok(Self {
-            rustdesk: fs::canonicalize(rustdesk)?,
-            session: DisplaySession::default(),
-            driver: None,
-            desired: None,
+            worker: Worker::start()?,
             bounds: None,
-            placed: None,
-            running: Vec::new(),
+            placed: false,
+            ready: false,
+            revision: 0,
+            items: Vec::new(),
             status: ptr::null_mut(),
             list: ptr::null_mut(),
             library: ptr::null_mut(),
@@ -144,8 +133,7 @@ impl Panel {
             0,
         )?;
         unsafe { ShowWindow(self.library, SW_HIDE) };
-        self.refresh();
-        if unsafe { SetTimer(hwnd, 1, 500, None) } == 0 {
+        if unsafe { SetTimer(hwnd, 1, 100, None) } == 0 {
             return Err(io::Error::last_os_error());
         }
         unsafe { ShowWindow(hwnd, SW_SHOWNORMAL) };
@@ -154,91 +142,42 @@ impl Panel {
     }
 
     fn tick(&mut self, hwnd: HWND) -> io::Result<()> {
-        let sample = match pipe::sample(&self.rustdesk) {
-            Ok(sample) => sample,
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::NotFound | io::ErrorKind::WouldBlock
-                ) =>
-            {
-                SessionSample::Unavailable
-            }
-            Err(error) => {
-                self.notice(&format!("RustDesk 会话信息暂不可用：{error}"));
-                SessionSample::Unavailable
-            }
-        };
-        if let Some(action) = self.session.observe(sample, Instant::now()) {
-            match action {
-                DisplayAction::Apply(mode) => {
-                    if self.driver.is_none() {
-                        self.driver = Some(display::Driver::open()?);
-                    }
-                    let driver = self.driver.as_ref().expect("driver opened");
-                    driver.apply(mode)?;
-                    self.desired = Some(mode);
-                }
-                DisplayAction::Remove => {
-                    self.placed = None;
-                    if let Some(driver) = self.driver.as_ref() {
-                        driver.remove()?;
-                    }
-                    self.driver = None;
-                    self.desired = None;
-                    self.bounds = None;
-                    self.expand(hwnd)?;
-                    self.notice("等待已授权的 RustDesk 会话");
+        let snapshot = self.worker.snapshot();
+        self.notice(&snapshot.status);
+        self.ready = snapshot.ready;
+        if self.revision != snapshot.revision {
+            unsafe { SendMessageW(self.list, LB_RESETCONTENT, 0, 0) };
+            self.items.clear();
+            for (index, title) in snapshot.titles.iter().enumerate() {
+                let title = wide(title);
+                if unsafe { SendMessageW(self.list, LB_ADDSTRING, 0, title.as_ptr() as LPARAM) }
+                    >= 0
+                {
+                    self.items.push(index);
                 }
             }
-            self.session.applied(action);
+            self.revision = snapshot.revision;
         }
-        if let Some(mode) = self.desired {
-            if let Some(bounds) = display::work_area(mode)? {
-                let changed = self.bounds.is_none_or(|last| rect(last) != rect(bounds));
-                if changed {
-                    self.bounds = Some(bounds);
-                    if let Some(window) = &self.placed {
-                        if let Err(error) = window.fit(bounds) {
-                            self.placed = None;
-                            self.notice(&format!("窗口无法重新铺满：{error}"));
-                        }
-                    }
-                    self.layout(hwnd)?;
-                }
-                self.notice(&format!("虚拟屏已就绪 · {} × {}", mode.width, mode.height));
-            } else {
-                self.bounds = None;
-                self.notice("等待虚拟显示器上线");
-            }
+        if self.bounds.map(rect) != snapshot.bounds.map(rect) || self.placed != snapshot.placed {
+            self.bounds = snapshot.bounds;
+            self.placed = snapshot.placed;
+            self.layout(hwnd)?;
         }
         Ok(())
     }
 
-    fn refresh(&mut self) {
-        unsafe { SendMessageW(self.list, LB_RESETCONTENT, 0, 0) };
-        self.running = Window::running()
-            .into_iter()
-            .filter(|window| {
-                let label = window.label();
-                unsafe { SendMessageW(self.list, LB_ADDSTRING, 0, label.as_ptr() as LPARAM) >= 0 }
-            })
-            .collect();
-    }
-
-    fn select(&mut self, hwnd: HWND) -> io::Result<()> {
-        let Some(bounds) = self.bounds else {
+    fn select(&self) -> io::Result<()> {
+        if !self.ready {
             return Err(io::Error::other("请先连接 RustDesk 并等待虚拟屏上线"));
-        };
-        let index = unsafe { SendMessageW(self.list, LB_GETCURSEL, 0, 0) };
-        if index < 0 || index as usize >= self.running.len() {
-            return Ok(());
         }
-        self.placed = None;
-        let window = self.running.remove(index as usize);
-        self.refresh();
-        self.placed = Some(window.place(bounds)?);
-        self.layout(hwnd)
+        let index = unsafe { SendMessageW(self.list, LB_GETCURSEL, 0, 0) };
+        if let Some(&index) = self.items.get(index as usize) {
+            self.worker.send(Command::Place {
+                revision: self.revision,
+                index,
+            })?;
+        }
+        Ok(())
     }
 
     fn expand(&self, hwnd: HWND) -> io::Result<()> {
@@ -250,7 +189,7 @@ impl Panel {
     }
 
     fn layout(&self, hwnd: HWND) -> io::Result<()> {
-        if let (Some(bounds), Some(_)) = (self.bounds, &self.placed) {
+        if let (Some(bounds), true) = (self.bounds, self.placed) {
             unsafe { ShowWindow(self.library, SW_SHOW) };
             return move_panel(hwnd, bounds.left, bounds.bottom - 85, 205, 85);
         }
@@ -259,17 +198,6 @@ impl Panel {
 
     fn notice(&self, message: &str) {
         unsafe { SetWindowTextW(self.status, wide(message).as_ptr()) };
-    }
-}
-
-impl Drop for Panel {
-    fn drop(&mut self) {
-        self.placed = None;
-        if let Some(driver) = self.driver.take() {
-            if let Err(error) = driver.remove() {
-                eprintln!("cannot remove the RustDesk Snug monitor: {error}");
-            }
-        }
     }
 }
 
@@ -333,16 +261,9 @@ unsafe extern "system" fn window_proc(
                     panel.tick(hwnd)
                 } else {
                     match argument as u16 {
-                        OPEN => panel.select(hwnd),
-                        RESTORE | SHOW_LIBRARY => {
-                            panel.placed = None;
-                            panel.refresh();
-                            panel.expand(hwnd)
-                        }
-                        REFRESH => {
-                            panel.refresh();
-                            Ok(())
-                        }
+                        OPEN => panel.select(),
+                        RESTORE | SHOW_LIBRARY => panel.worker.send(Command::Restore),
+                        REFRESH => panel.worker.send(Command::Refresh),
                         _ => Ok(()),
                     }
                 };

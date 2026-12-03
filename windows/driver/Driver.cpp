@@ -601,7 +601,11 @@ void IndirectDeviceContext::CleanupOwner(WDFFILEOBJECT owner)
     lock_guard<mutex> lock(m_Control);
     if (m_Owner == owner)
     {
-        RemoveMonitor();
+        const auto status = RemoveMonitor();
+        if (!NT_SUCCESS(status))
+        {
+            OutputDebugStringW(L"RustDesk Snug: monitor departure failed when closing its control handle");
+        }
         m_Owner = nullptr;
     }
 }

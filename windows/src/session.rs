@@ -13,6 +13,16 @@ pub struct RemoteViewport {
     pub height: u32,
 }
 
+impl RemoteViewport {
+    pub fn display_mode(self) -> Option<Viewport> {
+        Viewport {
+            width: self.width,
+            height: self.height,
+        }
+        .mode()
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SessionSample {
     Active(RemoteViewport),
@@ -38,11 +48,7 @@ impl DisplaySession {
     /// 失败时下次观测可以重试，不能当成已经改变了屏幕。
     pub fn observe(&mut self, sample: SessionSample, now: Instant) -> Option<DisplayAction> {
         if let SessionSample::Active(viewport) = sample {
-            let raw = Viewport {
-                width: viewport.width,
-                height: viewport.height,
-            };
-            if let Some(mode) = raw.mode() {
+            if let Some(mode) = viewport.display_mode() {
                 self.idle_since = None;
                 if self.applied == Some(mode) {
                     self.pending = None;
