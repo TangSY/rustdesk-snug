@@ -14,7 +14,8 @@ rustdesk-snug release：发版
   check-tag <标签> 校验标签、VERSION 和当前提交，输出版本号
   dist [<标签>]   Developer ID 签名，App 和 dmg 各自公证、装订票据，再生成应用内更新包；给出标签时也生成 update.json
   ship            本机发版：把关 → check → dist → 写 update.json → 上传并核对 GitHub Release 草稿 →
-                  公开并核对下载地址；已配置国内源时一并上传和核对。--prepared 使用 CI 已校验的产物
+                  公开并核对下载地址；已配置国内源时一并上传和核对。
+                  --prepared 使用 CI 的 macOS 产物，--prepared-with-windows 同时发布 Windows 伴侣包
   mirror <版本>   把 GitHub 上已经公开的版本补传到国内源：rustdesk-snug release mirror 2.0.0
 
 改好 VERSION，将提交合入 main，再推送带说明的同名标签，GitHub Actions 会构建并发版。
@@ -172,7 +173,8 @@ github_release_record() {
 # 草稿中的文件按 GitHub 实际收到的摘要校验。中断时只补传缺项，已上传的不同内容必须先排查。
 publish_github_release() {
   local version=$1 release_id=$2 state=$3 tag="v$1" out="$DIST/$1"
-  local -a files=("${(@f)$(release_files "$version")}") missing
+  shift 3
+  local -a files=("${(@f)$(release_files "$version")}" "$@") missing
   local -A expected uploaded
   local file digest asset_state records line
   for file in "${files[@]}"; do
@@ -242,10 +244,12 @@ publish_github_release() {
 
 cmd_ship() {
   local mode=${1:-}
-  [[ -z $mode || $mode == --prepared ]] || die "用法：rustdesk-snug release ship [--prepared]"
+  [[ -z $mode || $mode == --prepared || $mode == --prepared-with-windows ]] \
+    || die "用法：rustdesk-snug release ship [--prepared|--prepared-with-windows]"
   configure_distribution
   local version; version="$(read_version)"
   local tag="v$version" out="$DIST/$version"
+  local -a windows_files=()
 
   step "把关"
   [[ -z "$(git status --porcelain)" ]] || die "工作区有没提交的改动：发出去的会和标签对不上"
@@ -263,10 +267,22 @@ cmd_ship() {
     [[ $release_id =~ '^[0-9]+$' && ( $state == draft || $state == published ) ]] || die "GitHub 返回了异常的 $tag 发布状态"
   fi
 
-  if [[ $mode == --prepared ]]; then
+  if [[ -n $mode ]]; then
     dist_is_current "$version" || die "$out 缺少与当前提交一致的安装包或更新包"
     local -a files=("${(@f)$(release_files "$version")}")
     (cd "$out" && shasum -a 256 "${files[@]}" | cmp -s - SHA256SUMS) || die "$out 的发布产物校验未通过"
+    if [[ $mode == --prepared-with-windows ]]; then
+      local archive=rustdesk-snug-windows-x64.zip
+      (cd "$out" && shasum -a 256 "$archive" | cmp -s - "$archive.sha256") \
+        || die "$out 的 Windows 伴侣包或 SHA-256 文件校验未通过"
+      windows_files=("$archive" "$archive.sha256")
+      local driver=rustdesk-snug-iddcx-x64.zip
+      if [[ -e "$out/$driver" || -e "$out/$driver.sha256" ]]; then
+        (cd "$out" && shasum -a 256 "$driver" | cmp -s - "$driver.sha256") \
+          || die "$out 的 Windows 签名驱动包或 SHA-256 文件校验未通过"
+        windows_files+=("$driver" "$driver.sha256")
+      fi
+    fi
     local dmg="$out/rustdesk-snug-$version.dmg"
     verify_distribution_signature "$dmg"
     xcrun stapler validate -q "$dmg"
@@ -278,7 +294,7 @@ cmd_ship() {
     run_gate
     cmd_dist "$tag"
   fi
-  publish_github_release "$version" "$release_id" "$state"
+  publish_github_release "$version" "$release_id" "$state" "${windows_files[@]}"
 
   if [[ -n $DOWNLOAD_BASE ]]; then
     publish_cos "$version" "$out"

@@ -28,8 +28,9 @@ See the [RustDesk guide](remotes/rustdesk.md) (in Chinese).
 
 | Limitation | What to do |
 | --- | --- |
+| The development driver INF targets Windows 10 version 2004 (build 19041) or later | Signed driver loading and end-to-end testing are pending on both Windows 10 and Windows 11 x64. |
 | The development build requires a separate driver and Snug viewport support | Use RustDesk builds with Snug viewport support on both ends. Install the signed driver and run the companion on the host. |
 | Automatic display creation requires controller viewport dimensions | Approve desktop control, wait for the first frame in the patched controller, then select the new display in the toolbar. |
-| CI packages the companion for testing | Follow the Windows acceptance checklist for driver loading, video on a phone, rotation, and window restoration on disconnect. |
+| GitHub Releases include the companion development package | Follow the Windows acceptance checklist for driver loading, video on a phone, rotation, and window restoration after disconnect or a forced exit. |
 
 See [Windows build and testing](../windows/README.md) (Chinese).

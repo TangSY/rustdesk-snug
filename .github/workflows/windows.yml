@@ -2,6 +2,12 @@ name: Windows 伴侣构建
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      include_signed_driver:
+        description: 校验配置的签名驱动并加入版本产物
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -23,15 +29,59 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: 测试并构建
         shell: pwsh
-        run: ./windows/build.ps1
-      - name: 保存测试包
+        env:
+          INCLUDE_SIGNED_DRIVER: ${{ inputs.include_signed_driver || github.event_name == 'workflow_dispatch' }}
+          SIGNED_DRIVER_URL: ${{ vars.RUSTDESK_SNUG_WINDOWS_DRIVER_URL }}
+          SIGNED_DRIVER_SHA256: ${{ vars.RUSTDESK_SNUG_WINDOWS_DRIVER_SHA256 }}
+        run: |
+          if ($env:INCLUDE_SIGNED_DRIVER -ne 'true' -or
+              (-not $env:SIGNED_DRIVER_URL -and -not $env:SIGNED_DRIVER_SHA256)) {
+              ./windows/build.ps1
+              return
+          }
+          $Uri = $null
+          if (-not [uri]::TryCreate($env:SIGNED_DRIVER_URL, [UriKind]::Absolute, [ref]$Uri) -or
+              $Uri.Scheme -ne 'https' -or $env:SIGNED_DRIVER_SHA256 -notmatch '^[0-9a-fA-F]{64}$') {
+              throw 'Set an HTTPS driver archive URL and its SHA-256 together'
+          }
+          $DriverInput = New-Item -ItemType Directory -Force '.rustdesk-snug/windows/signed-driver-input'
+          $Archive = Join-Path $DriverInput.FullName 'signed-driver.zip'
+          Invoke-WebRequest -Uri $Uri -OutFile $Archive -TimeoutSec 60
+          if ((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ne $env:SIGNED_DRIVER_SHA256) {
+              throw 'Signed driver input SHA-256 mismatch'
+          }
+          $Zip = [IO.Compression.ZipFile]::OpenRead($Archive)
+          try {
+              foreach ($Name in @('RustDeskSnugIdd.inf', 'RustDeskSnugIdd.cat', 'RustDeskSnugIdd.dll')) {
+                  $Entry = $Zip.GetEntry($Name)
+                  if ($null -eq $Entry) { throw "Signed driver archive is missing $Name at its root" }
+                  [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, (Join-Path $DriverInput.FullName $Name))
+              }
+          } finally {
+              $Zip.Dispose()
+          }
+          $SdkBin = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
+          $SignTool = Get-ChildItem -LiteralPath $SdkBin -Directory |
+              Where-Object Name -Match '^\d+\.\d+\.\d+\.\d+$' |
+              Sort-Object { [version]$_.Name } -Descending |
+              ForEach-Object { Join-Path $_.FullName 'x64/signtool.exe' } |
+              Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+              Select-Object -First 1
+          if (-not $SignTool) { throw 'Windows SDK SignTool is unavailable' }
+          ./windows/build.ps1 -SignedDriverDirectory $DriverInput.FullName -SignTool $SignTool
+      - name: 保存伴侣包与校验文件
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: rustdesk-snug-windows-x64
-          path: .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip
+          path: |
+            .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip
+            .rustdesk-snug/windows/rustdesk-snug-windows-x64.zip.sha256
+            .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip
+            .rustdesk-snug/windows/rustdesk-snug-iddcx-x64.zip.sha256
           if-no-files-found: error
           include-hidden-files: true
-          retention-days: 7
+          retention-days: 14

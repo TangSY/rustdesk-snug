@@ -27,6 +27,6 @@ rustdesk-snug 为 RustDesk 的 macOS 与 Windows 被控端提供虚拟屏和窗�
 - **不做要托管服务器的功能**（11-27 婉拒 #64「Mac 通知推到手机」：要自建中转服务器加「完全磁盘访问」）：主人：「一看到服务器说要托管的，就觉得没有必要了」「成本太高」。Snug 保持纯本地，除静态下载资源外不运营在线服务
 - **最低系统不降到 macOS 13**（PR #34）：要拆 Observation、多屏判断在 Ventura 上失效，主人：「不要为了一小部分人去大破坏」。对方独立成仓后可链进「社区移植」
 
-**Windows 屏幕适配**。被控端使用独立系统层，根据适配版 RustDesk 上报的画布尺寸调整虚拟显示器。
+**Windows 屏幕适配**。被控端使用独立系统层，根据适配版 RustDesk 上报的画布尺寸调整虚拟显示器。目标为 Windows 10 2004 及以上与 Windows 11 x64。显示器通过 Container ID 确认归属，移动前按用户和会话保存窗口恢复记录。驱动安装要求见 [Windows 系统要求](../windows/README.md#系统要求)。
 
 **使用这些记录**。设计交互时核对控制端能否独立完成、原版 RustDesk 的常规控制是否可用，以及调整过的屏幕和窗口能否恢复。协作偏好见 [[feedback-product-thinking]]，实测记录见 [[project-phone-screen]]，多屏见 [[project-multi-screen]]。

@@ -9,7 +9,7 @@ metadata:
 ---
 
 - 本地项目只适配 RustDesk。macOS 版通过原版 RustDesk 的授权入站桌面会话创建虚拟屏，捕获屏确认后启动相应交互。诊断与验证记录见 `docs/remotes/rustdesk.md`。项目仓库为 TangSY/rustdesk-snug，上游 Snug 通过 `upstream` 跟踪。
-- Windows 11 x64 被控端为开发版。控制端和被控端均需支持 Snug 视口协议，当前补丁基于 RustDesk 1.5.3，被控端还需伴侣和独立 IddCx 驱动。驱动加载、转向、手机出画及断开归位待实机验收。构建和验收入口为 [Windows 指南](../windows/README.md)。
+- Windows x64 被控端为开发版。IddCx 驱动 INF 从 Windows 10 2004（19041）起提供安装段，Windows 11 21H2（22000）起使用系统 UMDF 安装段。控制端和被控端均需支持 Snug 视口协议，当前补丁基于 RustDesk 1.5.3，被控端还需伴侣和独立 IddCx 驱动。驱动加载、转向、手机出画和异常退出后恢复待 Windows 10／11 实机验收。构建和验收入口为 [Windows 指南](../windows/README.md)。
 - 三语 README 说明当前支持范围，[双平台文档索引](../docs/remotes/README.md) 汇总使用、开发和验证入口。
 
 ## 上游记录

@@ -13,6 +13,8 @@ ASSETS = (
     f"rustdesk-snug-{VERSION}.pack",
     "update.json",
 )
+WINDOWS_ASSETS = ("rustdesk-snug-windows-x64.zip", "rustdesk-snug-windows-x64.zip.sha256")
+DRIVER_ASSETS = ("rustdesk-snug-iddcx-x64.zip", "rustdesk-snug-iddcx-x64.zip.sha256")
 UPLOAD_MISSING = f"upload:{ASSETS[2]} {ASSETS[3]}"
 CHECK_LATEST = "download:latest/download/update.json"
 CHECK_VERSIONED = [f"download:download/v{VERSION}/{name}" for name in ASSETS]
@@ -24,6 +26,7 @@ readonly CLI=$1/cli
 source "$CLI/lib/common.zsh"
 source "$CLI/commands/release.zsh"
 fixture_version=$2 fixture_state=$3 fixture_latest=$4
+shift 4
 
 gh() {
   case "$1 $2" in
@@ -55,12 +58,15 @@ gh() {
 
 verify_download() { print -r -- "download:${1#"$REPO_URL/releases/"}" >> calls; }
 curl() { print -r -- '206:1'; }
-publish_github_release "$fixture_version" 50 "$fixture_state"
+publish_github_release "$fixture_version" 50 "$fixture_state" "$@"
 """
 
 
 class PublishTest(unittest.TestCase):
-    def publish(self, *, before=ASSETS[:2], after=ASSETS, extra_after=False, latest="", state="draft"):
+    def publish(self, *, before=ASSETS[:2], after=None, extra_after=False, latest="", state="draft", extra_assets=()):
+        assets = ASSETS + extra_assets
+        if after is None:
+            after = assets
         work = ROOT / ".rustdesk-snug"
         work.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="test-release-", dir=work) as scratch:
@@ -68,7 +74,7 @@ class PublishTest(unittest.TestCase):
             out = scratch / ".rustdesk-snug" / "dist" / VERSION
             out.mkdir(parents=True)
             records = {}
-            for name in ASSETS:
+            for name in assets:
                 content = name.encode()
                 (out / name).write_bytes(content)
                 digest = hashlib.sha256(content).hexdigest()
@@ -79,7 +85,7 @@ class PublishTest(unittest.TestCase):
                 updated += "unexpected.txt\tsha256:0\tuploaded\n"
             (scratch / "assets-after").write_text(updated)
             result = subprocess.run(
-                ["/bin/zsh", "-f", "-s", str(ROOT), VERSION, state, latest],
+                ["/bin/zsh", "-f", "-s", str(ROOT), VERSION, state, latest, *extra_assets],
                 input=PUBLISH, capture_output=True, text=True, cwd=scratch, timeout=15,
                 env={"PATH": "/usr/bin:/bin", "LC_ALL": "en_US.UTF-8"},
             )
@@ -90,6 +96,29 @@ class PublishTest(unittest.TestCase):
         result, calls = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [UPLOAD_MISSING, "edit:--latest=true", CHECK_LATEST, *CHECK_VERSIONED])
+
+    def test_draft_retry_uploads_and_verifies_windows_assets(self):
+        result, calls = self.publish(before=ASSETS, extra_assets=WINDOWS_ASSETS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, [
+            f"upload:{' '.join(WINDOWS_ASSETS)}", "edit:--latest=true", CHECK_LATEST,
+            *CHECK_VERSIONED, *(f"download:download/v{VERSION}/{name}" for name in WINDOWS_ASSETS),
+        ])
+
+    def test_missing_windows_checksum_keeps_draft(self):
+        result, calls = self.publish(before=ASSETS, after=ASSETS + WINDOWS_ASSETS[:1], extra_assets=WINDOWS_ASSETS)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(WINDOWS_ASSETS[1], result.stderr)
+        self.assertEqual(calls, [f"upload:{' '.join(WINDOWS_ASSETS)}"])
+
+    def test_signed_driver_assets_travel_with_windows_companion(self):
+        windows = WINDOWS_ASSETS + DRIVER_ASSETS
+        result, calls = self.publish(before=ASSETS, extra_assets=windows)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, [
+            f"upload:{' '.join(windows)}", "edit:--latest=true", CHECK_LATEST,
+            *CHECK_VERSIONED, *(f"download:download/v{VERSION}/{name}" for name in windows),
+        ])
 
     def test_publish_rejects_an_extra_asset_after_upload(self):
         result, calls = self.publish(extra_after=True)

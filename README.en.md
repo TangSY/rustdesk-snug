@@ -17,7 +17,7 @@ Connect from a phone, tablet, or computer. Select the rustdesk-snug display in t
 | Host | RustDesk requirements | Displays and windows |
 | --- | --- | --- |
 | **macOS 14+** · Apple Silicon / Intel | Stock RustDesk on the controller and host | Creates virtual displays from presets after connection approval. Supports Touch and Desktop modes, window switching, and screenshots in Touch mode. |
-| **Windows 11 x64** · Development build | RustDesk with Snug viewport support on both ends, plus the companion and IddCx driver on the host | Implements display sizing from the controller viewport, resizing on rotation, and moving running windows. Driver loading and video output on a phone still need Windows end-to-end testing. |
+| **Windows 10 2004+ / Windows 11 x64** · Development build | RustDesk with Snug viewport support on both ends, plus the companion and IddCx driver on the host | Implements display sizing from the controller viewport, resizing on rotation, and moving running windows. Driver loading and video output on a phone still need Windows end-to-end testing. |
 
 <h2 id="download">Download and install</h2>
 
@@ -38,7 +38,9 @@ Mac apps use RustDesk input. If your phone intercepts the three-finger scroll ge
 
 Use patched RustDesk on the controller and Windows host. After desktop control is approved, the controller reports its viewport dimensions. The companion uses the IddCx driver to create or resize the virtual display. Select it in the RustDesk toolbar and move running windows from the App Library.
 
-CI produces a companion test ZIP. Build the patched RustDesk clients and driver separately, and sign the driver package. See the [Windows build and acceptance guide](windows/README.md) (Chinese) for prerequisites, installation, and testing.
+The development build targets x64 editions of Windows 10 version 2004 or later and Windows 11. The companion checks the active display mode before moving windows and can restore their placement on startup after an unexpected exit. Driver loading, video on a phone, and window restoration still need end-to-end testing on both Windows versions.
+
+Tagged builds publish the companion ZIP and its SHA-256 checksum on the same [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases). Prepare the patched RustDesk clients separately. A verified signed driver package can be included in the same release. See the [Windows build and acceptance guide](windows/README.md) (Chinese).
 
 <h2 id="development">Development and testing</h2>
 

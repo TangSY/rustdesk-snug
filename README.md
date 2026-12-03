@@ -17,7 +17,7 @@
 | 被控端 | RustDesk 要求 | 虚拟屏与窗口 |
 | --- | --- | --- |
 | **macOS 14+** · Apple Silicon / Intel | 控制端和被控端均使用原版 RustDesk | 授权连接后按预设创建虚拟屏。支持触摸与桌面模式、窗口切换和触摸模式截图。 |
-| **Windows 11 x64** · 开发版 | 两端均需支持 Snug 视口协议的 RustDesk。被控端另需伴侣和 IddCx 驱动 | 按控制端画布尺寸建屏，具备转向后重新调整和移入运行中窗口的实现。驱动加载和手机出画待 Windows 实机验收。 |
+| **Windows 10 2004+ / Windows 11 x64** · 开发版 | 两端均需支持 Snug 视口协议的 RustDesk。被控端另需伴侣和 IddCx 驱动 | 按控制端画布尺寸建屏，具备转向后重新调整和移入运行中窗口的实现。驱动加载和手机出画待 Windows 实机验收。 |
 
 <h2 id="download">下载与安装</h2>
 
@@ -38,7 +38,9 @@ Mac 应用内沿用 RustDesk 的输入。遇到手机系统占用三指手势时
 
 使用适配版 RustDesk 的控制端和 Windows 被控端。批准桌面控制后，控制端上报远程画布尺寸，Windows 伴侣通过 IddCx 驱动建立或调整虚拟屏。用户在 RustDesk 工具栏选屏，再从 App 资源库移入运行中的窗口。
 
-当前 CI 产物为伴侣测试 ZIP。适配客户端和驱动需分别构建，驱动包需签名。依赖、安装顺序和验收项见 [Windows 构建与验收](windows/README.md)。
+开发版面向 Windows 10 2004 及以上和 Windows 11 x64。伴侣先确认 Windows 显示模式生效，再开放移入窗口。异常退出后可由伴侣重新启动时归位。驱动加载、手机出画和归位待两代 Windows 实机验收。
+
+带版本标签的构建会在同一个 [GitHub Release](https://github.com/TangSY/rustdesk-snug/releases) 提供伴侣 ZIP 和 SHA-256 校验文件。适配版 RustDesk 需单独准备。签名驱动通过验证后可随同一版本发布。参见 [Windows 构建与验收](windows/README.md)。
 
 <h2 id="development">开发与验收</h2>
 

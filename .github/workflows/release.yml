@@ -1,4 +1,4 @@
-name: macOS 构建与发布
+name: macOS 与 Windows 构建发布
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 
 concurrency:
-  group: macos-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: release-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -161,10 +161,18 @@ jobs:
           retention-days: 14
           compression-level: 0
 
+  windows:
+    name: 构建 Windows 开发版
+    needs: verify
+    if: github.event_name == 'push' && needs.verify.outputs.version != ''
+    uses: ./.github/workflows/windows.yml
+    with:
+      include_signed_driver: true
+
   publish:
     name: 发布到 GitHub
     if: github.event_name == 'push' && needs.verify.outputs.version != ''
-    needs: [verify, sign]
+    needs: [verify, sign, windows]
     runs-on: macos-15
     timeout-minutes: 20
     concurrency:
@@ -183,8 +191,12 @@ jobs:
         with:
           name: release-${{ needs.verify.outputs.version }}
           path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: rustdesk-snug-windows-x64
+          path: .rustdesk-snug/dist/${{ needs.verify.outputs.version }}/
       - name: 校验产物、创建并公开 Release
         env:
           GH_TOKEN: ${{ github.token }}
           MAC_SIGNING_TEAM_ID: ${{ vars.APPLE_DEVELOPER_TEAM_ID }}
-        run: ./rustdesk-snug release ship --prepared
+        run: ./rustdesk-snug release ship --prepared-with-windows
