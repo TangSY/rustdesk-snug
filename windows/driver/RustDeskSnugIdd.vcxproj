@@ -26,7 +26,10 @@
     <ClInclude Include="Control.h" />
   </ItemGroup>
   <ItemGroup>
-    <Inf Include="RustDeskSnugIdd.inf" />
+    <Inf Include="RustDeskSnugIdd.inf">
+      <DateStamp Condition="'$(SnugDriverDate)' != ''">$(SnugDriverDate)</DateStamp>
+      <TimeStamp Condition="'$(SnugDriverVersion)' != ''">$(SnugDriverVersion)</TimeStamp>
+    </Inf>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{2D54CB75-8B17-4F11-97DC-847B0244CD46}</ProjectGuid>

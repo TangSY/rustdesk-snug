@@ -112,27 +112,27 @@ function Find-KitTool {
 }
 
 if ($Driver) {
-    $MsBuild = (Get-Command msbuild.exe -CommandType Application -ErrorAction SilentlyContinue).Source
+    $VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    $MsBuild = $null
+    if (Test-Path -LiteralPath $VsWhere -PathType Leaf) {
+        # WDK 的 INF 验证任务随 MSBuild 位数加载本机 DLL。
+        $MsBuild = & $VsWhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\amd64\MSBuild.exe'
+        if ($LASTEXITCODE -ne 0) { throw 'Visual Studio discovery failed' }
+    }
     if (-not $MsBuild) {
-        $VsWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-        $MsBuild = & $VsWhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe'
-        if ($LASTEXITCODE -ne 0 -or -not $MsBuild) { throw 'Visual Studio MSBuild is unavailable' }
+        $MsBuild = (Get-Command msbuild.exe -CommandType Application -ErrorAction Stop).Source
     }
     $DriverOut = (New-Item -ItemType Directory -Path "$Out/wdk-$([guid]::NewGuid())" -Force).FullName
     $Project = Join-Path $PSScriptRoot 'driver/RustDeskSnugIdd.vcxproj'
-    $PreviousDate = $env:STAMPINF_DATE
-    $PreviousVersion = $env:STAMPINF_VERSION
+    $DriverDate = $SourceStamp.Date.ToString('MM/dd/yyyy', [cultureinfo]::InvariantCulture)
+    $DriverVersion = $SourceStamp.Version.ToString()
     $PrivatePackage = $env:PRIVATE_DRIVER_PACKAGE
     try {
-        # StampInf uses the SDK version or a development timestamp by default.
-        $env:STAMPINF_DATE = $SourceStamp.Date.ToString('MM/dd/yyyy', [cultureinfo]::InvariantCulture)
-        $env:STAMPINF_VERSION = $SourceStamp.Version.ToString()
+        # PRIVATE_DRIVER_PACKAGE 会覆盖传给 StampInf 的日期和版本。
         $env:PRIVATE_DRIVER_PACKAGE = $null
-        & $MsBuild $Project /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=WindowsUserModeDriver10.0 /p:SignMode=Off /p:EnableInf2cat=false "/p:OutDir=$DriverOut/" "/p:IntDir=$DriverOut/obj/"
+        & $MsBuild $Project /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=WindowsUserModeDriver10.0 /p:SignMode=Off /p:EnableInf2cat=false "/p:OutDir=$DriverOut/" "/p:IntDir=$DriverOut/obj/" "/p:SnugDriverDate=$DriverDate" "/p:SnugDriverVersion=$DriverVersion"
         if ($LASTEXITCODE -ne 0) { throw 'Windows display driver build failed' }
     } finally {
-        $env:STAMPINF_DATE = $PreviousDate
-        $env:STAMPINF_VERSION = $PreviousVersion
         $env:PRIVATE_DRIVER_PACKAGE = $PrivatePackage
     }
     $BuiltInf = Join-Path $DriverOut 'RustDeskSnugIdd.inf'
