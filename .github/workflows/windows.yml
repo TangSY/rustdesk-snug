@@ -91,7 +91,8 @@ jobs:
       vars.RUSTDESK_SNUG_WINDOWS_DEV_SIGNING == 'true' &&
       vars.RUSTDESK_SNUG_WINDOWS_DRIVER_URL == '' &&
       vars.RUSTDESK_SNUG_WINDOWS_DRIVER_SHA256 == ''
-    runs-on: windows-2025
+    # 使用带 VS 2022 WDK 扩展的镜像，避免 VS 2026 将项目按普通 C++ DLL 构建。
+    runs-on: windows-2022
     timeout-minutes: 25
     environment: windows-driver-signing
     outputs:

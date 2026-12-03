@@ -128,7 +128,7 @@ if ($Driver) {
         $env:STAMPINF_DATE = $SourceStamp.Date.ToString('MM/dd/yyyy', [cultureinfo]::InvariantCulture)
         $env:STAMPINF_VERSION = $SourceStamp.Version.ToString()
         $env:PRIVATE_DRIVER_PACKAGE = $null
-        & $MsBuild $Project /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /p:EnableInf2cat=false "/p:OutDir=$DriverOut/" "/p:IntDir=$DriverOut/obj/"
+        & $MsBuild $Project /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=WindowsUserModeDriver10.0 /p:SignMode=Off /p:EnableInf2cat=false "/p:OutDir=$DriverOut/" "/p:IntDir=$DriverOut/obj/"
         if ($LASTEXITCODE -ne 0) { throw 'Windows display driver build failed' }
     } finally {
         $env:STAMPINF_DATE = $PreviousDate
