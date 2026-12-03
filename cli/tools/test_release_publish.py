@@ -15,7 +15,7 @@ ASSETS = (
 )
 WINDOWS_ASSETS = ("rustdesk-snug-windows-x64.zip", "rustdesk-snug-windows-x64.zip.sha256")
 DRIVER_ASSETS = ("rustdesk-snug-iddcx-x64.zip", "rustdesk-snug-iddcx-x64.zip.sha256")
-UPLOAD_MISSING = f"upload:{ASSETS[2]} {ASSETS[3]}"
+UPLOAD_MISSING = [f"upload:{name}" for name in ASSETS[2:]]
 CHECK_LATEST = "download:latest/download/update.json"
 CHECK_VERSIONED = [f"download:download/v{VERSION}/{name}" for name in ASSETS]
 
@@ -26,44 +26,76 @@ readonly CLI=$1/cli
 source "$CLI/lib/common.zsh"
 source "$CLI/commands/release.zsh"
 fixture_version=$2 fixture_state=$3 fixture_latest=$4
-shift 4
+fixture_release_id=$5 fixture_created_id=$6
+readonly fixture_draft_id=${fixture_release_id:-$fixture_created_id}
+readonly fixture_tag_sha=1111111111111111111111111111111111111111
+readonly fixture_notes=$'测试发布标题\n\n- 第一项\n- 第二项'
+shift 6
+
+git() {
+  case $1 in
+    for-each-ref) print -r -- "$fixture_notes" ;;
+    rev-parse)
+      [[ $2 == "refs/tags/v$fixture_version" ]] || die "未预期的 Git 引用：$2"
+      print -r -- "$fixture_tag_sha"
+      ;;
+    *) die "未预期的 Git 命令：$1" ;;
+  esac
+}
 
 gh() {
   case "$1 $2" in
     'api --hostname')
       case $4 in
         graphql) print -r -- "$fixture_latest" ;;
+        "repos/$GH_REPO/git/ref/tags/v$fixture_version") print -r -- "$fixture_tag_sha" ;;
         --paginate)
-          [[ $5 == "repos/$GH_REPO/releases/50/assets?per_page=100" ]] || die "未预期的附件读取：$5"
+          if [[ $5 == "repos/$GH_REPO/releases?per_page=100" ]]; then
+            print -r -- 'list:releases' >> calls
+            return 0
+          fi
+          [[ $5 == "repos/$GH_REPO/releases/$fixture_draft_id/assets?per_page=100" ]] || die "未预期的附件读取：$5"
           local file=assets-before
           [[ ! -e uploaded ]] || file=assets-after
-          if [[ $7 == *'select(.state == "uploaded")'* ]]; then
-            cut -f1,2 "$file"
-          else
-            cat "$file"
-          fi
+          cat "$file"
+          ;;
+        --method)
+          case "$5 $6" in
+            "POST repos/$GH_REPO/releases")
+              [[ $8 == "tag_name=v$fixture_version" && ${10} == "name=rustdesk-snug $fixture_version" &&
+                 ${12} == "body=$fixture_notes" && ${14} == draft=true ]] || die "创建草稿的参数不一致"
+              print -r -- 'create:draft' >> calls
+              print -r -- "$fixture_created_id"
+              ;;
+            "POST https://uploads.github.com/repos/$GH_REPO/releases/$fixture_draft_id/assets")
+              local name=${8#name=} file=${12}
+              [[ ${file:t} == "$name" && -f $file ]] || die "上传附件的参数不一致"
+              print -r -- "upload:$name" >> calls
+              touch uploaded
+              ;;
+            "PATCH repos/$GH_REPO/releases/$fixture_draft_id")
+              [[ $8 == "tag_name=v$fixture_version" && ${10} == draft=false ]] || die "公开草稿的参数不一致"
+              print -r -- "publish:${12}" >> calls
+              ;;
+            *) die "未预期的 API：$5 $6" ;;
+          esac
           ;;
         *) die "未预期的 API：$4" ;;
       esac
       ;;
-    'release upload')
-      shift 3
-      print -r -- "upload:${(j: :)${@##*/}}" >> calls
-      touch uploaded
-      ;;
-    'release edit') print -r -- "edit:${@: -1}" >> calls ;;
     *) die "未预期的 GitHub 命令：$1 $2" ;;
   esac
 }
 
 verify_download() { print -r -- "download:${1#"$REPO_URL/releases/"}" >> calls; }
 curl() { print -r -- '206:1'; }
-publish_github_release "$fixture_version" 50 "$fixture_state" "$@"
+publish_github_release "$fixture_version" "$fixture_release_id" "$fixture_state" "$@"
 """
 
 
 class PublishTest(unittest.TestCase):
-    def publish(self, *, before=ASSETS[:2], after=None, extra_after=False, latest="", state="draft", extra_assets=()):
+    def publish(self, *, before=ASSETS[:2], after=None, extra_after=False, latest="",
+                state="draft", extra_assets=(), release_id="50", created_id="73"):
         assets = ASSETS + extra_assets
         if after is None:
             after = assets
@@ -85,7 +117,7 @@ class PublishTest(unittest.TestCase):
                 updated += "unexpected.txt\tsha256:0\tuploaded\n"
             (scratch / "assets-after").write_text(updated)
             result = subprocess.run(
-                ["/bin/zsh", "-f", "-s", str(ROOT), VERSION, state, latest, *extra_assets],
+                ["/bin/zsh", "-f", "-s", str(ROOT), VERSION, state, latest, release_id, created_id, *extra_assets],
                 input=PUBLISH, capture_output=True, text=True, cwd=scratch, timeout=15,
                 env={"PATH": "/usr/bin:/bin", "LC_ALL": "en_US.UTF-8"},
             )
@@ -95,13 +127,27 @@ class PublishTest(unittest.TestCase):
     def test_draft_retry_uploads_only_missing_assets(self):
         result, calls = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, [UPLOAD_MISSING, "edit:--latest=true", CHECK_LATEST, *CHECK_VERSIONED])
+        self.assertEqual(calls, [*UPLOAD_MISSING, "publish:make_latest=true", CHECK_LATEST, *CHECK_VERSIONED])
+
+    def test_new_draft_can_publish_before_it_appears_in_release_list(self):
+        result, calls = self.publish(before=(), state="", release_id="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, [
+            "create:draft", *(f"upload:{name}" for name in ASSETS),
+            "publish:make_latest=true", CHECK_LATEST, *CHECK_VERSIONED,
+        ])
+
+    def test_invalid_draft_id_stops_before_upload(self):
+        result, calls = self.publish(before=(), state="", release_id="", created_id="null")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("未返回有效的 Release ID", result.stderr)
+        self.assertEqual(calls, ["create:draft"])
 
     def test_draft_retry_uploads_and_verifies_windows_assets(self):
         result, calls = self.publish(before=ASSETS, extra_assets=WINDOWS_ASSETS)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [
-            f"upload:{' '.join(WINDOWS_ASSETS)}", "edit:--latest=true", CHECK_LATEST,
+            *(f"upload:{name}" for name in WINDOWS_ASSETS), "publish:make_latest=true", CHECK_LATEST,
             *CHECK_VERSIONED, *(f"download:download/v{VERSION}/{name}" for name in WINDOWS_ASSETS),
         ])
 
@@ -109,14 +155,14 @@ class PublishTest(unittest.TestCase):
         result, calls = self.publish(before=ASSETS, after=ASSETS + WINDOWS_ASSETS[:1], extra_assets=WINDOWS_ASSETS)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(WINDOWS_ASSETS[1], result.stderr)
-        self.assertEqual(calls, [f"upload:{' '.join(WINDOWS_ASSETS)}"])
+        self.assertEqual(calls, [f"upload:{name}" for name in WINDOWS_ASSETS])
 
     def test_signed_driver_assets_travel_with_windows_companion(self):
         windows = WINDOWS_ASSETS + DRIVER_ASSETS
         result, calls = self.publish(before=ASSETS, extra_assets=windows)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [
-            f"upload:{' '.join(windows)}", "edit:--latest=true", CHECK_LATEST,
+            *(f"upload:{name}" for name in windows), "publish:make_latest=true", CHECK_LATEST,
             *CHECK_VERSIONED, *(f"download:download/v{VERSION}/{name}" for name in windows),
         ])
 
@@ -124,19 +170,19 @@ class PublishTest(unittest.TestCase):
         result, calls = self.publish(extra_after=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unexpected.txt", result.stderr)
-        self.assertEqual(calls, [UPLOAD_MISSING])
+        self.assertEqual(calls, UPLOAD_MISSING)
 
     def test_upload_success_with_a_missing_asset_keeps_draft(self):
         result, calls = self.publish(after=ASSETS[:-1])
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("仍缺少附件", result.stderr)
         self.assertIn("update.json", result.stderr)
-        self.assertEqual(calls, [UPLOAD_MISSING])
+        self.assertEqual(calls, UPLOAD_MISSING)
 
     def test_older_release_keeps_latest(self):
         result, calls = self.publish(before=ASSETS, latest="v3.10.0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, ["edit:--latest=false", *CHECK_VERSIONED])
+        self.assertEqual(calls, ["publish:make_latest=false", *CHECK_VERSIONED])
 
     def test_published_release_is_only_reverified(self):
         result, calls = self.publish(before=ASSETS, latest=f"v{VERSION}", state="published")

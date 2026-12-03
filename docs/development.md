@@ -74,7 +74,7 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 GitHub Release 提供 macOS 的 `rustdesk-snug-<版本>.dmg`、`rustdesk-snug-<版本>.dmg.sha256`、`rustdesk-snug-<版本>.pack`、`update.json`，以及 Windows 的 `rustdesk-snug-windows-x64.zip` 和 `rustdesk-snug-windows-x64.zip.sha256`。Windows 附件为伴侣开发版。构建时会逐项核对 ZIP 内容与原文件，签名驱动可用 `./windows/build.ps1 -SignedDriverDirectory <目录>` 验证和打包。若配置了 [签名驱动的输入地址和摘要](../windows/README.md#构建与打包)，Windows 工作流会核对输入摘要、签名和驱动 INF 的版本与日期，并把驱动 ZIP 和摘要随同一 Release 发布。组件依赖和系统要求见 [Windows 指南](../windows/README.md#系统要求)。若最后一步失败，在 Actions 选择 **Re-run failed jobs** 复用已构建的产物。草稿中已有内容相同的附件会复用。补传前后都核对完整附件清单和服务端摘要，通过后才公开。已公开的版本禁止覆盖。
 
-多个标签可并行构建和签名，公开草稿按 GitHub Actions 发布队列依次执行。旧标签较晚完成时，仍可从该版本的 Release 下载，固定的「最新版」下载和更新地址继续指向较新的版本。
+多个标签可并行构建和签名，公开草稿按 GitHub Actions 发布队列依次执行。新草稿直接使用创建接口返回的 Release ID 上传附件、核对摘要和公开版本，无需等待按标签查询的列表更新。旧标签较晚完成时，仍可从该版本的 Release 下载，固定的「最新版」下载和更新地址继续指向较新的版本。
 
 启用国内源时，在仓库 Actions variables 配置 `RUSTDESK_SNUG_DOWNLOAD_BASE`，使打包时写入 CDN 地址。GitHub 版本公开后，从配置好 COS 的机器执行 `rustdesk-snug release mirror <版本>`，补传安装包和应用内更新文件。
 

@@ -170,6 +170,13 @@ github_release_record() {
     --jq ".[] | select(.tag_name == \"$tag\") | [(.id | tostring), (if .draft then \"draft\" else \"published\" end)] | @tsv"
 }
 
+verify_remote_release_tag() {
+  local tag=$1 remote
+  remote="$(gh api --hostname github.com "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" \
+    || die "GitHub 上读不到标签 $tag"
+  [[ $remote == "$(git rev-parse "refs/tags/$tag")" ]] || die "GitHub 和本机的标签 $tag 不一致"
+}
+
 # 草稿中的文件按 GitHub 实际收到的摘要校验。中断时只补传缺项，已上传的不同内容必须先排查。
 publish_github_release() {
   local version=$1 release_id=$2 state=$3 tag="v$1" out="$DIST/$1"
@@ -183,15 +190,20 @@ publish_github_release() {
   done
   if [[ -z $release_id ]]; then
     step "建 GitHub Release 草稿 $tag"
-    gh release create "$tag" --draft --verify-tag --notes-from-tag --title "rustdesk-snug $version"
-    line="$(github_release_record "$tag")" || die "读取 GitHub Release 草稿失败：$tag"
-    IFS=$'\t' read -r release_id state <<< "$line"
-    [[ -n $release_id && $state == draft ]] || die "GitHub 没有返回 $tag 的草稿"
+    local notes
+    notes="$(git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/$tag")"
+    # 新建草稿时，按标签读取的列表和索引可能尚未同步。
+    release_id="$(gh api --hostname github.com --method POST "repos/$GH_REPO/releases" \
+      -f tag_name="$tag" -f name="rustdesk-snug $version" -f body="$notes" -F draft=true \
+      --jq 'select(.draft == true) | .id')" || die "创建 GitHub Release 草稿失败：$tag"
+    [[ $release_id =~ '^[0-9]+$' ]] || die "GitHub 创建草稿后未返回有效的 Release ID：$tag"
+    state=draft
   fi
 
+  local release_path="repos/$GH_REPO/releases/$release_id"
   local attempted_upload=false
   while true; do
-    records="$(gh api --hostname github.com --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
+    records="$(gh api --hostname github.com --paginate "$release_path/assets?per_page=100" \
       --jq '.[] | [.name, (.digest // "-"), .state] | @tsv')" || die "读取 $tag 的 GitHub 附件失败"
     uploaded=()
     for line in "${(@f)records}"; do
@@ -209,7 +221,11 @@ publish_github_release() {
     [[ $state == draft ]] || die "$tag 已经公开，GitHub 缺少附件，不能重新上传"
     [[ $attempted_upload == false ]] || die "$tag 的 GitHub 草稿在上传后仍缺少附件：${missing[*]}"
     step "补传 $tag 的草稿附件"
-    gh release upload "$tag" "${missing[@]}"
+    for file in "${missing[@]}"; do
+      gh api --hostname github.com --method POST "https://uploads.github.com/$release_path/assets" \
+        -f name="${file:t}" -H 'Content-Type: application/octet-stream' --input "$file" --silent \
+        || die "上传 $tag 的 GitHub 附件失败：${file:t}"
+    done
     attempted_upload=true
   done
   local latest_tag
@@ -225,8 +241,11 @@ publish_github_release() {
       promote=true
       latest_tag=$tag
     fi
+    verify_remote_release_tag "$tag"
     step "公开 $tag"
-    gh release edit "$tag" --draft=false --verify-tag --latest="$promote"
+    gh api --hostname github.com --method PATCH "$release_path" \
+      -f tag_name="$tag" -F draft=false -f make_latest="$promote" --silent \
+      || die "公开 GitHub Release 失败：$tag"
   fi
   if [[ $latest_tag == "$tag" ]]; then
     verify_download "$REPO_URL/releases/latest/download/update.json" "${expected[update.json]#sha256:}"
@@ -256,9 +275,7 @@ cmd_ship() {
   check_release_tag "$tag" >/dev/null
   check_github_account
   if [[ -n $DOWNLOAD_BASE ]]; then require_cos_setup; fi
-  local remote; remote="$(gh api --hostname github.com "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" \
-    || die "GitHub 上读不到标签 $tag"
-  [[ $remote == "$(git rev-parse "refs/tags/$tag")" ]] || die "GitHub 和本机的标签 $tag 不一致"
+  verify_remote_release_tag "$tag"
 
   local record release_id="" state=""
   record="$(github_release_record "$tag")" || die "读取 GitHub Release 状态失败：$tag"
