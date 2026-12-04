@@ -24,6 +24,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var updateSource = UpdateSource.tencent
     /// 上次运行的版本：和这次不一样说明刚换了版本，启动时弹「关于 rustdesk-snug」
     public var lastVersion: Version?
+    /// 置顶 App 的 bundle ID，按置顶先后保存。未置顶时不写进配置
+    public var pinnedApps: [String] = []
 
     /// 新加的屏的序列号从这里起，每块一段（主号加两个备用）。和 2.5 以前手机屏的 200_000_108 起的那组、实验用的 999_000_xxx 都不重
     static let serialBase: UInt32 = 200_100_000
@@ -64,6 +66,15 @@ public struct AppConfig: Codable, Equatable, Sendable {
         return screen
     }
 
+    /// 置顶接在已置顶的后面（位置固定，不随使用变）；已经置顶的不挪。取消只去掉它
+    public mutating func setPinned(_ bundleID: String, _ on: Bool) {
+        if on {
+            if !pinnedApps.contains(bundleID) { pinnedApps.append(bundleID) }
+        } else {
+            pinnedApps.removeAll { $0 == bundleID }
+        }
+    }
+
     public mutating func removeScreen(_ id: ScreenID) {
         screens.removeAll { $0.id == id }
         if mainScreen == id { mainScreen = nil }
@@ -87,7 +98,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case screens, keepScreensReady, keepDockOff, mainScreen, nextSerialBlock, phoneScreen, gestures, screenshot, zoomSteps, tabletZoomSteps, phone, welcomed
-        case updateSource, lastVersion
+        case updateSource, lastVersion, pinnedApps
     }
 
     // 每一项都有默认值：以后加字段、或者手改漏了某项，都不会让整份配置被判为损坏
@@ -130,6 +141,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
         // 不认识的更新源（更新的版本加的、降级回来）用默认值
         updateSource = (try? c.decodeIfPresent(UpdateSource.self, forKey: .updateSource)) ?? d.updateSource
         lastVersion = try? c.decodeIfPresent(Version.self, forKey: .lastVersion)
+        // 手改重了的只留第一个，置顶的先后不变
+        var seenPins = Set<String>()
+        pinnedApps = ((try? c.decodeIfPresent([String].self, forKey: .pinnedApps)) ?? []).filter { seenPins.insert($0).inserted }
     }
 }
 
@@ -162,5 +176,6 @@ extension AppConfig {
         try c.encode(welcomed, forKey: .welcomed)
         try c.encode(updateSource, forKey: .updateSource)
         try c.encodeIfPresent(lastVersion, forKey: .lastVersion)
+        if !pinnedApps.isEmpty { try c.encode(pinnedApps, forKey: .pinnedApps) }
     }
 }

@@ -17,6 +17,8 @@ protocol DesktopIntents: AnyObject {
     func putBack(_ window: WindowKey)
     /// 换这块屏的模式
     func setBehavior(_ behavior: ScreenBehavior)
+    /// 置顶、取消置顶（见 AppIntents.setPinned）
+    func setPinned(_ app: AppInfo, _ on: Bool)
     func dismissNotice()
 }
 

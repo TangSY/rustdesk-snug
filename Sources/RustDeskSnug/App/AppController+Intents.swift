@@ -99,6 +99,15 @@ extension AppController: AppIntents {
         desks.setDefaultZoom(steps, for: group)
     }
 
+    // MARK: 资源库
+
+    func setPinned(_ app: AppInfo, _ on: Bool) {
+        guard changeConfig("\(on ? "置顶" : "取消置顶")「\(app.name)」（\(app.bundleID)）", { $0.setPinned(app.bundleID, on) }) else { return }
+        catalog.setPins(state.config.pinnedApps)
+    }
+
+    // MARK: 通用设置
+
     /// 打开没成时写明原因：在「登录项」里被关过（系统要用户去那里允许）、不在「应用程序」里，还是别的
     func setLaunchAtLogin(_ on: Bool) {
         var failed = false
@@ -232,6 +241,7 @@ final class ScreenIntents: TouchIntents {
     }
 
     func newWindow(_ app: RunningApp) { desks.newWindow(app, on: id) }
+    func setPinned(_ app: AppInfo, _ on: Bool) { self.app.setPinned(app, on) }
     func quit(_ app: RunningApp) { desks.quit(app, from: id) }
     func forceQuit(pid: Int32, app: String) { desks.forceQuit(pid: pid, app: app, from: id) }
     func close(_ window: WindowInfo) { desks.close(window, from: id) }
@@ -292,5 +302,6 @@ final class DesktopScreenIntents: DesktopIntents {
     func open(_ app: AppInfo) { desks.open(app, on: id) }
     func putBack(_ window: WindowKey) { desks.putBack(window, on: id) }
     func setBehavior(_ behavior: ScreenBehavior) { app.setScreenBehavior(id, behavior) }
+    func setPinned(_ app: AppInfo, _ on: Bool) { self.app.setPinned(app, on) }
     func dismissNotice() { desks.dismissNotice(on: id) }
 }

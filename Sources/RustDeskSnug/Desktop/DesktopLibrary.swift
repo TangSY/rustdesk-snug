@@ -26,7 +26,7 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
     private var closeWhenDone = false
     private var screenObserver: (any NSObjectProtocol)?
     private var closed = false
-    private var owner: String { "desktop/\(id.rawValue)" }
+    private var owner: AppCatalog.Owner { .desktop(id) }
 
     init(id: ScreenID, state: AppState, catalog: AppCatalog, intents: any DesktopIntents) {
         self.id = id
@@ -53,6 +53,7 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
                 pull: { [weak self] in self?.pull($0) },
                 putBack: { [weak self] in self?.intents.putBack($0.key) },
                 open: { [weak self] in self?.open($0) },
+                setPinned: { [weak self] in self?.intents.setPinned($0, $1) },
                 switchToTouch: { [weak self] in self?.intents.setBehavior(.touch) },
                 dismiss: { [weak self] in self?.dismiss(because: "Esc") })))
         screenObserver = NotificationCenter.default.addObserver(

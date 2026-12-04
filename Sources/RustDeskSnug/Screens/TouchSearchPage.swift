@@ -6,6 +6,8 @@ import SwiftUI
 
 struct SearchPage: View {
     let catalog: AppCatalog
+    /// 在跑的 App，按这块屏的列表露出时的顺序：搜索结果露着时不换位置（见 AppCatalog.running(for:)）
+    let running: [RunningApp]
     @Bindable var search: TouchPages
     let panel: PanelState
     let intents: any TouchIntents
@@ -54,7 +56,7 @@ struct SearchPage: View {
                 }
             }
         } else {
-            let result = AppList.search(query, installed: catalog.installed, running: catalog.running)
+            let result = AppList.search(query, installed: catalog.installed, running: running)
             if result.isEmpty {
                 EmptyState(symbol: "magnifyingglass", title: "无结果", text: "没有与「\(query)」相符的 App 或窗口")
             } else {

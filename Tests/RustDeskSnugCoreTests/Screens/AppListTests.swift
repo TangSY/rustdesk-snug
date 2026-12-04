@@ -36,22 +36,13 @@ struct AppListTests {
         #expect(list.map(\.app.name) == ["1Password", "备忘录", "Bionic", "Ghostty", "Visual Studio Code"])
     }
 
-    @Test("远控自己的 App 不出现在全部 App 和在跑的 App 里（不管是不是第一次刷新）；名单外的照常")
+    @Test("远控自己的 App 不出现在全部 App 和在跑的 App 里；名单外的照常")
     func excludesRemotes() {
         let hidden: Set<String> = ["com.example.jia", "com.example.yi"]
         #expect(AppList.sorted([installed("com.example.jia", "甲远程"), ghosttyApp], excluding: hidden).map(\.app.name) == ["Ghostty"])
         let fresh = [running(1, [], bundle: "com.example.yi"), running(2, [])]
-        #expect(AppList.refreshed(fresh, shown: [], reorder: true, excluding: hidden).map(\.pid) == [2])
-        #expect(AppList.refreshed(fresh, shown: [running(2, [])], reorder: false, excluding: hidden).map(\.pid) == [2])
-        #expect(AppList.refreshed(fresh, shown: [], reorder: true, excluding: []).map(\.pid) == [1, 2])
-    }
-
-    @Test("刷新：第一次用新读到的顺序；之后保持露着时的顺序，新出现的接在后面")
-    func refreshedKeepsOrder() {
-        let shown = [running(2, []), running(1, [])]
-        let fresh = [running(1, []), running(3, []), running(2, [])]
-        #expect(AppList.refreshed(fresh, shown: shown, reorder: true, excluding: []).map(\.pid) == [1, 3, 2])
-        #expect(AppList.refreshed(fresh, shown: shown, reorder: false, excluding: []).map(\.pid) == [2, 1, 3])
+        #expect(AppList.ordered(fresh, pins: [], recent: [], frontToBack: [], excluding: hidden).map(\.pid) == [2])
+        #expect(AppList.ordered(fresh, pins: [], recent: [], frontToBack: [], excluding: []).map(\.pid) == [1, 2])
     }
 
     @Test("搜索：中文名、英文名、全拼、首字母都能搜到；开头就对上的排前面，只是包含的排后面")
@@ -83,12 +74,45 @@ struct AppListTests {
         #expect(AppList.search("gh", installed: [ghosttyApp], running: [ghosttyRunning]).apps.count == 1)
     }
 
-    @Test("在跑的 App 按最近用过排：App 按最前的窗口，App 里的窗口按前后层次；没窗口的和别的桌面上的排后面、保持原顺序")
-    func ordered() {
+    @Test("在跑的 App 按激活先后排，最近的在前（同 ⌘Tab）；这次运行里没激活过的接在后面，按最前的窗口；App 里的窗口按前后层次")
+    func orderedByActivation() {
         let apps = [running(1, [window(1, 11), window(1, 12)]), running(2, []), running(3, [window(3, 31)]), running(4, [window(4, 41)])]
-        let list = AppList.ordered(apps, frontToBack: [31, 12, 11])
-        #expect(list.map(\.pid) == [3, 1, 2, 4])
-        #expect(list[1].windows.map(\.key.id) == [12, 11])
+        // 激活过 2、4（2 最近）；1、3 是 Snug 启动前用的：3 的窗口在 1 的前面
+        let list = AppList.ordered(apps, pins: [], recent: [2, 4], frontToBack: [31, 12, 11], excluding: [])
+        #expect(list.map(\.pid) == [2, 4, 3, 1])
+        #expect(list[3].windows.map(\.key.id) == [12, 11])
+    }
+
+    @Test("从 A 切到 B 再回来：A 排回第一，不管 A 的窗口被压在哪、在不在当前桌面（#70）")
+    func switchingBack() {
+        let apps = [running(1, [window(1, 11)]), running(2, [window(2, 21)]), running(3, [window(3, 31)])]
+        // A（1）的窗口去了别的桌面，不在屏上的窗口表里
+        #expect(AppList.ordered(apps, pins: [], recent: [2, 1], frontToBack: [21, 31], excluding: []).map(\.pid) == [2, 1, 3])
+        #expect(AppList.ordered(apps, pins: [], recent: [1, 2], frontToBack: [21, 31], excluding: []).map(\.pid) == [1, 2, 3])
+    }
+
+    @Test("没激活过、也没有屏上窗口的（别的桌面上的、没窗口的）排最后，彼此保持原顺序")
+    func orderedFallback() {
+        let apps = [running(1, []), running(2, [window(2, 21)]), running(3, []), running(4, [window(4, 41)])]
+        #expect(AppList.ordered(apps, pins: [], recent: [], frontToBack: [41], excluding: []).map(\.pid) == [4, 1, 2, 3])
+    }
+
+    @Test("置顶的排最前、彼此按置顶的先后，不随激活变；同一个 App 开了两份都置顶，彼此按激活先后")
+    func orderedPins() {
+        let apps = [running(1, []), running(2, [], bundle: "pin.b"), running(3, [], bundle: "pin.a"), running(4, []),
+                    running(5, [], bundle: "pin.b")]
+        let list = AppList.ordered(apps, pins: ["pin.a", "pin.b", "pin.gone"], recent: [4, 5, 1, 2], frontToBack: [], excluding: [])
+        #expect(list.map(\.pid) == [3, 5, 2, 4, 1])
+    }
+
+    @Test("全部 App 分两组：置顶的按置顶先后，其余保持字典序；没装的置顶不出现；没有置顶时全在其余里")
+    func splitPinned() {
+        let all = AppList.sorted([ghosttyApp, notesApp, bionic, code], excluding: [])
+        let split = AppList.splitPinned(all, pins: [code.app.bundleID, "com.example.gone", notesApp.app.bundleID])
+        #expect(split.pinned.map(\.app.name) == ["Visual Studio Code", "备忘录"])
+        #expect(split.others.map(\.app.name) == ["Bionic", "Ghostty"])
+        #expect(AppList.splitPinned(all, pins: []).pinned.isEmpty)
+        #expect(AppList.splitPinned(all, pins: []).others.map(\.app.name) == all.map(\.app.name))
     }
 
     @Test("列表露着时不换位置：还在的按原顺序（内容用新的），新的接在后面，没了的去掉；App 里的窗口也一样")

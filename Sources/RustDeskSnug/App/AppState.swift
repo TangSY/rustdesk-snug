@@ -163,6 +163,8 @@ protocol AppIntents: AnyObject, Sendable {
     func openDownloadPage()
     /// 指示条上的相机键（截图）
     func setScreenshot(_ on: Bool)
+    /// 置顶、取消置顶（两种模式的资源库都走这里）：资源库当场重排
+    func setPinned(_ app: AppInfo, _ on: Bool)
 }
 
 /// 一块屏上的 App 资源库和小横条能发起的意图（每块屏一份，见 ScreenIntents）
@@ -172,6 +174,8 @@ protocol TouchIntents: AnyObject, Sendable {
     /// 点一个 App：在跑且有窗口就放最近用过的那个，否则打开它、等新窗口出来再放（见 AppList.action）
     func open(_ app: AppInfo)
     func newWindow(_ app: RunningApp)
+    /// 置顶、取消置顶（见 AppIntents.setPinned）
+    func setPinned(_ app: AppInfo, _ on: Bool)
     func quit(_ app: RunningApp)
     func forceQuit(pid: Int32, app: String)
     func close(_ window: WindowInfo)

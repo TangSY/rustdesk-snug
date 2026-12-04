@@ -1,4 +1,4 @@
-// 触摸模式的屏上 App 资源库共用的小部件：App 图标、「图标 + 标题 + 副标题」一行、行首的 SF Symbol、圆形按钮、胶囊按钮（文字的、顶栏带图标的）、
+// 触摸模式的屏上 App 资源库共用的小部件：App 图标、「图标 + 标题 + 副标题」一行、行首的 SF Symbol、圆形按钮、胶囊按钮（文字的、带图标的）、
 // 再点一下确认的一对键、空状态、小标题分节、卡片下面的一行小字和蓝字链接、一组行的卡片、搜索框和它的清除键、导航栏和它两边的文字按钮、
 // 输入框底、卡片底、设置类页面居中的一栏。
 // 尺寸、颜色取自设计令牌 TouchTokens
@@ -27,11 +27,12 @@ struct AppRowLabel: View {
     var body: some View {
         HStack(spacing: TouchTokens.Space.l) {
             AppIcon(image: icon, size: TouchTokens.Size.listIcon)
+            // 字自己撑满剩下的宽，不用 Spacer：Spacer 前还要再隔一个 Space.l，右边有键时名字平白少 16 点
             VStack(alignment: .leading, spacing: TouchTokens.Space.xs) {
                 Text(title).font(TouchTokens.Font.headline.font).lineLimit(1)
                 Text(subtitle).font(TouchTokens.Font.body.font).foregroundStyle(subtitleColor).lineLimit(1)
             }
-            Spacer(minLength: TouchTokens.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
     }
@@ -71,22 +72,33 @@ struct RoundButton: View {
     }
 }
 
-/// 胶囊形的文字按钮：App 卡片上的「新窗口」「退出」，确认时的「取消 / 退出」，危险的那个红底白字。
+/// 胶囊形的文字按钮：App 卡片上的「置顶 / 已置顶」（图钉加文字，开着时蓝字浅蓝底）、「新窗口」「退出」，确认时的「取消 / 退出」，危险的那个红底白字。
 /// 看着 capsule 高，好放进窗口那一行；上下各多算几点，点中的高度仍是 touchTarget
 struct PillButton: View {
     let title: String
+    /// 字前面的图标（「置顶」的图钉）：没开着时是灰的
+    var symbol: String?
     var destructive = false
+    /// 开着的开关键（「已置顶」）：蓝字、浅蓝底
+    var selected = false
     let action: () -> Void
 
     var body: some View {
         Button(role: destructive ? .destructive : nil, action: action) {
-            Text(title)
-                .font(TouchTokens.Font.body.font.weight(.medium))
-                .foregroundStyle(destructive ? Color.white : .primary)
-                .padding(.horizontal, TouchTokens.Space.margin)
-                .frame(height: TouchTokens.Size.capsule)
-                .background(destructive ? TouchTokens.Color.danger : TouchTokens.Color.background, in: Capsule())
-                .padding(.vertical, (TouchTokens.Size.touchTarget - TouchTokens.Size.capsule) / 2)
+            HStack(spacing: TouchTokens.Space.xs) {
+                if let symbol {
+                    Image(systemName: symbol).foregroundStyle(selected ? AnyShapeStyle(TouchTokens.Color.tint) : AnyShapeStyle(.secondary))
+                }
+                Text(title)
+            }
+            .font(TouchTokens.Font.body.font.weight(.medium))
+            .foregroundStyle(destructive ? Color.white : selected ? TouchTokens.Color.tint : .primary)
+            // 键不缩、字不折行：一行放不下时让左边的 App 名截断
+            .fixedSize()
+            .padding(.horizontal, TouchTokens.Space.margin)
+            .frame(height: TouchTokens.Size.capsule)
+            .background(destructive ? TouchTokens.Color.danger : selected ? TouchTokens.Color.tintFill : TouchTokens.Color.background, in: Capsule())
+            .padding(.vertical, (TouchTokens.Size.touchTarget - TouchTokens.Size.capsule) / 2)
         }
         .buttonStyle(PressableStyle())
     }

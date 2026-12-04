@@ -34,6 +34,30 @@ struct ConfigModelTests {
         #expect(try !decode(#"{"keepDockOff":"yes"}"#).keepDockOff)
     }
 
+    @Test("置顶：旧配置里没有就是一个都没置顶，只在有置顶时写进配置；按置顶先后记，重了的只留第一个；类型写错按没置顶读，不把整份配置判为损坏")
+    func pinnedApps() throws {
+        #expect(try decode(#"{"gestures":false}"#).pinnedApps.isEmpty)
+        let pinned = try decode(#"{"pinnedApps":["com.b","com.a","com.b"]}"#)
+        #expect(pinned.pinnedApps == ["com.b", "com.a"])
+        let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(pinned)) as? [String: Any]
+        #expect(saved?["pinnedApps"] as? [String] == ["com.b", "com.a"])
+        let none = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AppConfig())) as? [String: Any]
+        #expect(none?["pinnedApps"] == nil)
+        #expect(try decode(#"{"pinnedApps":"com.a"}"#).pinnedApps.isEmpty)
+    }
+
+    @Test("置顶、取消置顶：新置顶的排在已置顶的后面，重复置顶不挪位置，取消只去掉它")
+    func setPinned() {
+        var c = AppConfig()
+        c.setPinned("com.a", true)
+        c.setPinned("com.b", true)
+        c.setPinned("com.a", true)
+        #expect(c.pinnedApps == ["com.a", "com.b"])
+        c.setPinned("com.a", false)
+        c.setPinned("com.c", false)
+        #expect(c.pinnedApps == ["com.b"])
+    }
+
     @Test("2.5 的配置迁成一块竖屏手机屏：名字、身份不变，开关沿用总开关，型号沿用（没写类别的都是手机）")
     func migratesLegacyPhone() throws {
         let c = try decode(#"{"phoneScreen":false,"phone":{"model":"华为 Mate 70 Pro","screen":{"width":1260,"height":2832}},"zoomSteps":3}"#)
@@ -313,6 +337,7 @@ struct ConfigModelTests {
         c.welcomed = true
         c.updateSource = .github
         c.lastVersion = Version(major: 2, minor: 1, patch: 0)
+        c.pinnedApps = ["com.mitchellh.ghostty", "com.apple.Notes"]
         c.screens[0].device = DeviceChoice(model: "华为 Mate 70 Pro", screen: DeviceScreen(width: 1260, height: 2832))
         c.addScreen(orientation: .landscape, device: DeviceChoice(model: nil, screen: DeviceScreen(width: 1600, height: 2560, notch: 30), kind: .computer))
         #expect(try JSONDecoder().decode(AppConfig.self, from: JSONEncoder().encode(c)) == c)

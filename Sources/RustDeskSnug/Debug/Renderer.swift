@@ -84,6 +84,7 @@ final class RenderStub: AppIntents, TouchIntents, Navigation {
     func setUpdateSource(_ source: UpdateSource) {}
     func openDownloadPage() {}
     func setScreenshot(_ on: Bool) {}
+    func setPinned(_ app: AppInfo, _ on: Bool) {}
     func pull(_ window: WindowInfo) {}
     func open(_ app: AppInfo) {}
     func newWindow(_ app: RunningApp) {}

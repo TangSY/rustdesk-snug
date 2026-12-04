@@ -1,4 +1,4 @@
-// 「运行中」页的一张 App 卡片：头上是 App（点它同点 Dock 图标；右边「新窗口」「退出」），下面是它的各个窗口
+// 「运行中」页的一张 App 卡片：头上是 App（点它同点 Dock 图标；右边「置顶」「新窗口」「退出」），下面是它的各个窗口
 // （点一下放上这块屏，右边关掉）。放在这块屏上的那个窗口排第一、标「正在显示」，紧跟一行字号和还原；
 // 调不了字号的 App 那里写明原因和自己怎么调，点进「调整字号」页（TouchZoomPage）。
 // 退出、关窗口都要再点一下确认，「取消 / 退出」原地换掉原来的键、不跳；同一时刻只有一处在等确认（见 TouchHomeView.Confirm）
@@ -9,6 +9,8 @@ import SwiftUI
 struct AppCard: View {
     /// 窗口按要显示的顺序（放在这块屏上的排第一，见 AppCatalog.app(of:)）
     let app: RunningApp
+    /// 置顶了：置顶键写「已置顶」、蓝色，再点一下取消
+    let pinned: Bool
     let panel: PanelState
     /// 放在这块屏上的那个窗口的图标：跟着屏的类别和方向
     let screenSymbol: String
@@ -67,6 +69,9 @@ struct AppCard: View {
             ConfirmButtons(title: "退出", confirming: $confirming) { intents.quit(app) }
         } else {
             HStack(spacing: TouchTokens.Space.s) {
+                PillButton(title: pinned ? "已置顶" : "置顶", symbol: pinned ? "pin.fill" : "pin", selected: pinned) {
+                    intents.setPinned(app.app, !pinned)
+                }
                 PillButton(title: "新窗口") { intents.newWindow(app) }
                 if AppList.canQuit(app.app) {
                     PillButton(title: "退出") { confirming = .quit(app.pid) }

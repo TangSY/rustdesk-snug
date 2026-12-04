@@ -1,7 +1,9 @@
 // 桌面模式资源库浮层里的内容：最上面一行写明是哪块屏、什么模式，右边「切换到触摸模式」（和设置里这块屏的「模式」是同一个开关）；
 // 下面搜索框、「运行中 | 全部」、有事才出现的提示条、列表。
 // 运行中按窗口在哪分三组，组名就是点下去会做的事（分组见 DesktopList）：「此屏幕」切换（移过来的另有「还原」），
-// 「其他位置」移到此屏幕（每行写明位于哪里），「无窗口」打开；空的组连组名一起不显示。全部是本机 App 的图标网格。
+// 「其他位置」移到此屏幕（每行写明位于哪里），「无窗口」打开；空的组连组名一起不显示。各组按置顶、最近用过排（见 AppList.ordered），
+// 浮层开着时不换位置。全部是本机 App 的图标网格，有置顶时置顶的单列一组在最上面。
+// 置顶在行上、格子上按右键（Mac 的老规矩：次要操作放右键，同程序坞的「在程序坞中保留」），置顶了的第二行写「已置顶」。
 // 搜索时结果不分页，多一组「未打开」，第一条高亮、回车执行。整行可点，动作字一直显示，不靠悬停提示。
 // 底部一行写明桌面模式不调字号、自己怎么调。
 // 这块屏做事时列表变淡、点不了，免得连着点出两件事。用 Mac 的字号和控件；说法和触摸模式的资源库一致
@@ -35,6 +37,7 @@ struct DesktopLibraryActions {
     let pull: (WindowInfo) -> Void
     let putBack: (WindowInfo) -> Void
     let open: (AppInfo) -> Void
+    let setPinned: (AppInfo, Bool) -> Void
     let switchToTouch: () -> Void
     let dismiss: () -> Void
 }
@@ -168,7 +171,8 @@ struct DesktopLibraryView: View {
 
     private func groups(_ query: String) -> DesktopList.Groups {
         guard let display else { return DesktopList.Groups() }
-        return DesktopList.groups(on: display, query: query, running: catalog.running, installed: catalog.installed, spots: catalog.spots)
+        return DesktopList.groups(on: display, query: query, running: catalog.running(for: .desktop(id)), installed: catalog.installed,
+                                  spots: catalog.spots)
     }
 
     @ViewBuilder private var running: some View {
@@ -239,15 +243,19 @@ struct DesktopLibraryView: View {
     private func section<T: Identifiable, Row: View>(_ title: String, _ items: [T], @ViewBuilder row: @escaping (T) -> Row) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, MacTokens.Space.xs)
-                    .padding(.bottom, MacTokens.Space.xxs)
-                    .accessibilityAddTraits(.isHeader)
+                sectionTitle(title)
                 ForEach(items) { row($0) }
             }
         }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, MacTokens.Space.xs)
+            .padding(.bottom, MacTokens.Space.xxs)
+            .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: 行
@@ -256,7 +264,7 @@ struct DesktopLibraryView: View {
         let fullScreen = display.map { DesktopList.location(of: window, spot: catalog.spots[window.key], on: $0) == .here(fullScreen: true) } == true
         let restorable = desk?.desktop?.brought.contains(window.key) == true
         return DesktopRow(icon: catalog.icon(for: window), title: window.displayTitle,
-                           subtitle: status(of: window) ?? (fullScreen ? "\(window.app) · 全屏" : window.app),
+                           subtitle: status(of: window) ?? about(window, fullScreen ? "全屏" : nil),
                            action: "切换", highlighted: highlighted, disabled: status(of: window) != nil,
                            run: { actions.focus(window) }) {
             if restorable {
@@ -267,20 +275,38 @@ struct DesktopLibraryView: View {
                 .disabled(status(of: window) != nil)
             }
         }
+        .contextMenu { pinMenu(catalog.app(of: window).app) }
     }
 
     private func elsewhereRow(_ window: WindowInfo, highlighted: Bool) -> some View {
         DesktopRow(icon: catalog.icon(for: window), title: window.displayTitle,
-                    subtitle: status(of: window) ?? "\(window.app) · \(whereText(window))",
+                    subtitle: status(of: window) ?? about(window, whereText(window)),
                     action: "移到此屏幕", highlighted: highlighted, disabled: status(of: window) != nil,
                     run: { actions.pull(window) }) { EmptyView() }
+            .contextMenu { pinMenu(catalog.app(of: window).app) }
     }
 
     private func appRow(_ app: AppInfo, highlighted: Bool) -> some View {
         let quitting = quitting(app)
-        return DesktopRow(icon: catalog.icon(for: app), title: app.name, subtitle: quitting ? "正在退出" : nil,
+        return DesktopRow(icon: catalog.icon(for: app), title: app.name, subtitle: quitting ? "正在退出" : isPinned(app) ? "已置顶" : nil,
                            action: "打开", highlighted: highlighted, disabled: quitting,
                            run: { actions.open(app) }) { EmptyView() }
+            .contextMenu { pinMenu(app) }
+    }
+
+    /// 窗口行的第二行：App 名、置顶了写「已置顶」，再跟上 detail（全屏、位于哪里）
+    private func about(_ window: WindowInfo, _ detail: String?) -> String {
+        [window.app, isPinned(catalog.app(of: window).app) ? "已置顶" : nil, detail].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func isPinned(_ app: AppInfo) -> Bool { state.config.pinnedApps.contains(app.bundleID) }
+
+    /// 右键菜单：置顶、取消置顶这个 App
+    @ViewBuilder private func pinMenu(_ app: AppInfo) -> some View {
+        let pinned = isPinned(app)
+        Button { actions.setPinned(app, !pinned) } label: {
+            Label(pinned ? "取消置顶「\(app.name)」" : "置顶「\(app.name)」", systemImage: pinned ? "pin.slash" : "pin")
+        }
     }
 
     /// 窗口正在关、App 正在退出：行变灰、点不了
@@ -312,30 +338,45 @@ struct DesktopLibraryView: View {
         if catalog.installed.isEmpty {
             loading
         } else {
+            let split = AppList.splitPinned(catalog.installed, pins: state.config.pinnedApps)
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(MacTokens.Size.libraryGridItem), spacing: MacTokens.Space.s), count: 4),
-                          spacing: MacTokens.Space.l) {
-                    ForEach(catalog.installed) { installed in
-                        let app = installed.app
-                        let running = catalog.running(app)
-                        let quitting = quitting(app)
-                        Button { actions.open(app) } label: {
-                            VStack(spacing: MacTokens.Space.xxs) {
-                                Image(nsImage: catalog.icon(for: app)).resizable()
-                                    .frame(width: MacTokens.Size.libraryGridIcon, height: MacTokens.Size.libraryGridIcon)
-                                Text(app.name).font(.callout).lineLimit(1)
-                                Circle().fill(.secondary).frame(width: 4, height: 4).opacity(running == nil ? 0 : 1)
-                            }
-                            .frame(width: MacTokens.Size.libraryGridItem)
-                            .contentShape(Rectangle())
+                if split.pinned.isEmpty {
+                    grid(split.others).padding(.top, MacTokens.Space.xs)
+                } else {
+                    VStack(alignment: .leading, spacing: MacTokens.Space.m) {
+                        VStack(alignment: .leading, spacing: 0) { sectionTitle("置顶"); grid(split.pinned) }
+                        if !split.others.isEmpty {
+                            VStack(alignment: .leading, spacing: 0) { sectionTitle("其他 App"); grid(split.others) }
                         }
-                        .buttonStyle(.plain)
-                        .disabled(quitting)
-                        .opacity(quitting ? MotionTokens.disabledOpacity : 1)
-                        .accessibilityLabel(running == nil ? app.name : "\(app.name)，正在运行")
                     }
+                    .padding(.top, MacTokens.Space.xs)
                 }
-                .padding(.top, MacTokens.Space.xs)
+            }
+        }
+    }
+
+    private func grid(_ apps: [InstalledApp]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(MacTokens.Size.libraryGridItem), spacing: MacTokens.Space.s), count: 4),
+                  spacing: MacTokens.Space.l) {
+            ForEach(apps) { installed in
+                let app = installed.app
+                let running = catalog.running(app)
+                let quitting = quitting(app)
+                Button { actions.open(app) } label: {
+                    VStack(spacing: MacTokens.Space.xxs) {
+                        Image(nsImage: catalog.icon(for: app)).resizable()
+                            .frame(width: MacTokens.Size.libraryGridIcon, height: MacTokens.Size.libraryGridIcon)
+                        Text(app.name).font(.callout).lineLimit(1)
+                        Circle().fill(.secondary).frame(width: 4, height: 4).opacity(running == nil ? 0 : 1)
+                    }
+                    .frame(width: MacTokens.Size.libraryGridItem)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(quitting)
+                .opacity(quitting ? MotionTokens.disabledOpacity : 1)
+                .accessibilityLabel(running == nil ? app.name : "\(app.name)，正在运行")
+                .contextMenu { pinMenu(app) }
             }
         }
     }

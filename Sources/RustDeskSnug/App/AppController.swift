@@ -53,7 +53,8 @@ final class AppController: Sendable {
         desks = DeskSet(displays: VirtualDisplayService(helper: helper), windows: windows, apps: apps,
                         arrangement: arrangement, paths: paths, defaultZoom: store.config.zoomSteps)
         dock = DockKeeper(arrangement: arrangement)
-        catalog = AppCatalog(apps: apps, windows: windows, excluding: Set(remotes.flatMap(\.identity.bundleIDs)))
+        catalog = AppCatalog(apps: apps, windows: windows, excluding: Set(remotes.flatMap(\.identity.bundleIDs)),
+                             pins: store.config.pinnedApps)
         touch = TouchTap(remotes: remotes.map(\.identity))
         state.config = store.config
         state.remotes = remotes.map(\.identity)

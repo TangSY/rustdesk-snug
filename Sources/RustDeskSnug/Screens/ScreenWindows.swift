@@ -133,9 +133,9 @@ final class ScreenWindows {
         if entering { list.makeKey() }
         // 列表每轮要把所有 App 的窗口读一遍，还和搬窗口共用一条队：手机没在看这块屏就不为它刷
         if showList, watching {
-            catalog.want(id.rawValue, busy: panel.work != nil)
+            catalog.want(.touch(id), busy: panel.work != nil)
         } else {
-            catalog.release(id.rawValue)
+            catalog.release(.touch(id))
         }
         let cropping = screenshot?.isCropping == true
         if panel.placed != nil, !showList, !cropping { homeBar.orderFrontRegardless() } else { homeBar.orderOut(nil) }
@@ -214,7 +214,7 @@ final class ScreenWindows {
 
     private func tearDown(because reason: String) {
         if let display { Log.info("屏（\(id)）在 #\(display) 上的列表、小横条拆掉：\(reason)") }
-        catalog.release(id.rawValue)
+        catalog.release(.touch(id))
         pages.close()
         list?.orderOut(nil)
         homeBar?.orderOut(nil)

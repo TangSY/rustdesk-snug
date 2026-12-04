@@ -40,7 +40,8 @@ public enum DesktopList {
         public var isEmpty: Bool { here.isEmpty && elsewhere.isEmpty && windowless.isEmpty && unopened.isEmpty }
     }
 
-    /// 列表按 running 的顺序（AppCatalog 已按最近用过排），同一个 App 的窗口可以分在不同组。
+    /// 列表按传进来的 running 的顺序（这块屏的浮层露出时记下的：置顶在前、最近用过，见 AppList.ordered、AppCatalog.running(for:)），
+    /// 同一个 App 的窗口可以分在不同组。
     /// query 不空时只列对上的：App 名对上列它全部的窗口（没窗口进「无窗口」，没在跑进「未打开」），
     /// 只有窗口标题对上的只列那一个窗口（搜索规则同 AppList.search）
     public static func groups(on display: DisplayID, query: String, running: [RunningApp], installed: [InstalledApp],

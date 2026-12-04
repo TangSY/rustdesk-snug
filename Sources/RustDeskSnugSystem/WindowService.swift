@@ -272,8 +272,8 @@ public final class WindowService: WindowControl {
         }
     }
 
-    /// 给在跑的 App 补上窗口：不管在哪块屏、哪个桌面空间，全屏、最小化的也算。App 和窗口都按最近用过排
-    public func withWindows(_ apps: [RunningApp]) async -> [RunningApp] {
+    /// 在同一轮内取得 App 的标准窗口与窗口层次，资源库据此排序。各屏幕与桌面空间的全屏、最小化窗口也纳入 App 列表
+    public func withWindows(_ apps: [RunningApp]) async -> (apps: [RunningApp], frontToBack: [UInt32]) {
         await run {
             let now = ProcessInfo.processInfo.systemUptime
             let running = Set(apps.map(\.pid))
@@ -285,7 +285,7 @@ public final class WindowService: WindowControl {
                     .compactMap { element in AX.windowID(element).map { Self.info(element, key: WindowKey(pid: app.pid, id: $0), of: app.app) } }
                 return app
             }
-            return AppList.ordered(filled, frontToBack: Self.frontToBack())
+            return (filled, Self.onScreen().map(\.id))
         }
     }
 
@@ -405,9 +405,6 @@ public final class WindowService: WindowControl {
             return (pid, id)
         }
     }
-
-    /// 屏上窗口从前到后的编号
-    private static func frontToBack() -> [UInt32] { onScreen().map(\.id) }
 
     /// 各块在线屏的范围（全局坐标，左上原点，和窗口服务器报的窗口位置同一个坐标系），按系统列出的顺序
     private static func onlineDisplays() -> [(id: DisplayID, bounds: CGRect)] {

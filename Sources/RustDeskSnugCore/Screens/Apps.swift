@@ -85,20 +85,40 @@ public enum AppList {
 
     public static func canQuit(_ app: AppInfo) -> Bool { !unquittableBundles.contains(app.bundleID) }
 
-    /// 在跑的 App 按最近用过排，和 iPhone 的多任务界面一样：App 按它最前面那个窗口排，App 里的窗口也按前后层次排。
-    /// frontToBack 是屏上窗口从前到后的编号；不在里面的窗口（别的桌面上的）、没有窗口的 App 排后面，彼此保持原顺序
-    public static func ordered(_ apps: [RunningApp], frontToBack: [UInt32]) -> [RunningApp] {
-        let rank = Dictionary(frontToBack.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        func position(_ window: WindowInfo) -> Int { rank[window.key.id] ?? Int.max }
-        return stableSorted(apps.map { app in
+    /// 在跑的 App 的标准顺序（各个资源库、搜索页读的都是它）：置顶的排最前、彼此按置顶的先后（pins 是 bundle ID）；
+    /// 其余按激活先后，最近的在前，和 ⌘Tab 一样（recent 是这次运行里激活过的 pid，最近的在前）；
+    /// 这次运行里没激活过的（Snug 启动前用的）接在后面，按最前面那个窗口的层次，不在屏上（别的桌面上的）、没有窗口的排最后。
+    /// App 里的窗口按前后层次（同一个 App 里，窗口层次就是用过的先后）。frontToBack 是屏上窗口从前到后的编号；
+    /// excluded 不出现在资源库里（见 sorted）。系统层只报这些事实，规则全在这里
+    public static func ordered(_ apps: [RunningApp], pins: [String], recent: [Int32], frontToBack: [UInt32],
+                               excluding excluded: Set<String>) -> [RunningApp] {
+        let windowRank = Dictionary(frontToBack.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let pinRank = Dictionary(pins.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let recentRank = Dictionary(recent.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        func position(_ window: WindowInfo) -> Int { windowRank[window.key.id] ?? Int.max }
+        // 用过的先后：激活过的按激活先后，没激活过的接在后面按最前的窗口
+        func usage(_ app: RunningApp) -> [Int] {
+            if let rank = recentRank[app.pid] { return [0, rank] }
+            return [1, app.windows.first.map(position) ?? Int.max]
+        }
+        let listed = apps.filter { !excluded.contains($0.app.bundleID) }.map { app in
             var app = app
-            app.windows = stableSorted(app.windows, by: position)
+            app.windows = stableSorted(app.windows) { [position($0)] }
             return app
-        }) { $0.windows.first.map(position) ?? Int.max }
+        }
+        // 置顶的也接上用过的先后：同一个 App 开了两份（两个 pid）共用一个置顶位，彼此按用过的先后
+        return stableSorted(listed) { app in (pinRank[app.app.bundleID].map { [0, $0] } ?? [1]) + usage(app) }
+    }
+
+    /// 全部 App 分「置顶」「其他 App」两组：置顶的按置顶的先后，其余保持原顺序（传 sorted 的结果就是字典序）。没装着的置顶不出现
+    public static func splitPinned(_ apps: [InstalledApp], pins: [String]) -> (pinned: [InstalledApp], others: [InstalledApp]) {
+        let pinned = Set(pins)
+        let byID = Dictionary(apps.map { ($0.app.bundleID, $0) }, uniquingKeysWith: { first, _ in first })
+        return (pins.compactMap { byID[$0] }, apps.filter { !pinned.contains($0.app.bundleID) })
     }
 
     /// 列表露着时不换位置：手指正要点，卡片挪了位置就会点到别的上（放上来的窗口拿到焦点，下次刷新就会排到最前）。
-    /// 还在的 App 和窗口按原来的顺序、用新的内容；新出现的接在后面；没了的去掉。下次露出列表时才按最近用过重排
+    /// 还在的 App 和窗口按原来的顺序、用新的内容；新出现的接在后面；没了的去掉。每个露着的列表各记各的（见 AppCatalog.running(for:)）
     public static func keepingOrder(of shown: [RunningApp], updatedWith fresh: [RunningApp]) -> [RunningApp] {
         let latest = Dictionary(fresh.map { ($0.pid, $0) }, uniquingKeysWith: { first, _ in first })
         let known = Set(shown.map(\.pid))
@@ -114,13 +134,6 @@ public enum AppList {
         let latest = Dictionary(fresh.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let known = Set(shown.map(\.key))
         return shown.compactMap { latest[$0.key] } + fresh.filter { !known.contains($0.key) }
-    }
-
-    /// 刷新后列表里的在跑 App：去掉 excluded 里的（见 sorted）；reorder 时用新读到的顺序（已按最近用过排），
-    /// 否则保持列表露着时的顺序（见 keepingOrder）
-    public static func refreshed(_ fresh: [RunningApp], shown: [RunningApp], reorder: Bool, excluding excluded: Set<String>) -> [RunningApp] {
-        let listed = fresh.filter { !excluded.contains($0.app.bundleID) }
-        return reorder ? listed : keepingOrder(of: shown, updatedWith: listed)
     }
 
     /// 全部 App 按字典序，同一个 App 装了两份（比如「应用程序」和用户目录各一份）只留第一份。
@@ -164,7 +177,7 @@ public enum AppList {
         let installedIDs = Set(installed.map(\.app.bundleID))
         let candidates = installed + running.filter { !installedIDs.contains($0.app.bundleID) }
             .map { InstalledApp($0.app, english: $0.app.name) }
-        let apps = stableSorted(candidates.map { ($0, $0.keys.score(query)) }.filter { $0.1 > 0 }) { -$0.1 }.map(\.0.app)
+        let apps = stableSorted(candidates.map { ($0, $0.keys.score(query)) }.filter { $0.1 > 0 }) { [-$0.1] }.map(\.0.app)
         let q = SearchKeys.normalized(query)
         let windows = q.isEmpty ? [] : running.flatMap(\.windows).filter { SearchKeys.normalized($0.title).contains(q) }
         return SearchResult(apps: apps, windows: windows)
@@ -182,8 +195,10 @@ public enum AppList {
         return .open(app)
     }
 
-    /// 按 key 排序，key 相同的保持原顺序
-    private static func stableSorted<T>(_ items: [T], by key: (T) -> Int) -> [T] {
-        items.enumerated().sorted { (key($0.element), $0.offset) < (key($1.element), $1.offset) }.map(\.element)
+    /// 按 key 排序（逐位比，前面的位优先），key 相同的保持原顺序
+    private static func stableSorted<T>(_ items: [T], by key: (T) -> [Int]) -> [T] {
+        items.enumerated().map { (key: key($0.element), offset: $0.offset, item: $0.element) }
+            .sorted { $0.key == $1.key ? $0.offset < $1.offset : $0.key.lexicographicallyPrecedes($1.key) }
+            .map(\.item)
     }
 }

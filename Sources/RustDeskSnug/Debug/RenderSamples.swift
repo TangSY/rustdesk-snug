@@ -323,6 +323,10 @@ enum RenderSamples {
         RunningApp(pid: 5, app: app("com.apple.Terminal", "终端"), windows: [windows[3]]),
     ]
 
+    /// 置顶了 Ghostty、备忘录：在跑的按真的排序规则排过
+    private static let pins = ["com.mitchellh.ghostty", "com.apple.Notes"]
+    private static let pinnedRunning = AppList.ordered(running, pins: pins, recent: [2, 5, 4], frontToBack: [], excluding: [])
+
     /// 样例机型库：几个品牌各几台（真的机型库在 Assets/device-models.json）
     private static let devices: DeviceCatalog = {
         let json = """
@@ -438,12 +442,20 @@ enum RenderSamples {
             panel("phone-reshaped") { s, _ in s.desks.desks[.phone]?.notice = .reshaped },
             panel("phone-switching") { s, _ in s.desks.desks[.phone]?.work = .switching(to: .desktop) },
             panel("phone-empty", running: []) { _, _ in },
+            panel("phone-pinned", running: pinnedRunning) { s, _ in s.config.pinnedApps = pins },
+            panel("phone-pinned-dark", dark: true, running: pinnedRunning) { s, _ in s.config.pinnedApps = pins },
+            panel("phone-pinned-placed", running: pinnedRunning) { s, _ in
+                s.config.pinnedApps = pins
+                s.desks.desks[.phone]?.placed = DeskState.Placed(window: windows[1], zoom: 0)
+            },
+            panel("phone-pinned-all", tab: .all, running: pinnedRunning) { s, _ in s.config.pinnedApps = pins },
             panel("phone-loading", running: [], loaded: false) { _, _ in },
         ]
         let others = [
             panel("phone-landscape", on: landscapeID) { _, _ in },
             panel("phone-landscape-placed-dark", on: landscapeID, dark: true) { s, _ in s.desks.desks[landscapeID]?.placed = placed },
             panel("phone-landscape-all", on: landscapeID, tab: .all) { _, _ in },
+            panel("phone-landscape-pinned", on: landscapeID, running: pinnedRunning) { s, _ in s.config.pinnedApps = pins },
             panel("phone-landscape-resolution", on: landscapeID, width: 1203) { _, pages in pages.open(.resolution) },
             panel("phone-landscape-screen", on: landscapeID) { _, pages in pages.open(.screen) },
             panel("tablet-landscape", on: tabletID, tab: .all, selected: 3) { _, _ in },
@@ -559,10 +571,12 @@ enum RenderSamples {
         let spots: [WindowKey: WindowSpot] = [windows[0].key: .shown(main), windows[1].key: .fullScreen(22),
                                               windows[3].key: .shown(main), windows[4].key: .shown(22)]
         func sample(_ name: String, dark: Bool = false, page: DesktopLibraryModel.Page = .running, query: String = "",
-                    loaded: Bool = true, _ configure: @escaping @MainActor (inout DeskState) -> Void = { _ in }) -> RenderSample {
+                    loaded: Bool = true, pinned: Bool = false,
+                    _ configure: @escaping @MainActor (inout DeskState) -> Void = { _ in }) -> RenderSample {
             RenderSample(name: name, dark: dark, size: size, inWindow: true) {
                 let s = sampleState()
                 s.config.screens[2].enabled = true
+                if pinned { s.config.pinnedApps = pins }
                 connected(s)
                 s.desks.desks[computerID]?.brought = [windows[4].key]
                 if var desk = s.desks.desks[computerID] {
@@ -572,9 +586,9 @@ enum RenderSamples {
                 let model = DesktopLibraryModel()
                 model.page = page
                 model.query = query
-                let catalog = AppCatalog(sample: running, installed: installed, spots: spots, loaded: loaded)
+                let catalog = AppCatalog(sample: pinned ? pinnedRunning : running, installed: installed, spots: spots, loaded: loaded)
                 let actions = DesktopLibraryActions(focus: { _ in }, pull: { _ in }, putBack: { _ in }, open: { _ in },
-                                                     switchToTouch: {}, dismiss: {})
+                                                     setPinned: { _, _ in }, switchToTouch: {}, dismiss: {})
                 return AnyView(DesktopLibraryView(id: computerID, state: s, catalog: catalog, model: model, actions: actions))
             }
         }
@@ -587,6 +601,8 @@ enum RenderSamples {
             sample("library-switching") { $0.work = .switching(to: .touch) },
             sample("library-notice") { $0.notice = .windowGone(app: "Safari") },
             sample("library-loading", loaded: false),
+            sample("library-pinned", pinned: true),
+            sample("library-pinned-all", page: .all, pinned: true),
         ]
         let tabs = RenderSample(name: "library-tab") {
             AnyView(HStack(spacing: MacTokens.Space.xl) {
