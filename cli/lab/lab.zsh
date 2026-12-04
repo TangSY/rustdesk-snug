@@ -24,7 +24,8 @@ rustdesk-snug dev lab：RustDesk 实验台（见 cli/lab/README.md）
   rec start <名> <进程名>      录被控 Mac 这边：推流日志、电源断言 / 窗口 / 显示器、注入的鼠标事件
   rec mark <名> <文字>         打时间戳记号，事后对时间线
   rec stop <名>                停止录制，列出录到的文件
-  events …、screens …          单独录注入的鼠标事件、列显示器和窗口
+  events [--head] …            单独录注入的鼠标事件（--head 录处理前的原始事件）
+  screens …                    列显示器和窗口
 USAGE
 }
 

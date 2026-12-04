@@ -29,6 +29,13 @@ rustdesk-snug dev lab emu install <apk>
 
 ## 录 Mac 这边
 
+同一次远控会话中，可以开两个终端对照手势处理前后的事件。等日志出现「手势翻译已开启」后，再启动带 `--head` 的记录。RustDesk 的注入标记为 `100`。
+
+```bash
+rustdesk-snug dev lab events --head --user-data 100 30
+rustdesk-snug dev lab events --user-data 100 30
+```
+
 ```bash
 rustdesk-snug dev lab rec start <名> <进程名>   # 如 rec start s1 rustdesk
 rustdesk-snug dev lab rec mark <名> <文字>      # 打时间戳记号，事后对时间线
