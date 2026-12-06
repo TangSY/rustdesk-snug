@@ -2,7 +2,7 @@
 // 不认手机、平板、电脑，不认横竖：只认身份和宽 × 高（ScreenWish 给的）。
 // 屏幕组合的每次变化都收在这里：WindowServer 在拓扑变化上很脆弱，屏建好太快就释放会卡死，热插拔还没处理完又建屏会崩。
 // 一批增删（apply）前后只记一次周围的样子、只善后一次：macOS 一换屏幕组合，就把别的窗口挪来挪去、
-// 把别的屏拨回它给这组屏幕记的模式（issue #13），换完按换之前的样子放回，rustdesk-snug 的屏来去，别的都照旧。
+// 把别的屏拨回它给这组屏幕记的模式和位置，换完按换之前的样子放回。
 // 设为主屏（docs/how-it-works.md「设为主屏」）也是拓扑变化，同样收在这里：建好、善后之后设主屏，原主屏上的窗口跟着搬过去（V11）；
 // 撤之前先设回（releaseMain，在 DeskSet 清场之前），窗口随之回到原主屏。改之前在内存里记下原来的排布；
 // rustdesk-snug 崩了，它的屏随进程消失，macOS 按剩下这组屏记的排布自己摆回（11-17 实测），用不着落盘的账。
@@ -236,8 +236,7 @@ public final class ScreenSet {
         return Surroundings(windows: await windows.snapshot(), others: others, virtualDisplays: virtualDisplays)
     }
 
-    /// 屏幕组合换完（新屏上线、旧屏下线）后放回：先设回被拨动的屏（模式连分辨率一起变时会再挪窗口），
-    /// 等系统挪完，再放回被挪动的窗口。这期间拔掉、新接上的屏不碰
+    /// 屏幕组合换完后，依次恢复其他显示器的模式、相对位置与窗口。这期间拔掉、新接上的屏不碰
     private func settle(_ before: Surroundings, after change: String, permanently: Bool) async {
         await timeline.sleep(Self.topologySettle)
         let now = Dictionary(displays.otherDisplays().map { ($0.id, $0.mode) }, uniquingKeysWith: { first, _ in first })
@@ -249,6 +248,7 @@ public final class ScreenSet {
             for (was, _) in drifted { await displays.setMode(was.id, was.mode, permanently: permanently) }
             await timeline.sleep(Self.topologySettle)
         }
+        await restorePositions(before, after: change)
         var was = Dictionary(before.others.map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
         var at = Dictionary(displays.otherDisplays().map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
         for (display, bounds) in before.virtualDisplays {
@@ -256,6 +256,56 @@ public final class ScreenSet {
             at[display] = displays.bounds(display)
         }
         await windows.restore(Self.following(before.windows, from: was, to: at), except: placedWindows())
+    }
+
+    /// macOS 会在屏幕组合变化时套用该组合留下的排布。按变动前的相对位置摆回，窗口再按实际屏位归位。
+    private func restorePositions(_ before: Surroundings, after change: String) async {
+        let others = displays.otherDisplays()
+        let virtualDisplays = live.values.compactMap { displays.bounds($0.display) }
+        let drift = Self.positionDrift(before: before.others, now: others, occupied: virtualDisplays)
+        let names = Dictionary(others.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        if !drift.blocked.isEmpty {
+            let detail = drift.blocked.map { names[$0] ?? "#\($0)" }.joined(separator: "、")
+            Log.info("\(change)时 macOS 挪了 \(detail)，原位置与其他屏幕重叠，保留当前位置")
+        }
+        guard !drift.moves.isEmpty else { return }
+        Log.info("\(change)后恢复其他显示器的相对位置（\(Self.describe(drift.moves))）")
+        onTopologyChange?()
+        if await arrangement.place(drift.moves) { await timeline.sleep(Self.topologySettle) }
+    }
+
+    static func positionDrift(before: [OtherDisplay], now: [OtherDisplay], occupied: [CGRect])
+        -> (moves: [DisplayID: CGPoint], blocked: [DisplayID]) {
+        let current = Dictionary(now.map { ($0.id, $0.bounds) }, uniquingKeysWith: { first, _ in first })
+        let remaining = before.filter { current[$0.id] != nil }.sorted { $0.id < $1.id }
+        // 优先以原主屏为基准。整体平移不影响相对位置，原主屏下线时用仍在的第一块屏作基准。
+        guard remaining.count > 1, let anchor = remaining.first(where: { $0.bounds.origin == .zero }) ?? remaining.first,
+              let anchorNow = current[anchor.id] else { return ([:], []) }
+        let offset = CGVector(dx: anchorNow.minX - anchor.bounds.minX, dy: anchorNow.minY - anchor.bounds.minY)
+        var targets: [DisplayID: CGRect] = [:]
+        for display in remaining {
+            guard let bounds = current[display.id] else { continue }
+            let target = display.bounds.offsetBy(dx: offset.dx, dy: offset.dy).origin
+            // 模式恢复可能失败，用屏幕当前尺寸判断重叠。
+            if target != bounds.origin { targets[display.id] = CGRect(origin: target, size: bounds.size) }
+        }
+        var blocked: [DisplayID] = []
+        // 放弃移动的屏留在当前位置，可能挡住另一块屏的目标位置，因此重新检查。
+        while let id = targets.keys.sorted().first(where: { id in
+            guard let target = targets[id] else { return false }
+            return occupied.contains { overlaps($0, target) } || current.contains { other, bounds in
+                other != id && overlaps(targets[other] ?? bounds, target)
+            }
+        }) {
+            targets[id] = nil
+            blocked.append(id)
+        }
+        return (targets.mapValues(\.origin), blocked)
+    }
+
+    private static func overlaps(_ first: CGRect, _ second: CGRect) -> Bool {
+        let overlap = first.intersection(second)
+        return !overlap.isNull && overlap.width > 0 && overlap.height > 0
     }
 
     /// 窗口该在的位置：所在的屏被 macOS 挪了（rustdesk-snug 的屏多了，它会把外接屏挪开让地方，撤屏后再挪回来），

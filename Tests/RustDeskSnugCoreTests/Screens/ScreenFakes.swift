@@ -470,7 +470,12 @@ final class FakeArrangement: DisplayArrangement {
         journal.add("arrange \(saved.keys.sorted().map { "#\($0)" }.joined(separator: ","))")
         guard !fails else { return false }
         let online = origins()
-        for (id, origin) in saved where online[id] != nil { origins_[id] = origin }
+        for (id, origin) in saved {
+            if online[id] != nil { origins_[id] = origin }
+            if let bounds = displays?.otherBounds[id] {
+                displays?.otherBounds[id] = CGRect(origin: origin, size: bounds.size)
+            }
+        }
         onChange?()
         return true
     }

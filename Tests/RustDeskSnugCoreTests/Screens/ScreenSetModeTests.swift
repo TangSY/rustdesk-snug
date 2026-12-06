@@ -252,4 +252,50 @@ struct ScreenSetModeTests {
         #expect(rig.windows.window(ghostty.key)?.frame == CGRect(x: 100 + shift, y: -900, width: 800, height: 600))
         #expect(rig.windows.window(finder.key)?.frame == finderHome)
     }
+
+    @Test("撤屏后先恢复显示器的相对位置，再归位窗口")
+    func retireRestoresPosition() async throws {
+        let rig = try Rig()
+        let external = CGRect(x: -217, y: -1080, width: 1920, height: 1080)
+        let window = CGRect(x: 100, y: -900, width: 800, height: 600)
+        rig.displays.others = [1: builtIn, 5: hp]
+        rig.displays.otherBounds = [1: CGRect(x: 0, y: 0, width: 1512, height: 982), 5: external]
+        await rig.ready()
+        rig.windows.setFrame(ghostty.key, window)
+        rig.displays.onRetire = { [unowned displays = rig.displays, unowned windows = rig.windows] in
+            displays.otherBounds[5] = external.offsetBy(dx: 1729, dy: 0)
+            windows.setFrame(ghostty.key, window.offsetBy(dx: 1729, dy: 0))
+        }
+        rig.desk.setWanted(false)
+        await rig.desk.idle()
+        #expect(rig.displays.otherBounds[5] == external)
+        #expect(rig.journal.all == ["snapshot", "retire 101", "arrange #5", "restore"])
+        #expect(rig.windows.window(ghostty.key)?.frame == window)
+    }
+
+    @Test("排列恢复考虑整体平移、虚拟屏占位与当前显示模式尺寸")
+    func restoreKeepsRoomForOtherDisplays() {
+        let main = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let external = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
+        func display(_ id: DisplayID, _ bounds: CGRect) -> OtherDisplay {
+            OtherDisplay(id: id, name: "屏 \(id)", mode: hp, bounds: bounds)
+        }
+        let before = [display(1, main), display(5, external)]
+        let moved = [display(1, main), display(5, external.offsetBy(dx: -3432, dy: 0))]
+        let room = ScreenSet.positionDrift(before: before, now: moved,
+                                            occupied: [CGRect(x: 1512, y: 0, width: 540, height: 950)])
+        #expect(room.moves.isEmpty)
+        #expect(room.blocked == [5])
+        #expect(ScreenSet.positionDrift(before: before, now: moved, occupied: []).moves == [5: external.origin])
+
+        let shifted = before.map { display($0.id, $0.bounds.offsetBy(dx: -1512, dy: 0)) }
+        #expect(ScreenSet.positionDrift(before: before, now: shifted, occupied: []).moves.isEmpty)
+        #expect(ScreenSet.positionDrift(before: before, now: [moved[1]], occupied: []).moves.isEmpty)
+
+        let wider = display(5, CGRect(x: -2560, y: 0, width: 2560, height: 1080))
+        let newDisplay = display(7, CGRect(x: 3432, y: 0, width: 800, height: 600))
+        let resized = ScreenSet.positionDrift(before: before, now: [moved[0], wider, newDisplay], occupied: [])
+        #expect(resized.moves.isEmpty)
+        #expect(resized.blocked == [5])
+    }
 }
