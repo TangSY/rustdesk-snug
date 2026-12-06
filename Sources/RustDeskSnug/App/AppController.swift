@@ -163,9 +163,10 @@ final class AppController: Sendable {
 
     /// 会话变化统一在这里落地（每拍和菜单的「立即结束」共用）
     private func handle(_ transitions: [SessionTransition]) {
+        // 重连沿用同一批虚拟屏，但可以换控制端。手势状态只跟着单次连接走。
+        if transitions.contains(.interrupted) { touch.connectionEnded() }
         if transitions.contains(.ended) {
             state.clickSource = nil
-            touch.remoteEnded()
             screenshots.dismiss()
             // 远程结束先说一声一块屏都不要，再重算常驻屏。不先说「不要」的话，下一次在同一拍里
             // 开始时前后要的屏一样，上一次在手机上退出的屏会带进这一次。同一拍里先「不要」再「要」不会撤屏重建（DeskSet 排队时读的是最新结论）

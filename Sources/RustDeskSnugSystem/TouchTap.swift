@@ -65,8 +65,8 @@ public final class TouchTap {
         return true
     }
 
-    /// 一次远程结束：手势层从头认（见 TouchPipeline.reset）。监听没开时没有要清的
-    public func remoteEnded() {
+    /// 一次连接断开：丢弃点击目标和手势状态（见 TouchPipeline.reset）。
+    public func connectionEnded() {
         coverage.withLock { $0.clickTarget = nil }
         session?.reset()
     }
@@ -144,7 +144,7 @@ private final class TapSession: @unchecked Sendable {
         CFRunLoopWakeUp(runLoop)
     }
 
-    /// 在监听线程上清掉这次远程留下的：管线从头来，扣着的按下、惯性作废。和事件回调同一线程，不会撞上处理到一半的事件
+    /// 在监听线程清理上次连接遗留的状态，避免与正在处理的事件交错。
     func reset() {
         guard let runLoop else { return }
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [self] in
