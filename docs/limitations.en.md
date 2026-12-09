@@ -11,6 +11,8 @@ macOS uses stock RustDesk. The Windows development build requires patched RustDe
 | Relies on undocumented macOS APIs | May break after a major macOS update |
 | No automatic portrait–landscape rotation | One screen per orientation, switched in the remote desktop app when rotating |
 | No return to the original screen on a Mac without a display | macOS provides a default screen only when no display is connected, and removes it once a Snug screen appears; exit the screen from 「屏幕设置」 (Screen Settings) on the screen, or switch it off in Settings, to restore the original picture |
+| A virtual display may remain listed while the lid is closed | If removing it would turn off the built-in display, Snug parks it until the lid opens or the display layout allows removal. If RustDesk is still showing the parked display, switch displays in its toolbar. Quitting or updating Snug with the lid closed can still turn off the built-in display. Open the lid to restore it. |
+| Open and save panels can extend past a narrow display in Desktop mode | Choose a wider resolution for the virtual display in macOS Displays settings. |
 | Display-specific interactions pause when the capture source is unknown | Confirm the selected display in the RustDesk toolbar and run the compatibility check |
 | VS Code and Cursor may keep the enlarged text size after a window is closed on the mobile device with a shortcut or menu | If the text appears too large after the session, press ⌘- to restore it (the number of steps is shown on screen at closing); unaffected when closing via the window's close button or from the App Library |
 

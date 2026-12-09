@@ -188,6 +188,32 @@ struct ScreenFitTests {
         #expect(fit.width(toFit: CGSize(width: 800, height: 1242), in: CGSize(width: 740, height: 1242), at: 740) == 800)
     }
 
+    @Test("装得下 sheet 的最窄一档：按各档的可放区域换算（菜单栏不跟着档位变），不按比例估")
+    func holding() {
+        let panel = CGSize(width: 882, height: 448)
+        #expect(fit.width(holding: panel, area: baseArea, at: 540) == 890)
+        // 小的 sheet：最窄一档
+        #expect(fit.width(holding: CGSize(width: 420, height: 160), area: baseArea, at: 540) == 540)
+        // 600 档在 fork 的默认比例下可用高度是 1055 - 25 - 31 = 999。
+        #expect(fit.width(holding: CGSize(width: 540, height: 999), area: baseArea, at: 540) == 600)
+        #expect(fit.width(holding: CGSize(width: 540, height: 1000), area: baseArea, at: 540) == 610)
+        // 最宽一档也装不下：用最宽一档
+        #expect(fit.width(holding: CGSize(width: 1300, height: 600), area: baseArea, at: 540) == 1080)
+    }
+
+    @Test("装得下 sheet 的那一档跟屏停在哪一档无关：停在宽档上算，sheet 变小、收起也换得回来")
+    func holdingFromAnyStep() {
+        func area(_ width: Int) -> CGSize {
+            let screen = fit.size(width: width)
+            return CGSize(width: screen.width, height: screen.height - 25 - ScreenFit.homeBarHeight(screen: screen))
+        }
+        for current in [540, 700, 890, 1080] {
+            #expect(fit.width(holding: CGSize(width: 882, height: 448), area: area(current), at: current) == 890)
+            #expect(fit.width(holding: CGSize(width: 420, height: 160), area: area(current), at: current) == 540)
+            #expect(fit.width(holding: CGSize(width: 540, height: 999), area: area(current), at: current) == 600)
+        }
+    }
+
     @Test("rustdesk-snug 自己的面板跟着档位放大，按短边算：小横条在手机上一样高，横竖拿着一样大")
     func scale() {
         #expect(ScreenFit.scale(screen: CGSize(width: 540, height: 950)) == 1)

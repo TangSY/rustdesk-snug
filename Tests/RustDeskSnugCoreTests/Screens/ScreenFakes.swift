@@ -51,6 +51,10 @@ final class FakeDisplays: VirtualDisplays {
     private(set) var lingering: Set<DisplayID> = []
     /// 睡着的别的屏
     var asleep: Set<DisplayID> = []
+    /// 别的屏里的内建屏（笔记本自己的屏）
+    var builtin: Set<DisplayID> = []
+    /// 盖子合着
+    var lidClosed = false
 
     init(journal: Journal) { self.journal = journal }
 
@@ -146,7 +150,14 @@ final class FakeDisplays: VirtualDisplays {
     func mainArea() -> CGRect? { mainOn.flatMap(bounds) ?? Self.main }
 
     func otherDisplays() -> [OtherDisplay] {
-        others.sorted { $0.key < $1.key }.map { OtherDisplay(id: $0.key, name: "屏 \($0.key)", mode: $0.value, bounds: otherBounds[$0.key] ?? .zero, asleep: asleep.contains($0.key)) }
+        others.sorted { $0.key < $1.key }.map { OtherDisplay(id: $0.key, name: "屏 \($0.key)", mode: $0.value, bounds: otherBounds[$0.key] ?? .zero,
+                                                           asleep: asleep.contains($0.key)) }
+    }
+
+    func closedLid() -> ClosedLid? {
+        guard lidClosed else { return nil }
+        let online = Set(others.keys).union(widths.keys).union(lingering)
+        return ClosedLid(builtinOnline: !online.isDisjoint(with: builtin), externals: online.subtracting(builtin), asleep: !asleep.isEmpty)
     }
 
     func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async {
@@ -187,6 +198,7 @@ final class FakeWindows: WindowControl {
     private let stops = Locked<[WindowKey: CGRect]>([:])
     private let grows = Locked(false)
     private let minSizes = Locked<[WindowKey: CGSize]>([:])
+    private let sheets = Locked<[WindowKey: CGSize]>([:])
     private let moveHook = Locked<(@Sendable (WindowKey) -> Void)?>(nil)
     private let refusal = Locked<(@Sendable (WindowKey, CGRect) -> Bool)?>(nil)
     private let asking = Locked<Asking?>(nil)
@@ -217,6 +229,10 @@ final class FakeWindows: WindowControl {
     func setMinSize(_ key: WindowKey, width: CGFloat = 0, height: CGFloat = 0) {
         minSizes.withLock { $0[key] = CGSize(width: width, height: height) }
     }
+    /// App 在窗口上挂了个 sheet（打开、存储面板）：跟着窗口走，比窗口宽也照样挂着
+    func attachSheet(_ key: WindowKey, _ size: CGSize) { sheets.withLock { $0[key] = size } }
+    /// sheet 答完、收起了
+    func detachSheet(_ key: WindowKey) { _ = sheets.withLock { $0.removeValue(forKey: key) } }
     /// 只有某几次挪不动（比如挪到某块屏上的那一下刚好超时），别的照常
     func refuseMoves(_ when: @escaping @Sendable (WindowKey, CGRect) -> Bool) { refusal.withLock { $0 = when } }
     /// 每次挪窗口前先调一下（检查挪的那一刻还原记录里写的是什么）
@@ -365,6 +381,11 @@ final class FakeWindows: WindowControl {
     func look(_ window: WindowKey) async -> WindowLook? {
         guard let w = axWindow(window) else { return nil }
         return WindowLook(frame: w.frame, fullScreen: w.fullScreen, minimized: w.minimized)
+    }
+
+    func sheet(_ window: WindowKey) async -> WindowSheet {
+        guard axWindow(window) != nil else { return .unavailable }
+        return sheets.withLock { $0[window].map(WindowSheet.attached) ?? .absent }
     }
 
     func move(_ window: WindowKey, to frame: CGRect) async -> CGRect? {

@@ -63,6 +63,24 @@ public final class WindowService: WindowControl {
         }
     }
 
+    public func sheet(_ window: WindowKey) async -> WindowSheet {
+        await run {
+            guard let element = AX.element(for: window), let children = AX.respondingChildren(element) else { return .unavailable }
+            var unreadableRole = false
+            for child in children {
+                guard let role = AX.string(child, kAXRoleAttribute) else {
+                    unreadableRole = true
+                    continue
+                }
+                guard role == kAXSheetRole else { continue }
+                guard let size = AX.size(child), size.width.isFinite, size.height.isFinite,
+                      size.width > 0, size.height > 0 else { return .unavailable }
+                return .attached(size)
+            }
+            return unreadableRole ? .unavailable : .absent
+        }
+    }
+
     public func documentID(_ window: WindowKey) async -> String? {
         await run {
             guard let element = AX.element(for: window) else { return nil }

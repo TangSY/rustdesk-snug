@@ -48,7 +48,7 @@ public enum AX {
     }
 
     public static func children(_ element: AXUIElement) -> [AXUIElement] {
-        (attribute(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
+        respondingChildren(element) ?? []
     }
 
     /// 标准窗口（不含面板、对话框）
@@ -60,6 +60,16 @@ public enum AX {
         let subrole = string(window, kAXSubroleAttribute)
         return subrole == kAXDialogSubrole || subrole == kAXSystemDialogSubrole
             || children(window).contains { string($0, kAXRoleAttribute) == kAXSheetRole }
+    }
+
+    /// 区分窗口没有子元素和辅助功能查询失败。
+    static func respondingChildren(_ element: AXUIElement) -> [AXUIElement]? {
+        var value: AnyObject?
+        switch AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) {
+        case .success: return value as? [AXUIElement]
+        case .attributeUnsupported, .noValue: return []
+        default: return nil
+        }
     }
 
     /// 菜单栏里的菜单项（跳过苹果菜单），标题带「窗口」的子菜单再展开一层（终端的「Shell › New Window ›」），
@@ -139,11 +149,21 @@ public enum AX {
     }
 
     private static func frame(_ position: AnyObject, _ size: AnyObject) -> CGRect? {
-        guard CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
-        var origin = CGPoint.zero, extent = CGSize.zero
-        guard AXValueGetValue(position as! AXValue, .cgPoint, &origin),
-              AXValueGetValue(size as! AXValue, .cgSize, &extent) else { return nil }
-        return CGRect(origin: origin, size: extent)
+        guard CFGetTypeID(position) == AXValueGetTypeID(), let dimensions = extent(of: size) else { return nil }
+        var origin = CGPoint.zero
+        guard AXValueGetValue(position as! AXValue, .cgPoint, &origin) else { return nil }
+        return CGRect(origin: origin, size: dimensions)
+    }
+
+    static func size(_ element: AXUIElement) -> CGSize? {
+        guard let value = attribute(element, kAXSizeAttribute) else { return nil }
+        return extent(of: value)
+    }
+
+    private static func extent(of value: AnyObject) -> CGSize? {
+        guard CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        var size = CGSize.zero
+        return AXValueGetValue(value as! AXValue, .cgSize, &size) ? size : nil
     }
 
     static func setPosition(_ element: AXUIElement, _ point: CGPoint) {

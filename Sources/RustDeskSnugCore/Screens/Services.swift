@@ -3,7 +3,7 @@
 import CoreGraphics
 import Foundation
 
-/// 建屏、撤屏、换档。CGVirtualDisplay 要在主线程建和释放
+/// 建屏、撤屏、换档，和这些要看的屏幕环境（别的屏、盖子）。CGVirtualDisplay 要在主线程建和释放
 @MainActor
 public protocol VirtualDisplays: AnyObject {
     /// 按身份和 fit 建一块屏（登记它的每一档），等它上线，尽量切到基准宽度（切不成只记日志、照样返回）。
@@ -32,6 +32,8 @@ public protocol VirtualDisplays: AnyObject {
     func otherDisplays() -> [OtherDisplay]
     /// 把一块别的屏设回这个模式（交给帮手进程），permanently 时连永久配置一起写。设不成只记日志
     func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async
+    /// 盖子合着时此刻的屏；开着盖、没有盖子的 Mac 返回 nil
+    func closedLid() -> ClosedLid?
 }
 
 /// 窗口此刻的样子
@@ -40,12 +42,18 @@ public struct WindowLook: Equatable, Sendable {
     public var frame: CGRect
     public var fullScreen: Bool
     public var minimized: Bool
-
     public init(frame: CGRect, fullScreen: Bool = false, minimized: Bool = false) {
         self.frame = frame
         self.fullScreen = fullScreen
         self.minimized = minimized
     }
+}
+
+/// 触摸模式需区分面板已收起与辅助功能暂时读不到，避免错误缩屏。
+public enum WindowSheet: Sendable {
+    case absent
+    case attached(CGSize)
+    case unavailable
 }
 
 /// 搬窗口、调字号。辅助功能的调用会阻塞（App 卡住时每次最多等一会儿），实现放在自己的后台队列上。
@@ -62,6 +70,7 @@ public protocol WindowControl: Sendable {
     func withdrawn(_ window: WindowKey) async -> Bool
     /// 读不到（窗口没了、App 没响应、没有权限）返回 nil
     func look(_ window: WindowKey) async -> WindowLook?
+    func sheet(_ window: WindowKey) async -> WindowSheet
     /// 只在记录原位时读文档标识，避免资源库刷新时遍历文档路径。
     func documentID(_ window: WindowKey) async -> String?
     /// 当前进程每个已识别窗口的文档标识。无法确认窗口列表完整时返回 nil。

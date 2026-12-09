@@ -151,6 +151,19 @@ public final class VirtualDisplayService: VirtualDisplays {
         }
     }
 
+    /// 按在线的屏数：镜像组里的从属屏、读不出模式的屏也是一块在线的屏，和 otherDisplays 的口径不同
+    public func closedLid() -> ClosedLid? {
+        let closed = Lid.closed
+        guard closed != false else { return nil }
+        guard closed == true, let online = Screens.online(), !online.isEmpty else {
+            // 拿不到安全撤屏所需的信息时，按可能仍有内建屏且无法立即下线处理。
+            return ClosedLid(builtinOnline: true, externals: [], asleep: true)
+        }
+        let builtin = Set(online.filter { CGDisplayIsBuiltin($0) != 0 })
+        return ClosedLid(builtinOnline: !builtin.isEmpty, externals: Set(online).subtracting(builtin),
+                         asleep: online.contains { CGDisplayIsAsleep($0) != 0 })
+    }
+
     /// 成功时帮手自己记一行（「[帮手] 切屏幕 …：已切换」）
     public func setMode(_ id: DisplayID, _ mode: ScreenMode, permanently: Bool) async {
         let status = await runHelper(id, .exact(mode, permanently: permanently))

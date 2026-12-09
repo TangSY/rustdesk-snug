@@ -6,6 +6,7 @@
 // 平板按 V10 的体感取逻辑分辨率除以 1.24，电脑取它自己的分辨率（超出像素上限的按上限，字大一点）。
 // 手机、平板的基准宽度可以在「分辨率」里调宽，最宽到默认的最宽一档（见 ScreenResolution）：画面更细、字更小、装得更多。
 // App 限定了最小尺寸、基准宽度铺不满时，屏换成刚好装得下它的一档，窗口照样铺满，整屏等比缩小（手机上可以双指放大）。
+// 触摸模式下，窗口挂着的系统打开或存储面板也参与选档。
 // 档位建屏时一次登记，所有档位使用同一比例。
 // 换档只是选一档（帮手进程切，约 0.4 秒，屏不掉线、编号不变）。同一块屏上不登记相差太大的档（V4），最宽到基准的 2 倍
 import CoreGraphics
@@ -142,6 +143,18 @@ public struct ScreenFit: Hashable, Sendable, CustomStringConvertible {
         let base = CGFloat(current)
         let needed = max(base * window.width / area.width, base * window.height / area.height)
         return widths.first { CGFloat($0) >= needed.rounded(.up) } ?? widths.last ?? current
+    }
+
+    /// 按各档实际可放区域选出装得下面板的最窄一档。菜单栏和程序坞尺寸固定，小横条随档位缩放。
+    func width(holding content: CGSize, area: CGSize, at current: Int) -> Int {
+        let from = size(width: current)
+        let fixedWidth = from.width - area.width
+        let fixedHeight = from.height - Self.homeBarHeight(screen: from) - area.height
+        return widths.first { width in
+            let screen = size(width: width)
+            return content.width <= screen.width - fixedWidth
+                && content.height <= screen.height - Self.homeBarHeight(screen: screen) - fixedHeight
+        } ?? widths.last ?? current
     }
 
     /// 屏上的点比设计尺寸大了几倍：rustdesk-snug 自己的面板和手势阈值按它放大，在手机上看着、划着一样大。
