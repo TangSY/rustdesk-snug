@@ -51,6 +51,8 @@ macOS 应用标识为 `local.rustdesk-snug`。设置和日志分别使用 `~/Lib
 
 **环境要求**：Xcode 与 Swift 6。
 
+[macOS 构建与验收](../.github/workflows/macos.yml)在分支推送、拉取请求和手动触发时运行，使用与发布流程相同的 Xcode 26.3，执行完整门禁并构建 ad-hoc 签名的测试版。运行只需要仓库读取权限。
+
 **签名**：钥匙串中有唯一一张「Developer ID Application」证书时自动使用；否则采用 ad-hoc 签名，此时每次重新构建后都需要重新授权辅助功能。
 
 ## 自动构建与发布
