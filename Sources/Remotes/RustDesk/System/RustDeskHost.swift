@@ -5,9 +5,9 @@ import RustDeskSnugCore
 import RustDeskSnugSystem
 import Security
 
-/// 只读当前登录用户的主 IPC。每次请求先从内核核对对端，且只发送桌面连接计数请求。
+/// 新版按已验签的日志写入进程跟踪推流，旧版保留只读 IPC 计数。
 struct RustDeskHost {
-    private struct Peer: Equatable {
+    private struct Peer: Hashable {
         let pid: pid_t
         let startedAt: UInt64
         let startedMicroseconds: UInt64
@@ -19,13 +19,16 @@ struct RustDeskHost {
         init?(_ pid: pid_t) {
             var info = proc_bsdinfo()
             let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-            guard pid > 0, proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+            guard pid > 0, proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size,
+                  info.pbi_uid == geteuid(), info.pbi_uid != 0 else { return nil }
             self.pid = pid
             startedAt = info.pbi_start_tvsec
             startedMicroseconds = info.pbi_start_tvusec
         }
     }
 
+    private var readers: [Peer: RustDeskCaptureLog] = [:]
+    private var service = RustDeskStreamOwner<Peer>()
     private var verifiedPeer: Peer?
     private var supportsCapture = false
     private var captureLog = RustDeskCaptureLog()
@@ -38,6 +41,14 @@ struct RustDeskHost {
     }()
 
     mutating func sample(previous: RustDeskSignals) -> RustDeskSignals {
+        do {
+            if let signals = try sampleLogs() {
+                verifiedPeer = nil
+                return signals
+            }
+        } catch {
+            return Self.logFailure("RustDesk 无法核对当前用户的日志写入进程：\(error)")
+        }
         let previousPeer = verifiedPeer
         let wallClock = Date()
         let deadline = ProcessInfo.processInfo.systemUptime + 0.2
@@ -80,7 +91,11 @@ struct RustDeskHost {
             captureLogWarning = true
             return .logsUnavailable
         }
-        guard count == 1, let display = captureLog.display else { return .waiting }
+        return count == 1 ? Self.onlineCapture(captureLog.display) : .waiting
+    }
+
+    private static func onlineCapture(_ display: DisplayID?) -> RustDeskSignals.Capture {
+        guard let display else { return .waiting }
         guard Screens.online()?.contains(display) == true else { return .offline(display) }
         return .confirmed(display)
     }
@@ -98,13 +113,80 @@ struct RustDeskHost {
         }
         if verifiedPeer == peer { return }
         verifiedPeer = nil
+        try verifySignature(peer)
+        verifiedPeer = peer
+        supportsCapture = Self.bundle(of: pid).map { RustDeskCheck.captureVersions.contains(Self.version(of: $0)) } ?? false
+    }
+
+    private func verifySignature(_ peer: Peer) throws {
+        let pid = peer.pid
         var code: SecCode?
         guard let requirement,
               SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid as String: pid] as CFDictionary, [], &code) == errSecSuccess,
               let code, SecCodeCheckValidity(code, [], requirement) == errSecSuccess,
               Peer(pid) == peer else { throw POSIXError(.EPERM) }
-        verifiedPeer = peer
-        supportsCapture = Self.bundle(of: pid).map { RustDeskCheck.captureVersions.contains(Self.version(of: $0)) } ?? false
+    }
+
+    private static func logFailure(_ reason: String) -> RustDeskSignals {
+        RustDeskSignals(status: .logFailure(reason), observedAt: ProcessInfo.processInfo.systemUptime)
+    }
+
+    /// GUI 与 --server 可以同时运行。每个进程独立续读自己打开的日志，换手后不再采信旧进程残留的开推。
+    private mutating func sampleLogs() throws -> RustDeskSignals? {
+        var next: [Peer: RustDeskCaptureLog] = [:]
+        var current: RustDeskCaptureLog?
+        var failure: String?
+        let now = Date()
+        for peer in try Self.runningPeers() {
+            var reader: RustDeskCaptureLog
+            if let existing = readers[peer] {
+                reader = existing
+            } else {
+                guard let bundle = Self.bundle(of: peer.pid), RustDeskCheck.usesLogs(Self.version(of: bundle)) else { continue }
+                do {
+                    try verifySignature(peer)
+                } catch {
+                    failure = "RustDesk 进程 #\(peer.pid) 签名或身份核验失败：\(error)"
+                    continue
+                }
+                reader = RustDeskCaptureLog()
+                reader.reset(since: peer.start)
+            }
+            do {
+                try reader.poll(pid: peer.pid, now: now)
+                guard Peer(peer.pid) == peer else { continue }
+                if let since = reader.streams.since, service.accepts(peer, since: since) {
+                    current = reader
+                }
+            } catch {
+                failure = "RustDesk 推流日志不可读或写入者不匹配：\(error)"
+            }
+            next[peer] = reader
+        }
+        readers = next
+        guard !readers.isEmpty else {
+            service = RustDeskStreamOwner<Peer>()
+            if let failure { return Self.logFailure(failure) }
+            return nil
+        }
+        if current == nil, let failure { return Self.logFailure(failure) }
+        let count = current?.streams.count ?? 0
+        return RustDeskSignals(status: .streams(count), observedAt: ProcessInfo.processInfo.systemUptime,
+                               capture: count == 1 ? Self.onlineCapture(current?.display) : .waiting)
+    }
+
+    /// 服务进程可能没有图形应用身份，按内核进程名粗筛，再核对路径、用户和签名。
+    private static func runningPeers() throws -> [Peer] {
+        var pids = [pid_t](repeating: 0, count: Int(max(proc_listallpids(nil, 0), 0)) + 64)
+        let filled = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        guard filled > 0 else { throw lastError() }
+        var name = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN))
+        return pids.prefix(Int(filled)).compactMap { pid in
+            let length = Int(proc_name(pid, &name, UInt32(name.count)))
+            guard length == RustDeskRemote.executable.utf8.count,
+                  name.prefix(length).map({ UInt8(bitPattern: $0) }).elementsEqual(RustDeskRemote.executable.utf8) else { return nil }
+            return Peer(pid)
+        }
     }
 
     private static func bundle(of pid: pid_t) -> URL? {

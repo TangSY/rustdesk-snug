@@ -4,6 +4,35 @@ import Testing
 
 @Suite("RustDesk 原版捕获屏")
 struct RustDeskCaptureTests {
+    @Test("上游 1.5.5 实录：切屏短时双路，服务重启清除最后一路")
+    func desktopStreamsReplay() throws {
+        // zephyr4123/snug dd700f3 的 rustdesk-155-log-20261210，仅含服务、推流和屏号。
+        let url = try #require(Bundle.module.url(forResource: "desktop-streams-1.5.5", withExtension: "log", subdirectory: "Fixtures"))
+        let parser = RustDeskCaptureParser()
+        var streams = RustDeskStreams()
+        var capture = RustDeskCapture()
+        var counts: [Int] = []
+        for line in try String(contentsOf: url, encoding: .utf8).split(separator: "\n") {
+            let record = try #require(parser.parse(line))
+            streams.take(record.event, at: record.date)
+            capture.take(record.event)
+            counts.append(streams.count)
+            #expect(capture.display == nil)
+        }
+        #expect(counts.count == 52)
+        #expect(counts.max() == 2)
+        #expect(Array(counts.suffix(4)) == [2, 2, 1, 0])
+    }
+
+    @Test("两份日志换手后不恢复旧推流，同一进程内时钟回拨不影响判定")
+    func streamOwner() {
+        var service = RustDeskStreamOwner<Int>()
+        let start = Date(timeIntervalSince1970: 100)
+        let samples: [(Int, TimeInterval)] = [(1, 0), (2, 10), (1, 0), (2, -1), (1, 0), (1, 20)]
+        let accepted = samples.map { service.accepts($0.0, since: start.addingTimeInterval($0.1)) }
+        #expect(accepted == [true, true, false, true, false, true])
+    }
+
     @Test("手机实测回放：主屏、建屏、切换、退出和重连各自归属")
     func phoneReplay() throws {
         let url = try #require(Bundle.module.url(forResource: "phone-display-1.5.1", withExtension: "log", subdirectory: "Fixtures"))

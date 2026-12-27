@@ -5,6 +5,34 @@ import Testing
 
 @Suite("RustDesk 本机桌面会话")
 struct RustDeskSignalsTests {
+    @Test("推流路数不等于授权人数，不能用日志授予点击补偿")
+    func logPresence() {
+        let active = RustDeskSignals(status: .streams(1), observedAt: 10, capture: .confirmed(9), verifiedPID: 42)
+        #expect(active.observation(at: 10).present)
+        #expect(active.observation(at: 10).streamedDisplay == 9)
+        #expect(active.observation(at: 10).clickSource == nil)
+        #expect(!active.observation(at: 14).present)
+        #expect(!RustDeskSignals(status: .streams(0), observedAt: 10).observation(at: 10).present)
+        let multiple = RustDeskSignals(status: .streams(2), observedAt: 10, capture: .confirmed(9))
+        #expect(multiple.observation(at: 10).present)
+        #expect(multiple.observation(at: 10).streamedDisplay == nil)
+        #expect(!RustDeskCheck.usesLogs("1.5.3 (71)"))
+        #expect(RustDeskCheck.usesLogs("1.5.4 (72)"))
+        #expect(RustDeskCheck.usesLogs("1.5.10 (80)"))
+    }
+
+    @Test("新版日志失读立即撤销在场判定并报告失败")
+    func logFailure() {
+        let signals = RustDeskSignals(status: .logFailure("日志不可读"), observedAt: 10)
+        let observation = signals.observation(at: 10)
+        #expect(!observation.present)
+        #expect(observation.evidence == "日志不可读")
+        #expect(signals.failed)
+        let history = RustDeskSnugLogDigest(lines: [String](), since: .distantPast, remote: RustDeskRemote.identity.logName)
+        let items = RustDeskCheck.evaluate(version: "1.5.5", signals: signals, history: history)
+        #expect(RemoteCheck.exitCode(items) == 1)
+    }
+
     @Test("只接受授权桌面数量响应，零表示空闲")
     func countResponse() {
         // 1.5.1 构建 68 的 GUI 空闲响应。其他响应为协议边界样本。

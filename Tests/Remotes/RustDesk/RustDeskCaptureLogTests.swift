@@ -47,6 +47,40 @@ struct RustDeskCaptureLogTests {
         """
     private static let stop = "[2000-01-01 00:00:00.000004 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor1\n"
 
+    @Test("第一份路径不是普通文件，仍可核验另一份日志的写入进程")
+    func independentPaths() throws {
+        try withCapture { files, _ in
+            var log = RustDeskCaptureLog(files: [files.current.deletingLastPathComponent(), files.current])
+            try poll(&log)
+            #expect(log.streams.count == 1)
+            #expect(log.display == 9)
+        }
+    }
+
+    @Test("新版在订阅前已开推，主服务换手清除未停的流")
+    func serverHandoff() throws {
+        try withCapture { files, log in
+            #expect(log.streams.count == 1)
+            try files.append("""
+                [2000-01-01 00:00:01.000001 +08:00] INFO [src/ipc.rs:776] Started ipc server at path: /tmp/RustDesk-501/ipc_url
+
+                """)
+            try poll(&log)
+            #expect(log.streams.count == 1)
+            try files.append("""
+                [2000-01-01 00:00:02.000001 +08:00] INFO [src/ipc.rs:776] Started ipc server at path: /tmp/RustDesk-501/ipc
+                [2000-01-01 00:00:03.000001 +08:00] INFO [src/server/video_service.rs:1043] new video service: monitor0
+
+                """)
+            try poll(&log)
+            #expect(log.streams.count == 1)
+            #expect(log.display == nil)
+            try files.append("[2000-01-01 00:00:04.000001 +08:00] INFO [src/server/video_service.rs:1055] stop video service: monitor0\n")
+            try poll(&log)
+            #expect(log.streams.count == 0)
+        }
+    }
+
     @Test("原版进程跨日志轮转继续推同一块屏")
     func continuesAcrossRotation() throws {
         try withCapture { files, log in

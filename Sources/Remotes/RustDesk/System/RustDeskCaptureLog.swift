@@ -44,7 +44,8 @@ package struct RustDeskCaptureLog {
         }
     }
 
-    private static let readLimit: UInt64 = 2 * 1024 * 1024
+    // 当前日志约 16 MiB 轮转。中途启动也要覆盖文件开头的开推记录。
+    private static let readLimit: UInt64 = 17 * 1024 * 1024
     private static let files: [URL] = {
         let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/RustDesk")
         return [directory, directory.appendingPathComponent("server")].map { $0.appendingPathComponent("RustDesk_rCURRENT.log") }
@@ -52,6 +53,7 @@ package struct RustDeskCaptureLog {
 
     private let files: [URL]
     private let parser = RustDeskCaptureParser()
+    package private(set) var streams = RustDeskStreams()
     private var capture = RustDeskCapture()
     private var current: (file: LogFile, writerFD: Int32)?
     private var offset: UInt64 = 0
@@ -74,6 +76,7 @@ package struct RustDeskCaptureLog {
     }
 
     private mutating func clearCapture() {
+        streams = RustDeskStreams()
         capture = RustDeskCapture()
         offset = 0
         partial.removeAll()
@@ -81,8 +84,17 @@ package struct RustDeskCaptureLog {
 
     package mutating func poll(pid: pid_t, now: Date) throws {
         do {
+            var openFailure: Error?
             for url in files {
-                guard let file = try LogFile.open(url) else { continue }
+                let file: LogFile
+                do {
+                    guard let candidate = try LogFile.open(url) else { continue }
+                    file = candidate
+                } catch {
+                    // GUI 的日志不可读时，仍可独立核验服务进程的日志，反之亦然。
+                    openFailure = error
+                    continue
+                }
                 guard let writerFD = verifiedWriter(pid: pid, id: file.id) else {
                     // 文件仍原名留在原处但原进程已停止写入。重新打开也不能回放失去关联前的旧屏。
                     if file.id == current?.file.id { reset(since: max(earliest, now)) }
@@ -104,6 +116,7 @@ package struct RustDeskCaptureLog {
                 current = (file, writerFD)
                 return
             }
+            if let openFailure { throw openFailure }
         } catch {
             clear()
             throw error
@@ -163,6 +176,7 @@ package struct RustDeskCaptureLog {
         for line in lines.dropLast() {
             guard let record = parser.parse(Substring(String(decoding: line, as: UTF8.self))),
                   record.date >= earliest, record.date <= now.addingTimeInterval(2) else { continue }
+            streams.take(record.event, at: record.date)
             capture.take(record.event)
         }
         partial = Data(lines.last ?? Data.SubSequence())

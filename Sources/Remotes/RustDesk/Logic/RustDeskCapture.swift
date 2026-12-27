@@ -2,6 +2,7 @@ import Foundation
 import RustDeskSnugCore
 
 package enum RustDeskCaptureEvent: Equatable {
+    case serverStarted
     case opened(Int)
     case target(slot: Int, display: DisplayID)
     case subscribed(Int)
@@ -13,7 +14,47 @@ package enum RustDeskCaptureEvent: Equatable {
     case captureChanged
 }
 
-/// 授权状态独立由 IPC 提供。这里只追踪同一 RustDesk 进程的捕获服务。
+/// 服务换手后即使新进程退出也不能回退到旧开推。当前写入者内按文件顺序处理，允许时钟回拨。
+package struct RustDeskStreamOwner<Writer: Equatable> {
+    private var owner: Writer?
+    private var latest = Date.distantPast
+
+    package init() {}
+
+    package mutating func accepts(_ writer: Writer, since date: Date) -> Bool {
+        guard owner == writer || date > latest else { return false }
+        owner = writer
+        latest = max(latest, date)
+        return true
+    }
+}
+
+/// 同一时刻只有一个主服务。各文件内按写入顺序更新，跨进程只比较最近一次接管的时刻。
+package struct RustDeskStreams {
+    private var active: Set<Int> = []
+    package private(set) var since: Date?
+    package var count: Int { active.count }
+
+    package init() {}
+
+    package mutating func take(_ event: RustDeskCaptureEvent, at date: Date) {
+        switch event {
+        case .serverStarted:
+            active.removeAll()
+            since = date
+        case .opened(let slot):
+            // 服务启动行可能已经轮转出去。
+            if active.isEmpty { since = date }
+            active.insert(slot)
+        case .closed(let slot), .serviceEnded(let slot):
+            active.remove(slot)
+        default:
+            break
+        }
+    }
+}
+
+/// 只有同一路捕获的目标和订阅都已确认，才能交给资源库使用。
 package struct RustDeskCapture {
     private struct Capture {
         var target: DisplayID?
@@ -33,6 +74,8 @@ package struct RustDeskCapture {
 
     package mutating func take(_ event: RustDeskCaptureEvent) {
         switch event {
+        case .serverStarted:
+            self = RustDeskCapture()
         case .opened(let slot):
             slots[slot] = Capture()
         case .target(let slot, let id):
@@ -89,6 +132,9 @@ package struct RustDeskCaptureParser {
     }
 
     private static func event(source: Substring, message: Substring) -> RustDeskCaptureEvent? {
+        if source.hasPrefix("src/ipc.rs:"), message.hasPrefix("Started ipc server at path: "), message.hasSuffix("/ipc") {
+            return .serverStarted
+        }
         switch source {
         case "src/server/video_service.rs:1043":
             return slot(after: "new video service: monitor", in: message).map(RustDeskCaptureEvent.opened)

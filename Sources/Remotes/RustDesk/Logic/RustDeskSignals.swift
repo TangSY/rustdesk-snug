@@ -6,6 +6,8 @@ package struct RustDeskSignals: Equatable, Sendable {
         case noEndpoint
         case unavailable
         case count(UInt)
+        case streams(Int)
+        case logFailure(String)
     }
 
     package struct IPCFailure: Equatable, Sendable {
@@ -45,8 +47,13 @@ package struct RustDeskSignals: Equatable, Sendable {
     private let verifiedPID: Int32?
     private var priorPresenceAt: TimeInterval?
 
+    package var failed: Bool {
+        if case .logFailure = status { return true }
+        return status == .unavailable
+    }
+
     package var captureDisplay: DisplayID? {
-        guard status == .count(1), case .confirmed(let display) = capture else { return nil }
+        guard status == .count(1) || status == .streams(1), case .confirmed(let display) = capture else { return nil }
         return display
     }
 
@@ -75,6 +82,12 @@ package struct RustDeskSignals: Equatable, Sendable {
         let present: Bool
         let evidence: String
         switch status {
+        case .streams(let count):
+            let fresh = now - observedAt < Self.freshness
+            present = fresh && count > 0
+            evidence = fresh ? "被控端日志：桌面推流 \(count) 路" : "被控端日志采样已过期"
+        case .logFailure(let reason):
+            (present, evidence) = (false, reason)
         case .noEndpoint:
             (present, evidence) = (false, "当前用户的本机 IPC 端点不存在")
         case .count(let count) where now - observedAt < Self.freshness:
@@ -86,7 +99,7 @@ package struct RustDeskSignals: Equatable, Sendable {
         let display = present ? captureDisplay : nil
         var result = RemoteObservation(present: present, controllers: [], streamedDisplay: display, evidence: evidence)
         let inputValidUntil = observedAt + 1.5
-        if display != nil, let verifiedPID, now < inputValidUntil {
+        if case .count(1) = status, display != nil, let verifiedPID, now < inputValidUntil {
             result.clickSource = PointerClickSource(pid: verifiedPID, userData: RustDeskRemote.inputMarker, validUntil: inputValidUntil)
         }
         return result

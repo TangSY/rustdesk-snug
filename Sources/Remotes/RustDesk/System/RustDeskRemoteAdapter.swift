@@ -23,7 +23,11 @@ package final class RustDeskRemoteAdapter: RemoteAdapter {
                 let nextPoll = clock.now.advanced(by: .milliseconds(500))
                 let next = host.sample(previous: previous)
                 if lastStatus != next.status {
-                    if next.status == .unavailable {
+                    if case .logFailure(let reason) = next.status {
+                        Log.warn(reason)
+                    } else if case .streams = next.status {
+                        if case .logFailure = lastStatus { Log.info("RustDesk 推流日志恢复") }
+                    } else if next.status == .unavailable {
                         let detail = next.failure.map { "：\($0.detail)" } ?? ""
                         Log.warn("RustDesk 当前用户的本机会话状态不可读\(detail)")
                     } else if lastStatus == .unavailable, case .count = next.status {

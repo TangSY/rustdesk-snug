@@ -11,14 +11,14 @@ package enum RustDeskDump {
             return 1
         }
         let signals = current()
-        print("RustDesk \(version)（捕获日志格式已核对 \(RustDeskCheck.captureVersions.joined(separator: "、"))）")
+        print("RustDesk \(version)（\(RustDeskCheck.versionDetail)）")
         print(signals.observation(at: ProcessInfo.processInfo.systemUptime).evidence)
         if let failure = signals.failure { print(failure.detail) }
         let display = signals.captureDisplay.map { "#\($0)" } ?? "未知"
         print("当前捕获屏：\(display)")
-        print("确认推流的手机或平板屏可补偿左键坐标。App 资源库支持单指滚动")
+        print(RustDeskCheck.inputDetail)
         print(RustDeskCheck.display(signals, projectDisplays: RemoteCheckTools.onlineProjectDisplays()).detail)
-        return signals.status == .unavailable ? 1 : 0
+        return signals.failed ? 1 : 0
     }
 
     static func installedVersion() -> String? {
