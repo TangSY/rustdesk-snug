@@ -487,6 +487,15 @@ final class FakeArrangement: DisplayArrangement {
         return true
     }
 
+    func place(_ saved: [DisplayID: CGPoint], matching expected: [DisplayID: CGRect]) async -> Bool {
+        guard let displays else { return false }
+        let ids = Array(displays.others.keys) + Array(displays.widths.keys)
+        guard Self.matches(expected, ids: ids, bounds: { id in
+            displays.otherBounds[id] ?? displays.bounds(id)
+        }) else { return false }
+        return await place(saved)
+    }
+
     func place(_ saved: [DisplayID: CGPoint]) async -> Bool {
         journal.add("arrange \(saved.keys.sorted().map { "#\($0)" }.joined(separator: ","))")
         guard !fails else { return false }

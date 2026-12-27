@@ -189,16 +189,20 @@ public final class WindowService: WindowControl {
 
     public func snapshot() async -> [WindowKey: CGRect] {
         let pids = await MainActor.run { AppService.regular().map(\.processIdentifier) }
-        return await run {
-            var frames: [WindowKey: CGRect] = [:]
-            for pid in pids {
-                for element in AX.respondingWindows(pid: pid) ?? [] where AX.isStandard(element) && !AX.flag(element, kAXMinimizedAttribute) {
-                    guard let id = AX.windowID(element), let frame = AX.frame(element) else { continue }
-                    frames[WindowKey(pid: pid, id: id)] = frame
-                }
+        return await run { Self.actualFrames(pids: pids) { _, element in AX.isStandard(element) } }
+    }
+
+    private static func actualFrames(pids: [pid_t], include: (WindowKey, AXUIElement) -> Bool) -> [WindowKey: CGRect] {
+        var frames: [WindowKey: CGRect] = [:]
+        for pid in pids {
+            for element in AX.respondingWindows(pid: pid) ?? [] {
+                guard let id = AX.windowID(element) else { continue }
+                let key = WindowKey(pid: pid, id: id)
+                guard include(key, element), !AX.flag(element, kAXMinimizedAttribute), let frame = AX.frame(element) else { continue }
+                frames[key] = frame
             }
-            return frames
         }
+        return frames
     }
 
     public func restore(_ snapshot: [WindowKey: CGRect], except: Set<WindowKey>) async {
@@ -248,7 +252,13 @@ public final class WindowService: WindowControl {
 
     public func windows(in area: CGRect) async -> [WindowKey: CGRect] {
         let me = ProcessInfo.processInfo.processIdentifier
-        return Self.onScreenFrames().filter { $0.key.pid != me && area.contains(CGPoint(x: $0.value.midX, y: $0.value.midY)) }
+        // 台前调度会把同一窗口的缩略图位置、尺寸报给窗口服务器。只用它认哪些窗口露着，
+        // 屏幕归属和清场时要保留的尺寸都取自辅助功能。缩略图和真窗口可以分处两块屏。
+        let visible = Set(Self.onScreenFrames().keys.filter { $0.pid != me })
+        return await run {
+            let frames = Self.actualFrames(pids: Array(Set(visible.map(\.pid)))) { key, _ in visible.contains(key) }
+            return frames.filter { area.contains(CGPoint(x: $0.value.midX, y: $0.value.midY)) }
+        }
     }
 
     /// 屏上普通窗口（第 0 层）此刻的位置，问窗口服务器

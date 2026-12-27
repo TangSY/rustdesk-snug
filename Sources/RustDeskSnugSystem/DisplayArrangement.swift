@@ -29,6 +29,15 @@ public final class DisplayArrangementService: DisplayArrangement {
         return error == .success
     }
 
+    public func place(_ origins: [DisplayID: CGPoint], matching expected: [DisplayID: CGRect]) async -> Bool {
+        let error = await Task.detached {
+            guard let ids = Screens.standalone(), Self.matches(expected, ids: ids, bounds: { CGDisplayBounds($0) }) else { return CGError.cannotComplete }
+            return Self.configure(origins)
+        }.value
+        if error != .success { Log.error("联动摆屏失败，屏幕排布可能已变化：CGError=\(error.rawValue)") }
+        return error == .success
+    }
+
     /// 每块在线屏此刻的原点（全局坐标，左上原点）。不含镜像组里的从属屏（见 Screens.standalone）：设主屏、摆回时
     /// 设了它的原点会把它踢出镜像组；它和主控屏原点相同，留着还会让「原点在 (0, 0) 的那块」认成它
     nonisolated static func origins() -> [DisplayID: CGPoint] {
@@ -36,18 +45,12 @@ public final class DisplayArrangementService: DisplayArrangement {
     }
 
     private nonisolated static func configure(_ targets: [DisplayID: CGPoint]) -> CGError {
-        var config: CGDisplayConfigRef?
-        let begin = CGBeginDisplayConfiguration(&config)
-        guard begin == .success else { return begin }
-        for (id, origin) in targets {
-            let staged = CGConfigureDisplayOrigin(config, id, Int32(origin.x.rounded()), Int32(origin.y.rounded()))
-            guard staged == .success else {
-                CGCancelDisplayConfiguration(config)
-                return staged
+        Screens.configure(.forSession) { config in
+            for (id, origin) in targets {
+                let staged = CGConfigureDisplayOrigin(config, id, Int32(origin.x.rounded()), Int32(origin.y.rounded()))
+                guard staged == .success else { return staged }
             }
+            return .success
         }
-        let done = CGCompleteDisplayConfiguration(config, .forSession)
-        if done != .success { CGCancelDisplayConfiguration(config) }
-        return done
     }
 }

@@ -97,7 +97,7 @@ public protocol WindowControl: Sendable {
     func closeButton(_ window: WindowKey) async -> CGRect?
     /// 这个进程此刻在屏上的普通窗口的位置：问窗口服务器，不经过 App，App 卡住、没有权限都不影响
     func frames(of pid: Int32) async -> [WindowKey: CGRect]
-    /// 中点落在这块区域里的普通窗口（别的 App 的，不含 rustdesk-snug 自己的面板）。问窗口服务器，App 卡住不影响。撤屏前清场用
+    /// 中点落在这块区域里的普通窗口（别的 App 的，不含 rustdesk-snug 自己的面板）。清场用辅助功能读取真实窗口框，跳过缩略图尺寸、最小化和无响应窗口
     func windows(in area: CGRect) async -> [WindowKey: CGRect]
     /// 当前桌面空间里普通窗口此刻的位置。加屏、撤屏前拍一张：macOS 会把窗口挪来挪去
     func snapshot() async -> [WindowKey: CGRect]
@@ -161,4 +161,12 @@ public protocol DisplayArrangement: AnyObject {
     func makeMain(_ id: DisplayID) async -> Bool
     /// 按给的原点摆这几块屏，已经不在的不动：摆回设主屏之前的排布、给侧边的程序坞挪开 Snug 屏（DockSystem）都用它
     func place(_ origins: [DisplayID: CGPoint]) async -> Bool
+    /// 联动让位时，任一屏幕发生变化都要放弃整批移动。
+    func place(_ origins: [DisplayID: CGPoint], matching expected: [DisplayID: CGRect]) async -> Bool
+}
+
+public extension DisplayArrangement {
+    nonisolated static func matches(_ expected: [DisplayID: CGRect], ids: [DisplayID], bounds: (DisplayID) -> CGRect?) -> Bool {
+        Set(ids) == Set(expected.keys) && ids.allSatisfy { bounds($0) == expected[$0] }
+    }
 }
