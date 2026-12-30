@@ -27,6 +27,8 @@ public final class ScreenSet {
 
     /// 屏幕组合变了（或刚设回别的屏的模式）等这么久，系统挪完窗口再放回
     static let topologySettle: TimeInterval = 1
+    /// 单块屏的所有面板共用一个等待上限
+    static let panelTimeout: TimeInterval = 1
     /// 加屏失败后隔多久重试；这几次都不成就不再试，直到不要了再要
     static let retryDelays: [TimeInterval] = [5, 15, 30]
 
@@ -38,6 +40,8 @@ public final class ScreenSet {
     public var onChange: (() -> Void)?
     /// 即将加屏、撤屏，或把被拨动的别的屏设回去：会话层据此暂缓断开判定
     public var onTopologyChange: (() -> Void)?
+    /// 界面同步拆掉面板，交回窗口编号，避免撤屏后系统把尚在淡出的面板挪到主屏（#74）。
+    var clearPanels: ((ScreenID) -> [WindowKey])?
     /// 放在 rustdesk-snug 屏上的窗口：加屏、撤屏后放回别的窗口时跳过它们（由 DeskSet 给，ScreenSet 不认 Desk）
     var placedWindows: () -> Set<WindowKey> = { [] }
 
@@ -91,7 +95,7 @@ public final class ScreenSet {
         let wasParked = Set(parked.keys)
         self.wishes = wishes
         await resume(wasParked)
-        let retire = retireOrPark()
+        let retire = await retireOrPark()
         await reconcile(retire: retire)
         var reshaped: [ScreenID: Bool] = [:]
         for wish in wishes {
@@ -127,9 +131,10 @@ public final class ScreenSet {
             guard let (display, bornAt) = live[id] else { continue }
             let age = timeline.now - bornAt
             if age < ScreenSpec.minimumLifetime { await timeline.sleep(ScreenSpec.minimumLifetime - age) }
-            // 等待最短在线时间、上一块屏下线期间，盖子和显示器都可能发生变化。
+            await deactivate(id)
+            // 等待最短在线时间、上一块屏下线或面板收起期间，盖子和显示器都可能发生变化。
             guard !releasable([id]).isEmpty else {
-                park(id, display: display)
+                logParked(id, display: display)
                 continue
             }
             // 原本就在这块屏上的窗口交给系统安置：那块屏已经没了，放回原处只会落到屏幕外
@@ -140,7 +145,6 @@ public final class ScreenSet {
             // 设回没摆成的那块主屏撤掉了：系统按剩下这组屏记的排布摆回，坐标回到没设主屏时的样子
             if claimed?.display == display { claimed = nil }
             live[id] = nil
-            states[id] = nil
             gone.append(display)
             Log.info("已撤掉屏 #\(display)（\(id)）")
         }
@@ -226,19 +230,36 @@ public final class ScreenSet {
     }
 
     /// 不要了的屏：撤得了的交回去撤，撤不得的停用
-    private func retireOrPark() -> [ScreenID] {
+    private func retireOrPark() async -> [ScreenID] {
         let leaving = parked.keys.sorted { $0.rawValue < $1.rawValue }
         let retire = releasable(leaving)
         for id in leaving where !retire.contains(id) {
-            guard let display = live[id]?.display else { continue }
-            park(id, display: display)
+            guard states[id] != nil, let display = live[id]?.display else { continue }
+            await deactivate(id)
+            logParked(id, display: display)
         }
         return retire
     }
 
-    private func park(_ id: ScreenID, display: DisplayID) {
+    /// 先让界面停止往屏上摆面板，再同步收起。AppKit 的隐藏状态早于窗口服务器的淡出动画结束，
+    /// 因此按窗口编号等到真正不可见。合盖停用也在这里收，开盖后物理撤屏无需重复处理。
+    private func deactivate(_ id: ScreenID) async {
         guard states[id] != nil else { return }
         states[id] = nil
+        guard let panels = clearPanels?(id), !panels.isEmpty else { return }
+        let started = timeline.now
+        for panel in panels {
+            while await windows.isShown(panel) {
+                guard timeline.now - started < Self.panelTimeout else {
+                    return Log.warn("屏（\(id)）等了 \(Self.panelTimeout) 秒仍未确认面板 \(panel) 收起，继续撤屏，可能残留在别的屏上")
+                }
+                await timeline.sleep(0.02)
+            }
+        }
+        Log.info("屏（\(id)）已收好 \(panels.count) 个面板（\(Int((timeline.now - started) * 1000))ms）")
+    }
+
+    private func logParked(_ id: ScreenID, display: DisplayID) {
         Log.warn("屏 #\(display)（\(id)）暂不能安全撤掉，先停用以免合盖时内建屏关闭（上游 #88）")
     }
 

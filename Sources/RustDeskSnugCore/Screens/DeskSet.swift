@@ -61,6 +61,12 @@ public final class DeskSet {
         set { screens.onTopologyChange = newValue }
     }
 
+    /// 交给界面收起将撤屏幕上的面板，供撤屏前确认它们已消失。
+    public var clearPanels: ((ScreenID) -> [WindowKey])? {
+        get { screens.clearPanels }
+        set { screens.clearPanels = newValue }
+    }
+
     private let screens: ScreenSet
     private let env: DeskEnvironment
     private let lane = SerialLane()

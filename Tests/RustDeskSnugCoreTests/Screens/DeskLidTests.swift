@@ -54,6 +54,24 @@ private extension Rig {
 @Suite("合盖时撤屏（#88）")
 @MainActor
 struct DeskLidTests {
+    @Test("收面板时合盖：停用而不释放，开盖再撤时不重复收面板")
+    func rechecksAfterHidingPanels() async throws {
+        let rig = try Rig()
+        await rig.want([rig.desk.wish, rig.secondWish])
+        rig.set.clearPanels = { [unowned rig] id in
+            rig.journal.add("panels \(id)")
+            rig.closeLid()
+            return []
+        }
+        await rig.want([rig.desk.wish])
+        #expect(rig.set.state.parked == [102])
+        #expect(rig.displays.isOnline(102))
+        rig.displays.lidClosed = false
+        await rig.settle()
+        #expect(!rig.displays.isOnline(102))
+        #expect(rig.journal.all.filter { $0.hasPrefix("panels ") } == ["panels second"])
+    }
+
     @Test("批量撤屏中途合盖：重查拓扑，暂留有其他外接屏的那块")
     func rechecksBeforeEachRetirement() async throws {
         let rig = try Rig()

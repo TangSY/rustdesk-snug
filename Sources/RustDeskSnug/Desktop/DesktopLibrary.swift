@@ -63,13 +63,15 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
         follow()
     }
 
-    /// 屏没了、换成了触摸模式、远程结束：拆掉，不再跟
-    func close() {
+    /// 撤屏或换成触摸模式：拆掉，不再跟
+    func close() -> [WindowKey] {
         closed = true
+        let keys = [tab, panel].windowKeys
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         dismiss(because: "屏撤掉了，或换成了触摸模式")
         tab.close()
         panel.close()
+        return keys
     }
 
     private func follow() {
@@ -86,10 +88,9 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
         let desk = state.desks.desks[id]
         guard let display = desk?.display, let screen = Screens.screen(for: display) else {
             // 屏在建、在换，或系统里还没有这块屏：先藏起来，屏好了（屏幕参数变化）再摆
-            dismiss(because: "屏不在了")
-            tab.orderOut(nil)
-            return
+            return hide(because: "屏不在了")
         }
+        guard state.screensInUse else { return hide(because: "远程结束了") }
         layout(on: screen)
         if !tab.isVisible { tab.orderFrontRegardless() }
         guard model.open else { return }
@@ -100,6 +101,11 @@ final class DesktopLibrary: NSObject, NSWindowDelegate {
             closeWhenDone = false
             finish()
         }
+    }
+
+    private func hide(because reason: String) {
+        dismiss(because: reason)
+        tab.orderOut(nil)
     }
 
     /// 小竖条贴可见区（已扣掉菜单栏和摆在这块屏上的程序坞）左边缘、竖直居中；浮层在它右边，以它为中心，四周离可见区留出边距

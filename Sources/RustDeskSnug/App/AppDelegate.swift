@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = controller
         panels = ScreenPanels(state: controller.state, catalog: controller.catalog) { ScreenIntents(id: $0, app: controller) }
         desktops = DesktopScreens(state: controller.state, catalog: controller.catalog) { DesktopScreenIntents(id: $0, app: controller) }
+        controller.desks.clearPanels = { [weak self] id in
+            (self?.panels?.clear(id) ?? []) + (self?.desktops?.clear(id) ?? [])
+        }
         handleSIGTERM()
         controller.updater.onNewVersion = { [weak self] userInitiated in self?.router.showUpdate(activating: userInitiated) }
         controller.updater.onInstalled = { [weak self] in self?.quitFlow.userQuit() }

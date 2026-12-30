@@ -1,5 +1,6 @@
 // rustdesk-snug 自己的屏上用的面板：不激活 RustDeskSnug、第一下点击就生效。触摸模式（ScreenWindows）和桌面模式（DesktopLibrary）共用
 import AppKit
+import RustDeskSnugCore
 import SwiftUI
 
 /// 不抢焦点、所有桌面和全屏空间里都在的面板，盖住菜单栏。触摸模式的资源库、小横条、截图浮层，桌面模式的小竖条和资源库浮层都用它。
@@ -30,6 +31,16 @@ final class ScreenPanel: NSPanel {
 
     override var canBecomeKey: Bool { acceptsKeys }
     override var canBecomeMain: Bool { false }
+}
+
+extension Sequence<ScreenPanel?> {
+    /// 面板释放后仍可按进程和窗口编号向窗口服务器确认是否已隐藏。
+    @MainActor var windowKeys: [WindowKey] {
+        compactMap { panel in
+            guard let panel, let id = UInt32(exactly: panel.windowNumber), id > 0 else { return nil }
+            return WindowKey(pid: getpid(), id: id)
+        }
+    }
 }
 
 /// 面板不是键盘焦点，第一下点击也要直接生效

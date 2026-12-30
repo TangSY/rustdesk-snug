@@ -9,7 +9,7 @@ import RustDeskSnugCore
 import RustDeskSnugSystem
 import SwiftUI
 
-/// 各块触摸模式的屏的面板：屏就绪（有 Desk、是触摸模式）就建一组，屏没了就拆。一块屏都没有时清空资源库，下次从头读
+/// 各块触摸模式的屏的面板：屏就绪（有 Desk、是触摸模式）就建一组，屏没了就拆
 @MainActor
 final class ScreenPanels {
     private let state: AppState
@@ -41,6 +41,8 @@ final class ScreenPanels {
             panels[id] = ScreenWindows(id: id, state: state, catalog: catalog, intents: intents(id))
         }
     }
+
+    func clear(_ id: ScreenID) -> [WindowKey] { panels[id]?.clear() ?? [] }
 }
 
 @MainActor
@@ -80,6 +82,13 @@ final class ScreenWindows {
         closed = true
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         tearDown(because: "这块屏不在列表里了，或不再是触摸模式")
+    }
+
+    /// 只拆面板，保留观察：停用后又要这块屏时，屏一就绪就重新建。
+    func clear() -> [WindowKey] {
+        let keys = [list, homeBar, overlay, cropPanel].windowKeys
+        tearDown(because: "要撤屏了")
+        return keys
     }
 
     /// 截图浮层只在截图的那块屏上
