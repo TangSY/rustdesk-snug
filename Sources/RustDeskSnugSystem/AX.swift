@@ -57,9 +57,12 @@ public enum AX {
     /// 在问用户的窗口：挂着 sheet 的文档窗口（「要存储吗」），或单独弹出的对话框
     /// （同时有几个未存储的文稿时，退出先问「要先检查吗」，是个子角色为 AXDialog 的模态窗口，实测 11-14）
     static func isAsking(_ window: AXUIElement) -> Bool {
-        let subrole = string(window, kAXSubroleAttribute)
+        isDialog(window) == true || children(window).contains { string($0, kAXRoleAttribute) == kAXSheetRole }
+    }
+
+    static func isDialog(_ window: AXUIElement) -> Bool? {
+        guard let subrole = string(window, kAXSubroleAttribute) else { return nil }
         return subrole == kAXDialogSubrole || subrole == kAXSystemDialogSubrole
-            || children(window).contains { string($0, kAXRoleAttribute) == kAXSheetRole }
     }
 
     /// 区分窗口没有子元素和辅助功能查询失败。

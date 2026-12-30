@@ -49,6 +49,7 @@ final class TouchDesk: Desk {
     // MARK: 放窗口
 
     func place(_ window: WindowInfo, zoom: Bool = true, from handover: Handover? = nil) async {
+        replaced = nil
         let started = timeline.now
         guard let display = readyDisplay(for: "放 \(window.label)") else { return setNotice(.screenNotReady) }
         if placement?.window.key == window.key {
@@ -185,7 +186,7 @@ final class TouchDesk: Desk {
         if p.asking {
             view.closeButton = nil
         } else {
-            view.closeButton = await windows.closeButton(p.window.key).map { CloseButton(frame: $0, window: p.window.key.id, windowFrame: got) }
+            view.closeButton = await readCloseButton(p.window.key, in: got)
         }
         // 原点已落在区域上（moveOnto），尺寸大于区域就是被 App 的最小尺寸夹住了
         guard let current = screens.width(id) else { return got }
@@ -257,9 +258,21 @@ final class TouchDesk: Desk {
         placement = p
     }
 
+    private func readCloseButton(_ key: WindowKey, in frame: CGRect) async -> CloseButton? {
+        await windows.closeButton(key).map { CloseButton(frame: $0, window: key.id, windowFrame: frame) }
+    }
+
     private func refreshSheet(_ p: inout Placement) async {
         switch await windows.sheet(p.window.key) {
-        case .absent: p.sheetWidth = nil
+        case .absent:
+            p.sheetWidth = nil
+            // 断连会停止监视，不能据此认为询问已结束。独立对话框也要确认已经消失。
+            if p.asking, let frame = p.settled?.frame,
+               await windows.confirmedNotDialog(p.window.key),
+               let button = await readCloseButton(p.window.key, in: frame) {
+                p.asking = false
+                view.closeButton = button
+            }
         case .attached(let size):
             guard let area = screens.windowArea(id, withHomeBar: true), let current = screens.width(id) else { return }
             p.sheetWidth = screenFit.width(holding: size, area: area.size, at: current)
@@ -329,6 +342,7 @@ final class TouchDesk: Desk {
     }
 
     func returnAll() async {
+        replaced = nil
         _ = await returnToOriginal()
     }
 
@@ -392,26 +406,23 @@ final class TouchDesk: Desk {
         placement = p
     }
 
-    /// 刚在 RustDeskSnug 之外没了的窗口，它的 App 开出了新窗口（不在放上来时就有的那些里）：接着放上来。
-    /// 用户已经放了别的窗口、或等满了，就不再等
-    func followReplacement() async {
-        guard let r = replaced else { return }
-        guard placement == nil, timeline.now < r.until else {
+    /// 记住已被其他屏接管的窗口，即使随后被还原也不能当成新窗口。
+    func nextReplacement(excluding skip: Set<WindowKey>) async -> WindowInfo? {
+        guard var r = replaced else { return nil }
+        guard placement == nil, wanted, timeline.now < r.until else {
             replaced = nil
-            return
+            return nil
         }
-        guard screens.display(id) != nil, let next = await windows.shownWindows(of: r.pid).first(where: { !r.known.contains($0.key) }) else { return }
-        Log.info("\(next.app) 换了个窗口，接着放上屏：\(next.label)")
-        if await placeOnItsOwn(next) { replaced = nil }
+        guard screens.display(id) != nil else { return nil }
+        r.known.formUnion(skip.filter { $0.pid == r.pid })
+        replaced = r
+        return await windows.shownWindows(of: r.pid).first { !r.known.contains($0.key) }
     }
 
-    /// 后台自动放上屏（App 换了个窗口、窗口回到了屏上）：用户已经点了别的动作就让出，返回 false；
-    /// 照放窗口的样子显示「正在打开」
-    @discardableResult
-    func placeOnItsOwn(_ window: WindowInfo) async -> Bool {
-        guard state.work == nil else { return false }
+    func stopWatchingReplacement() { replaced = nil }
+
+    func placeOnItsOwn(_ window: WindowInfo) async {
         await perform(.placing(window)) { await place(window) }
-        return true
     }
 
     // MARK: 字号

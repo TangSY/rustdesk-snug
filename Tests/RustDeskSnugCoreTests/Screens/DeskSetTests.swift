@@ -1092,4 +1092,193 @@ struct DeskSetTests {
         #expect(rig.placed(on: .phone) == nil)
         #expect(rig.windows.window(back.key)?.frame == ghosttyHome)
     }
+
+    // MARK: 换窗的跨屏归属
+
+    @Test("另一块触摸屏刚放上了同 App 的新窗口：等着换窗的这块屏不重复认领，不写两份还原账")
+    func replacementSkipsWindowHeldByAnotherTouchScreen() async throws {
+        let rig = try Rig()
+        let secondWin = WindowInfo(key: WindowKey(pid: 10, id: 70), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/other")
+        let secondHome = CGRect(x: 240, y: 120, width: 700, height: 600)
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        rig.windows.add(secondWin.key, frame: secondHome, info: secondWin)
+        await rig.readyTwo()
+        await rig.pull(ghostty)
+        rig.set.pull(secondWin, on: second)
+        await rig.set.idle()
+        rig.windows.vanish(secondWin.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        await rig.pull(fresh)
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == fresh)
+        #expect(rig.placed(on: second) == nil)
+        #expect(rig.record(of: .phone)?.original == freshHome)
+        #expect(rig.record(of: second) == nil)
+
+        rig.set.putBack(on: .phone)
+        rig.set.putBack(on: second)
+        await rig.set.idle()
+        #expect(rig.windows.window(fresh.key)?.frame == freshHome)
+
+        // 另一块屏还原后，下一拍仍不把已经由别的屏接管过的窗口抢走
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: second) == nil)
+        #expect(rig.windows.window(fresh.key)?.frame == freshHome)
+    }
+
+    @Test("桌面模式屏上挪过来的新窗口：等着换窗的触摸屏不抢走；桌面屏还原后下一拍也不抢")
+    func replacementSkipsWindowBroughtToDesktopScreen() async throws {
+        let rig = try Rig()
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        await rig.readyTwo(.desktop)
+        await rig.pull(ghostty)
+        rig.windows.vanish(ghostty.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        rig.set.pull(fresh, on: second)
+        await rig.set.idle()
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == nil)
+        #expect(rig.record(of: .phone) == nil)
+        #expect(rig.broughtKeys(on: second) == [fresh.key])
+        #expect(rig.brought(fresh, on: second)?.original == freshHome)
+
+        rig.set.putBack(fresh.key, on: second)
+        await rig.set.idle()
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == nil)
+        #expect(rig.windows.window(fresh.key)?.frame == freshHome)
+    }
+
+    @Test("两块触摸屏同时等着同一个 App 换窗：只由一块屏接住，不两块屏一起认领")
+    func twoTouchScreensClaimReplacementOnce() async throws {
+        let rig = try Rig()
+        let secondWin = WindowInfo(key: WindowKey(pid: 10, id: 70), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/other")
+        let secondHome = CGRect(x: 240, y: 120, width: 700, height: 600)
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        rig.windows.add(secondWin.key, frame: secondHome, info: secondWin)
+        await rig.readyTwo()
+        await rig.pull(ghostty)
+        rig.set.pull(secondWin, on: second)
+        await rig.set.idle()
+        rig.windows.vanish(ghostty.key)
+        rig.windows.vanish(secondWin.key)
+        rig.desk.verifyPlacement()
+        await rig.set.idle()
+
+        rig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        rig.desk.checkReturns()
+        await rig.set.idle()
+        #expect(rig.placed(on: .phone) == fresh)
+        #expect(rig.placed(on: second) == nil)
+        #expect(rig.record(of: .phone)?.original == freshHome)
+        #expect(rig.record(of: second) == nil)
+    }
+
+    @Test("常驻的主屏、不在远程：无论窗口在远程结束前还是结束后关掉，都不再自动接新窗口")
+    func persistentMainDoesNotFollowReplacementWhenIdle() async throws {
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+
+        // 1. 远程结束前窗口关掉进入换窗等待，结束远程后不再接新窗口
+        let before = try Rig()
+        var mainBefore = before.desk.wish
+        mainBefore.main = true
+        before.desk.setRemote(true)
+        before.set.setWishes([mainBefore])
+        await before.set.idle()
+        await before.pull(ghostty)
+        before.windows.vanish(ghostty.key)
+        before.desk.verifyPlacement()
+        await before.set.idle()
+        before.desk.setRemote(false)
+        await before.set.idle()
+        let fresh1 = WindowInfo(key: WindowKey(pid: 10, id: 71), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh1")
+        before.windows.add(fresh1.key, frame: freshHome, info: fresh1)
+        before.desk.checkReturns()
+        await before.set.idle()
+        #expect(before.placed(on: .phone) == nil)
+        #expect(before.windows.window(fresh1.key)?.frame == freshHome)
+
+        // 2. 远程结束后窗口才在常驻主屏上关掉，本机新开窗口也不抢走
+        let after = try Rig()
+        var mainAfter = after.desk.wish
+        mainAfter.main = true
+        after.desk.setRemote(true)
+        after.set.setWishes([mainAfter])
+        await after.set.idle()
+        await after.pull(ghostty)
+        after.desk.setRemote(false)
+        await after.set.idle()
+        after.windows.vanish(ghostty.key)
+        after.desk.verifyPlacement()
+        await after.set.idle()
+        let fresh2 = WindowInfo(key: WindowKey(pid: 10, id: 72), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/fresh2")
+        after.windows.add(fresh2.key, frame: freshHome, info: fresh2)
+        after.desk.checkReturns()
+        await after.set.idle()
+        #expect(after.placed(on: .phone) == nil)
+        #expect(after.windows.window(fresh2.key)?.frame == freshHome)
+    }
+
+    @Test("正在退出或正在关闭的窗口：换窗和还账两条自动放窗路径都跳过，不抢着铺上屏")
+    func autoPlaceSkipsQuittingAndClosingWindows() async throws {
+        // 1. 正在退出的 App：留下的账窗口落在空屏上也不自动接回
+        let quittingRig = try Rig()
+        let ghosttyApp = AppInfo(bundleID: "com.mitchellh.ghostty", name: "Ghostty", path: "/Applications/Ghostty.app")
+        let app = quittingRig.apps.run(ghosttyApp, pid: 10, windows: [ghostty])
+        quittingRig.apps.onQuit(ghosttyApp, .slow(after: 5))
+        quittingRig.desk.setRemote(true)
+        await quittingRig.ready()
+        await quittingRig.pull(ghostty)
+        let filled = try #require(quittingRig.windows.window(ghostty.key)?.frame)
+        quittingRig.windows.vanish(ghostty.key)
+        quittingRig.desk.verifyPlacement()
+        await quittingRig.set.idle()
+
+        let returned = WindowInfo(key: WindowKey(pid: 10, id: 73), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/back")
+        quittingRig.windows.add(returned.key, frame: filled, info: returned)
+        quittingRig.journal.clear()
+        quittingRig.desk.quit(app)
+        quittingRig.desk.checkReturns()
+        await quittingRig.set.idle()
+        #expect(quittingRig.placed(on: .phone) == nil)
+        #expect(!quittingRig.journal.all.contains { $0.hasPrefix("move 73") })
+
+        // 2. 正在关闭并弹出询问对话框的新窗口：换窗不抢着按普通窗口放上屏，交由询问流程不拦关闭按钮
+        let closingRig = try Rig()
+        let fresh = WindowInfo(key: WindowKey(pid: 10, id: 74), app: ghostty.app, bundleID: ghostty.bundleID, title: "~/closing")
+        let freshHome = CGRect(x: 75, y: 55, width: 900, height: 650)
+        await closingRig.ready()
+        await closingRig.pull(ghostty)
+        closingRig.windows.vanish(ghostty.key)
+        closingRig.desk.verifyPlacement()
+        await closingRig.set.idle()
+
+        closingRig.windows.add(fresh.key, frame: freshHome, info: fresh)
+        closingRig.windows.onClose(fresh.key, .asks(after: 4, save: false))
+        var closeButtonWhileAsking: CloseButton?
+        closingRig.desk.onChange = { state in
+            if state.placed?.window == fresh, state.closing.contains(fresh.key), let button = state.closeButton {
+                closeButtonWhileAsking = button
+            }
+        }
+        closingRig.desk.close(fresh)
+        closingRig.desk.checkReturns()
+        await closingRig.set.idle()
+        #expect(closeButtonWhileAsking == nil)
+        #expect(!closingRig.journal.all.contains { $0.hasPrefix("zoom 74") })
+        #expect(closingRig.desk.state.closeButton?.window == fresh.key.id)
+    }
 }

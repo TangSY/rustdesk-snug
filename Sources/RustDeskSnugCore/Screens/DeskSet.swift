@@ -545,7 +545,9 @@ public final class DeskSet {
             case .done:
                 Log.info("\(app.app.name) 已退出")
                 self.onGone?(.app(app.pid))
-            case .canceled: Log.info("\(app.app.name) 没退出（对话框里点了取消）")
+            case .canceled:
+                Log.info("\(app.app.name) 没退出（对话框里点了取消）")
+                self.verifyPlacement()
             case .stalled:
                 Log.warn("\(app.app.name) 请它退出 \(Int(Self.quitWait))s 后还在，也没有对话框")
                 let stalled = DeskNotice.quitStalled(app: app.app.name, pid: app.pid)
@@ -578,7 +580,9 @@ public final class DeskSet {
             case .done:
                 Log.info("\(window.label) 已关闭")
                 self.onGone?(.window(window.key))
-            case .canceled: Log.info("\(window.label) 没关（对话框里点了取消）")
+            case .canceled:
+                Log.info("\(window.label) 没关（对话框里点了取消）")
+                self.verifyPlacement()
             case .stalled:
                 Log.warn("\(window.label) 请它关掉 \(Int(Self.closeWait))s 后还在，也没有对话框")
                 self.desks[id]?.setNotice(.windowUnresponsive(app: window.app))
@@ -654,6 +658,7 @@ public final class DeskSet {
     /// 这次远程的提示、没盯完的退出和关窗不带到下一次（App 照样在退，只是不再盯）
     private func forgetSession() {
         watcher.unwatchAll()
+        for desk in touchDesks { desk.stopWatchingReplacement() }
         state.quitting = []
         state.closing = []
     }
@@ -686,25 +691,54 @@ public final class DeskSet {
         guard touchDesks.contains(where: \.watchesReplacement) || !env.leftBehind.isEmpty,
               desks.values.allSatisfy({ $0.state.work == nil }) else { return }
         lane.runCoalesced("returns") {
-            for desk in self.touchDesks { await desk.followReplacement() }
+            await self.followReplacements()
             await self.takeBackReturned()
         }
+    }
+
+    private func followReplacements() async {
+        for desk in touchDesks where desk.watchesReplacement {
+            guard !isIdleResident(desk.id) else {
+                desk.stopWatchingReplacement()
+                continue
+            }
+            // 前一块屏可能刚接走同一个窗口，每次都要重新核对归属。
+            guard let next = await desk.nextReplacement(excluding: claimedWindows()),
+                  canAutoPlace(next.key, on: desk) else { continue }
+            Log.info("\(next.app) 换了个窗口，接着放上屏：\(next.label)")
+            await desk.placeOnItsOwn(next)
+        }
+    }
+
+    private func isIdleResident(_ id: ScreenID) -> Bool {
+        !screens.isRemote && wishes.first { $0.id == id }?.resident == true
+    }
+
+    private func isBusy(_ window: WindowKey) -> Bool {
+        state.quitting.contains(window.pid) || state.closing.contains(window)
+    }
+
+    private func canAutoPlace(_ window: WindowKey, on desk: TouchDesk) -> Bool {
+        desk.wanted && desk.state.work == nil && !isBusy(window) && !isIdleResident(desk.id)
+    }
+
+    /// 屏撤了仍可能有没能还原的窗口。换窗和还账都要排除这些窗口及各屏当前持有的窗口。
+    private func claimedWindows() -> Set<WindowKey> {
+        let owed = PlacedRecords(paths: env.paths).screens()
+            .compactMap { RestoreRecord<PlacedRecord>(url: env.paths.placedRecord(for: $0)).pending()?.window }
+        return desks.values.reduce(into: Set(owed)) { $0.formUnion($1.held) }
     }
 
     /// 留下的账的窗口回来了（同一个窗口，或同一个 App 的窗口带着 rustdesk-snug 铺成的大小出现）：还在远程、它就开在一块空着的 rustdesk-snug 屏上，
     /// 接着放着（手机上关掉又重开）；否则放回原位，字号随窗口回来的一起缩回。一次只还一笔，还不成（App 没响应）下一拍再试
     private func takeBackReturned() async {
         await env.leftBehind.repayAppWideZoom()
-        // 各屏还放着的、还原账上还欠着的窗口（放回时 App 卡住）归那本账还，别被别的账认走。
-        // 屏撤了账还在（远程结束时 App 卡着）：按 placed/ 下的账算，不只看还在的屏
-        let owed = PlacedRecords(paths: env.paths).screens().compactMap { RestoreRecord<PlacedRecord>(url: env.paths.placedRecord(for: $0)).pending()?.window }
-        let skip = Set(touchDesks.compactMap(\.placedWindow) + owed)
-        guard let back = await env.leftBehind.nextReturn(skip: skip) else { return }
+        guard let back = await env.leftBehind.nextReturn(skip: claimedWindows()), !isBusy(back.window.key) else { return }
         let center = CGPoint(x: back.frame.midX, y: back.frame.midY)
         // 屏在不等于还在远程：常驻的主屏远程结束后还在，这时回来的窗口放回原位
         if !back.owed.restoresDocument, screens.isRemote, let id = screens.screen(at: center), let desk = desks[id] as? TouchDesk, desk.awaitsReturn {
             // 还在远程、回到了一块空着的触摸模式的屏上：接着放（TouchDesk.place 认得出这笔账，原位、字号接着用）
-            await desk.placeOnItsOwn(back.window)
+            if canAutoPlace(back.window.key, on: desk) { await desk.placeOnItsOwn(back.window) }
             return
         }
         await env.leftBehind.repay(back.owed, window: back.window, to: screens.currentFrame(back.owed.record.original))

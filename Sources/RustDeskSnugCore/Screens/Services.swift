@@ -91,6 +91,8 @@ public protocol WindowControl: Sendable {
     func shownWindows(of pid: Int32) async -> [WindowInfo]
     /// App 在问用户的那个窗口：挂着「要存储吗」的文档窗口，或单独的对话框（多个文稿没存时的「要先检查吗」）
     func askingWindow(of pid: Int32) async -> WindowInfo?
+    /// 已确认没有挂着 sheet 后，核对窗口本身是否也不是独立对话框。无法确认时继续等待。
+    func confirmedNotDialog(_ window: WindowKey) async -> Bool
     /// 按窗口的关闭按钮（全屏的按了没反应，要先退出全屏）。找不到窗口或按钮返回 false
     func close(_ window: WindowKey) async -> Bool
     /// 窗口关闭按钮的位置（全局坐标，左上原点）；没有关闭按钮、读不到返回 nil
@@ -103,6 +105,12 @@ public protocol WindowControl: Sendable {
     func snapshot() async -> [WindowKey: CGRect]
     /// 把位置变了的窗口放回快照里的位置（except 里的除外：放在 rustdesk-snug 屏上的窗口）
     func restore(_ snapshot: [WindowKey: CGRect], except: Set<WindowKey>) async
+}
+
+public extension WindowControl {
+    func confirmedNotDialog(_ window: WindowKey) async -> Bool {
+        await askingWindow(of: window.pid)?.key != window
+    }
 }
 
 /// 启动、唤回、新建窗口、退出 App

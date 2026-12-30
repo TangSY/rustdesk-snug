@@ -373,7 +373,11 @@ final class FakeWindows: WindowControl {
     }
 
     /// 关闭按钮在窗口左上角（和真的一样，大小随便给）
+    private let buttonBlocked = Locked(false)
+    func blockCloseButton(_ on: Bool) { buttonBlocked.withLock { $0 = on } }
+
     func closeButton(_ window: WindowKey) async -> CGRect? {
+        guard !buttonBlocked.withLock({ $0 }) else { return nil }
         guard let w = axWindow(window) else { return nil }
         return CGRect(x: w.frame.minX + 8, y: w.frame.minY + 8, width: 14, height: 14)
     }

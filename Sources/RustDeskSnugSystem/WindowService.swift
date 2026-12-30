@@ -237,6 +237,13 @@ public final class WindowService: WindowControl {
         }
     }
 
+    public func confirmedNotDialog(_ window: WindowKey) async -> Bool {
+        await run {
+            guard let element = AX.element(for: window) else { return false }
+            return AX.isDialog(element) == false
+        }
+    }
+
     public func close(_ window: WindowKey) async -> Bool {
         await run {
             guard let element = AX.element(for: window),
